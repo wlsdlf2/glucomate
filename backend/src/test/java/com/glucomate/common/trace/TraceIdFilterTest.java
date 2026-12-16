@@ -16,6 +16,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -83,7 +84,7 @@ class TraceIdFilterTest {
 		assertThat(traceId).matches(TRACE_ID_FORMAT);
 	}
 
-	static String traceIdOf(org.springframework.test.web.servlet.ResultActions actions) {
+	static String traceIdOf(ResultActions actions) {
 		return actions.andReturn().getResponse().getHeader(TraceIdFilter.HEADER);
 	}
 

@@ -20,7 +20,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -196,7 +196,7 @@ class GlobalExceptionHandlerTest {
 		@Test
 		@DisplayName("서버 로그에는 traceId와 함께 예외가 남는다")
 		void logsWithTraceId(CapturedOutput output) throws Exception {
-			MvcResult result = mockMvc.perform(get("/test/boom")).andReturn();
+			var result = mockMvc.perform(get("/test/boom")).andReturn();
 			var traceId = result.getResponse().getHeader(TraceIdFilter.HEADER);
 
 			assertThat(traceId).isNotNull();
@@ -204,7 +204,7 @@ class GlobalExceptionHandlerTest {
 		}
 	}
 
-	static org.springframework.test.web.servlet.RequestBuilder postGlucose(String json) {
+	static RequestBuilder postGlucose(String json) {
 		return post("/test/glucose").contentType(MediaType.APPLICATION_JSON).content(json);
 	}
 
