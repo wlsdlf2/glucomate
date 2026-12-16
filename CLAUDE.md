@@ -59,5 +59,6 @@
 - 로컬 DB: `docker compose up -d --wait` (레포 루트)
 - 앱 실행: `cd backend && ./gradlew bootRun --args='--spring.profiles.active=local'` (`.env`를 자동으로 읽음)
 - 상태 확인: `curl localhost:8080/actuator/health`, Swagger UI는 `/swagger-ui/index.html` (local · dev만)
-- 전체 테스트: `cd backend && ./gradlew test`
+- 전체 테스트: `cd backend && ./gradlew test` (Docker 실행 중이어야 함: Testcontainers)
+- 모듈 의존 그림: 테스트 후 `backend/build/spring-modulith-docs/` (PlantUML)
 - 빌드: `cd backend && ./gradlew build`

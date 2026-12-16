@@ -11,3 +11,6 @@
 | 2026-12-16 | PostgreSQL 18 (`postgres:18-alpine`) | 현재 최신 메이저, RDS 지원. 로컬 · 테스트 · 운영을 같은 메이저로 맞춤 |
 | 2026-12-16 | 첫 Flyway 마이그레이션은 Modulith 이벤트 발행 기록 테이블(v2 스키마, archive 포함) | 스키마는 Flyway로만 관리하므로 Modulith 자동 생성을 끄고 직접 마이그레이션. JPA 엔티티가 두 테이블을 매핑해 `ddl-auto: validate`에 둘 다 필요 |
 | 2026-12-16 | 로컬 DB · 서버 포트는 `.env`의 `DB_PORT` · `SERVER_PORT`로 바꿀 수 있게 함 (기본 5432 · 8080) | 다른 프로젝트 컨테이너와 포트가 겹칠 수 있음 |
+| 2026-12-16 | 모든 모듈의 `package-info.java`에 `@ApplicationModule(displayName = ...)`을 붙여 모듈을 명시 | Modulith는 클래스가 없는 패키지를 모듈로 보지 않음. 애너테이션이 없으면 빈 모듈 8개가 검증 대상에서 빠지는 것을 `ModularityTests`가 잡음 |
+| 2026-12-16 | `common`은 OPEN 모듈, 나머지 8개는 CLOSED | common.error 같은 공통 하위 패키지를 모든 모듈이 쓰도록. 대신 common에 도메인 규칙을 두지 않음 |
+| 2026-12-16 | 통합 테스트는 `@IntegrationTest`(Testcontainers `postgres:18-alpine` + TestClock) 하나로 묶음 | 설정이 같아 컨텍스트 · 컨테이너를 공유하고, TestClock은 테스트마다 기본 시각(2026-12-16T00:00Z)으로 초기화 |
