@@ -32,3 +32,4 @@
 | 2026-12-17 | 공통 코드에 `METHOD_NOT_ALLOWED`(405) · `UNSUPPORTED_MEDIA_TYPE`(415) 추가. 그 밖의 Spring MVC 4xx(JSON 형식 오류, 필수 파라미터 없음 등)는 400 `VALIDATION_FAILED`, 5xx는 `INTERNAL_ERROR` | API 명세 목록에 없음. HTTP 상태와 code의 의미를 맞춤. 정상 앱 사용에서는 생기지 않는 개발용 에러 |
 | 2026-12-17 | traceId는 직접 만든 `TraceIdFilter`가 요청마다 UUID(하이픈 없는 32자리)로 만들어 MDC와 `X-Trace-Id` 헤더에 넣음. 클라이언트가 보낸 값은 쓰지 않음. Micrometer Tracing은 쓰지 않음 | 서버가 하나라 분산 추적이 필요 없고, 의존성 · 테스트 설정이 없음. 클라이언트 값을 로그에 쓰면 로그 조작 위험. 필요해지면 필터만 교체 |
 | 2026-12-17 | 로그에는 code · 필드 이름 · 예외 종류만 남기고 Spring 예외의 `getMessage()`는 찍지 않음 | 검증 예외 메시지에 거절된 값(혈당 수치)이 들어 있음 (docs/bug-log.md) |
+| 2026-12-17 | 5xx 로그는 스택 트레이스를 남기되 메시지를 지운 복사본(`RedactedException`, 원인 예외까지)으로 남김 | 예외 메시지에 DB 행 값 등 건강정보가 들어갈 수 있음. 예외 종류만 남기면 발생 위치를 몰라 디버깅이 어려움 (PR #7 리뷰) |
