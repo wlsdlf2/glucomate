@@ -228,6 +228,98 @@ class MealGlucosePairingTest {
 		assertThat(pair).isEmpty();
 	}
 
+	@Nested
+	@DisplayName("아침 식사의 공복 값 대체")
+	class BreakfastFasting {
+
+		// 아침 08:00, 공복 07:00 (식전 창 밖), 식후 10:00
+		static final Instant BREAKFAST_AT = OffsetDateTime.parse("2026-12-16T08:00:00+09:00").toInstant();
+
+		final Meal breakfast = new Meal(2L, MealType.BREAKFAST, BREAKFAST_AT);
+		final GlucoseReading fasting = reading(30L, 110, BREAKFAST_AT.minus(Duration.ofMinutes(60)));
+		final GlucoseReading after = reading(31L, 170, BREAKFAST_AT.plus(Duration.ofMinutes(120)));
+
+		@Test
+		@DisplayName("아침 식전 값이 없으면 그날 공복 값을 식전 값으로 쓴다")
+		void usesFastingWhenNoBeforeValue() {
+			var pair = pairing.pair(breakfast, List.of(after), Optional.of(fasting), NO_OTHER_MEALS);
+
+			assertThat(pair).hasValueSatisfying(p -> {
+				assertThat(p.before()).isEqualTo(fasting);
+				assertThat(p.riseMgDl()).isEqualTo(60);
+			});
+		}
+
+		// 설정값 표 테스트 경계: 사이에 간식 기록이 있으면 미사용
+		@Test
+		@DisplayName("공복 측정과 아침 사이에 간식 기록이 있으면 공복 값을 쓰지 않는다")
+		void skipsFastingWhenSnackInBetween() {
+			var snack = new Meal(3L, MealType.SNACK, BREAKFAST_AT.minus(Duration.ofMinutes(40)));
+
+			var pair = pairing.pair(breakfast, List.of(after), Optional.of(fasting), List.of(snack));
+
+			assertThat(pair).hasValueSatisfying(p -> assertThat(p.before()).isNull());
+		}
+
+		@Test
+		@DisplayName("같은 날 식사 목록에 그 아침 자신이 들어 있어도 공복 값을 쓴다")
+		void ignoresBreakfastItselfInSameDayMeals() {
+			var pair = pairing.pair(breakfast, List.of(after), Optional.of(fasting), List.of(breakfast));
+
+			assertThat(pair).hasValueSatisfying(p -> assertThat(p.before()).isEqualTo(fasting));
+		}
+
+		@Test
+		@DisplayName("아침 이후에 먹은 식사는 공복 값 사용을 막지 않는다")
+		void laterMealDoesNotBlockFasting() {
+			var lunch = new Meal(4L, MealType.LUNCH, BREAKFAST_AT.plus(Duration.ofHours(4)));
+
+			var pair = pairing.pair(breakfast, List.of(after), Optional.of(fasting), List.of(lunch));
+
+			assertThat(pair).hasValueSatisfying(p -> assertThat(p.before()).isEqualTo(fasting));
+		}
+
+		@Test
+		@DisplayName("30분 창에 식전 값이 있으면 공복 값보다 창의 값을 쓴다")
+		void prefersBeforeWindowValue() {
+			var before = reading(32L, 120, BREAKFAST_AT.minus(Duration.ofMinutes(10)));
+
+			var pair = pairing.pair(breakfast, List.of(before, after), Optional.of(fasting), NO_OTHER_MEALS);
+
+			assertThat(pair).hasValueSatisfying(p -> assertThat(p.before()).isEqualTo(before));
+		}
+
+		@Test
+		@DisplayName("공복 값을 아침 식사보다 늦게 쟀으면 쓰지 않는다")
+		void skipsFastingMeasuredAfterBreakfast() {
+			var lateFasting = reading(30L, 110, BREAKFAST_AT.plus(Duration.ofMinutes(20)));
+
+			var pair = pairing.pair(breakfast, List.of(after), Optional.of(lateFasting), NO_OTHER_MEALS);
+
+			assertThat(pair).hasValueSatisfying(p -> assertThat(p.before()).isNull());
+		}
+
+		@Test
+		@DisplayName("점심에는 공복 값을 쓰지 않는다")
+		void lunchDoesNotUseFasting() {
+			var lunchAfter = reading(33L, 170, afterLunch(Duration.ofMinutes(120)));
+
+			var pair = pairing.pair(lunch, List.of(lunchAfter), Optional.of(fasting), NO_OTHER_MEALS);
+
+			assertThat(pair).hasValueSatisfying(p -> assertThat(p.before()).isNull());
+		}
+
+		@Test
+		@DisplayName("breakfast-use-fasting 설정이 꺼져 있으면 공복 값을 쓰지 않는다")
+		void skipsFastingWhenDisabled() {
+			var disabled = new MealGlucosePairing(PairingPolicyFixture.withoutBreakfastFasting());
+
+			var pair = disabled.pair(breakfast, List.of(after), Optional.of(fasting), NO_OTHER_MEALS);
+
+			assertThat(pair).hasValueSatisfying(p -> assertThat(p.before()).isNull());
+		}
+	}
+
 	static Instant beforeLunch(Duration ahead) {
 		return LUNCH_AT.minus(ahead);
 	}

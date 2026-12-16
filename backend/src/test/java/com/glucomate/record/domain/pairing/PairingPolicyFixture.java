@@ -18,4 +18,10 @@ final class PairingPolicyFixture {
 				Duration.ofMinutes(120),  // pairing.after-target-minutes
 				true);                    // pairing.breakfast-use-fasting
 	}
+
+	static PairingPolicy withoutBreakfastFasting() {
+		var defaults = configTableDefaults();
+		return new PairingPolicy(defaults.beforeWindow(), defaults.afterMin(), defaults.afterMax(),
+				defaults.afterTarget(), false);
+	}
 }
