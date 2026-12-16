@@ -37,3 +37,12 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+# 도메인 기준값. 키와 값은 docs/notion '15 설정값 표'를 따른다 (바꿀 때는 표 → 테스트 → 이 파일 순서)
+glucomate:
+  pairing:
+    before-window-minutes: 30
+    after-min-minutes: 90
+    after-max-minutes: 150
+    after-target-minutes: 120
+    breakfast-use-fasting: true
