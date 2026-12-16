@@ -33,7 +33,24 @@ public class MealGlucosePairing {
 				.min(Comparator
 						.comparing((GlucoseReading reading) -> distanceFromTarget(meal, reading))
 						.thenComparing(GlucoseReading::measuredAt))
-				.map(after -> new MealGlucosePair(meal.id(), null, after, null));
+				.map(after -> {
+					var before = findBefore(meal, readings);
+					var rise = before == null ? null : after.valueMgDl() - before.valueMgDl();
+					return new MealGlucosePair(meal.id(), before, after, rise);
+				});
+	}
+
+	// 식전 창 안에서 식사 시각에 가장 가까운 값 = 가장 늦게 잰 값
+	private GlucoseReading findBefore(Meal meal, List<GlucoseReading> readings) {
+		return readings.stream()
+				.filter(reading -> isInBeforeWindow(meal, reading))
+				.max(Comparator.comparing(GlucoseReading::measuredAt))
+				.orElse(null);
+	}
+
+	private boolean isInBeforeWindow(Meal meal, GlucoseReading reading) {
+		var ahead = Duration.between(reading.measuredAt(), meal.eatenAt());
+		return !ahead.isNegative() && ahead.compareTo(policy.beforeWindow()) <= 0;
 	}
 
 	private boolean isInAfterWindow(Meal meal, GlucoseReading reading) {
