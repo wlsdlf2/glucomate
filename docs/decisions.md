@@ -17,3 +17,6 @@
 | 2026-12-16 | CI: GitHub Actions `backend-ci`, 모든 PR · main push에서 `./gradlew build` (경로 필터 없음) | 경로 필터를 걸면 문서만 바꾼 PR에서 필수 체크가 뜨지 않아 머지가 막힘 |
 | 2026-12-16 | 외부 action은 커밋 SHA로 고정, 테스트 결과 체크는 `mikepenz/action-junit-report` | 태그 변조 대비. 실패한 테스트의 한글 이름 · 위치가 PR에 바로 보임 |
 | 2026-12-16 | JaCoCo는 리포트만(모듈별 표는 job summary, HTML은 artifact), 커버리지 기준선 없음 | 9번 테스트 전략: 숫자를 목표로 하지 않음 |
+| 2026-12-16 | 레포를 public으로 전환, 커밋 이메일은 GitHub noreply 주소 사용 | 무료 플랜에서 브랜치 보호를 쓰려면 public이어야 함. 포트폴리오 공개 링크. 개인 이메일 노출 방지 (기존 이력은 다시 써서 새 레포로 옮김) |
+| 2026-12-16 | main 보호: PR 필수, `build` · `테스트 결과` 체크 통과 필수, 최신 main 기준, 관리자도 예외 없음, force push · 삭제 금지, 리뷰 대화 해결 필수 | 1인 개발이라 승인 리뷰 수는 0 (본인 PR 머지 가능해야 함) |
+| 2026-12-16 | 머지 방식: merge commit · rebase만 허용, squash 끔. 머지 후 브랜치 자동 삭제 | squash하면 test → feat → refactor 커밋 순서가 main 이력에서 사라짐 |
