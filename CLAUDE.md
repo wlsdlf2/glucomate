@@ -55,6 +55,9 @@
 
 ## 명령어
 
-(백엔드 프로젝트를 만든 뒤 채운다)
+- 처음 한 번: `.env.example`을 `.env`로 복사하고 `DB_PASSWORD` 채우기 (포트가 겹치면 `DB_PORT`, `SERVER_PORT` 변경)
+- 로컬 DB: `docker compose up -d --wait` (레포 루트)
+- 앱 실행: `cd backend && ./gradlew bootRun --args='--spring.profiles.active=local'` (`.env`를 자동으로 읽음)
+- 상태 확인: `curl localhost:8080/actuator/health`, Swagger UI는 `/swagger-ui/index.html` (local · dev만)
 - 전체 테스트: `cd backend && ./gradlew test`
-- 로컬 DB: `docker compose up -d`
+- 빌드: `cd backend && ./gradlew build`
