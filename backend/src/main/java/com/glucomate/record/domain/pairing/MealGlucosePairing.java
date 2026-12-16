@@ -5,6 +5,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
+import com.glucomate.record.domain.MealType;
+
 /**
  * 식사-혈당 페어링 규칙. Spring · DB · 현재 시각에 의존하지 않는다.
  */
@@ -35,6 +37,9 @@ public class MealGlucosePairing {
 						.thenComparing(GlucoseReading::measuredAt))
 				.map(after -> {
 					var before = findBefore(meal, readings);
+					if (before == null) {
+						before = fastingForBreakfast(meal, dayFasting, sameDayMeals);
+					}
 					var rise = before == null ? null : after.valueMgDl() - before.valueMgDl();
 					return new MealGlucosePair(meal.id(), before, after, rise);
 				});
@@ -46,6 +51,22 @@ public class MealGlucosePairing {
 				.filter(reading -> isInBeforeWindow(meal, reading))
 				.max(Comparator.comparing(GlucoseReading::measuredAt))
 				.orElse(null);
+	}
+
+	// 아침 식전 값이 없으면 그날 공복 값. 공복 측정과 아침 사이에 다른 식사가 없을 때만
+	private GlucoseReading fastingForBreakfast(Meal meal, Optional<GlucoseReading> dayFasting, List<Meal> sameDayMeals) {
+		if (!policy.breakfastUsesFasting() || meal.type() != MealType.BREAKFAST || dayFasting.isEmpty()) {
+			return null;
+		}
+		var fasting = dayFasting.get();
+		if (fasting.measuredAt().isAfter(meal.eatenAt())) {
+			return null;
+		}
+		var mealInBetween = sameDayMeals.stream()
+				.filter(other -> other.id() != meal.id())
+				.anyMatch(other -> other.eatenAt().isAfter(fasting.measuredAt())
+						&& other.eatenAt().isBefore(meal.eatenAt()));
+		return mealInBetween ? null : fasting;
 	}
 
 	private boolean isInBeforeWindow(Meal meal, GlucoseReading reading) {
