@@ -105,6 +105,133 @@ class MealGlucosePairingTest {
 		}
 	}
 
+	@Nested
+	@DisplayName("식전 값 창 (식사 30분 전 ~ 식사 시각)")
+	class BeforeWindow {
+
+		final GlucoseReading after = reading(20L, 160, afterLunch(Duration.ofMinutes(120)));
+
+		// 설정값 표 테스트 경계: 30분 전 포함
+		@Test
+		@DisplayName("식사 30분 전 측정값은 식전 값이다")
+		void thirtyMinutesBeforeIsIncluded() {
+			var before = reading(10L, 100, beforeLunch(Duration.ofMinutes(30)));
+
+			var pair = pairing.pair(lunch, List.of(before, after), NO_FASTING, NO_OTHER_MEALS);
+
+			assertThat(pair).hasValueSatisfying(p -> assertThat(p.before()).isEqualTo(before));
+		}
+
+		// 창의 끝: '30분 전 ~ 식사 시각'
+		@Test
+		@DisplayName("식사 시각에 잰 값은 식전 값이다")
+		void readingAtMealTimeIsIncluded() {
+			var before = reading(10L, 100, LUNCH_AT);
+
+			var pair = pairing.pair(lunch, List.of(before, after), NO_FASTING, NO_OTHER_MEALS);
+
+			assertThat(pair).hasValueSatisfying(p -> assertThat(p.before()).isEqualTo(before));
+		}
+
+		// 설정값 표 테스트 경계: 31분 전 제외
+		@Test
+		@DisplayName("식사 31분 전 측정값은 식전 값이 아니다")
+		void thirtyOneMinutesBeforeIsExcluded() {
+			var tooEarly = reading(10L, 100, beforeLunch(Duration.ofMinutes(31)));
+
+			var pair = pairing.pair(lunch, List.of(tooEarly, after), NO_FASTING, NO_OTHER_MEALS);
+
+			assertThat(pair).hasValueSatisfying(p -> assertThat(p.before()).isNull());
+		}
+
+		// 결정: 경계는 초 단위까지 비교한다
+		@Test
+		@DisplayName("식사 30분 1초 전 측정값은 식전 값이 아니다")
+		void justBeforeWindowStartIsExcluded() {
+			var tooEarly = reading(10L, 100, beforeLunch(Duration.ofMinutes(30).plusSeconds(1)));
+
+			var pair = pairing.pair(lunch, List.of(tooEarly, after), NO_FASTING, NO_OTHER_MEALS);
+
+			assertThat(pair).hasValueSatisfying(p -> assertThat(p.before()).isNull());
+		}
+
+		@Test
+		@DisplayName("식사 1분 후 측정값은 식전 값이 아니다")
+		void readingAfterMealIsNotBeforeValue() {
+			var afterEating = reading(10L, 100, afterLunch(Duration.ofMinutes(1)));
+
+			var pair = pairing.pair(lunch, List.of(afterEating, after), NO_FASTING, NO_OTHER_MEALS);
+
+			assertThat(pair).hasValueSatisfying(p -> assertThat(p.before()).isNull());
+		}
+
+		@Test
+		@DisplayName("식전 후보가 여럿이면 식사 시각에 가장 가까운 값을 고른다")
+		void picksClosestToMeal() {
+			var at25 = reading(10L, 95, beforeLunch(Duration.ofMinutes(25)));
+			var at5 = reading(11L, 100, beforeLunch(Duration.ofMinutes(5)));
+
+			var pair = pairing.pair(lunch, List.of(at25, at5, after), NO_FASTING, NO_OTHER_MEALS);
+
+			assertThat(pair).hasValueSatisfying(p -> assertThat(p.before()).isEqualTo(at5));
+		}
+	}
+
+	@Nested
+	@DisplayName("상승폭")
+	class Rise {
+
+		@Test
+		@DisplayName("상승폭은 식후 값에서 식전 값을 뺀 값이다")
+		void riseIsAfterMinusBefore() {
+			var before = reading(10L, 105, beforeLunch(Duration.ofMinutes(10)));
+			var after = reading(11L, 165, afterLunch(Duration.ofMinutes(120)));
+
+			var pair = pairing.pair(lunch, List.of(before, after), NO_FASTING, NO_OTHER_MEALS);
+
+			assertThat(pair).map(MealGlucosePair::riseMgDl).contains(60);
+		}
+
+		@Test
+		@DisplayName("식후 값이 식전 값보다 낮으면 상승폭은 음수다")
+		void riseCanBeNegative() {
+			var before = reading(10L, 140, beforeLunch(Duration.ofMinutes(10)));
+			var after = reading(11L, 125, afterLunch(Duration.ofMinutes(120)));
+
+			var pair = pairing.pair(lunch, List.of(before, after), NO_FASTING, NO_OTHER_MEALS);
+
+			assertThat(pair).map(MealGlucosePair::riseMgDl).contains(-15);
+		}
+
+		@Test
+		@DisplayName("식전 값이 없으면 상승폭은 비어 있고 식후 값만 있다")
+		void noRiseWithoutBeforeValue() {
+			var after = reading(11L, 165, afterLunch(Duration.ofMinutes(120)));
+
+			var pair = pairing.pair(lunch, List.of(after), NO_FASTING, NO_OTHER_MEALS);
+
+			assertThat(pair).hasValueSatisfying(p -> {
+				assertThat(p.after()).isEqualTo(after);
+				assertThat(p.before()).isNull();
+				assertThat(p.riseMgDl()).isNull();
+			});
+		}
+	}
+
+	@Test
+	@DisplayName("식후 값이 없으면 식전 값이 있어도 페어를 만들지 않는다")
+	void noPairWithoutAfterValue() {
+		var before = reading(10L, 105, beforeLunch(Duration.ofMinutes(10)));
+
+		var pair = pairing.pair(lunch, List.of(before), NO_FASTING, NO_OTHER_MEALS);
+
+		assertThat(pair).isEmpty();
+	}
+
+	static Instant beforeLunch(Duration ahead) {
+		return LUNCH_AT.minus(ahead);
+	}
+
 	static Instant afterLunch(Duration elapsed) {
 		return LUNCH_AT.plus(elapsed);
 	}
