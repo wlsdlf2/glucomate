@@ -1,5 +1,7 @@
 package com.glucomate.record.domain.pairing;
 
+import java.time.Duration;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,6 +28,21 @@ public class MealGlucosePairing {
 			List<GlucoseReading> readings,
 			Optional<GlucoseReading> dayFasting,
 			List<Meal> sameDayMeals) {
-		return Optional.empty();
+		return readings.stream()
+				.filter(reading -> isInAfterWindow(meal, reading))
+				.min(Comparator
+						.comparing((GlucoseReading reading) -> distanceFromTarget(meal, reading))
+						.thenComparing(GlucoseReading::measuredAt))
+				.map(after -> new MealGlucosePair(meal.id(), null, after, null));
+	}
+
+	private boolean isInAfterWindow(Meal meal, GlucoseReading reading) {
+		var elapsed = Duration.between(meal.eatenAt(), reading.measuredAt());
+		return elapsed.compareTo(policy.afterMin()) >= 0 && elapsed.compareTo(policy.afterMax()) <= 0;
+	}
+
+	private Duration distanceFromTarget(Meal meal, GlucoseReading reading) {
+		var elapsed = Duration.between(meal.eatenAt(), reading.measuredAt());
+		return elapsed.minus(policy.afterTarget()).abs();
 	}
 }
