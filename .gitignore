@@ -1,0 +1,37 @@
+# Claude Code 개인 설정
+CLAUDE.local.md
+.claude/settings.local.json
+
+# 시크릿
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+
+# OS · IDE
+.DS_Store
+.idea/
+*.iml
+.vscode/
+docs/notion/
+
+# Java / Gradle
+backend/build/
+backend/.gradle/
+backend/out/
+*.class
+
+# Flutter / Dart
+app/.dart_tool/
+app/build/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/ios/Pods/
+app/ios/.symlinks/
+app/android/.gradle/
+app/android/local.properties
