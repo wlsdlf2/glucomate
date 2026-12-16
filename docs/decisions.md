@@ -20,3 +20,4 @@
 | 2026-12-16 | 레포를 public으로 전환, 커밋 이메일은 GitHub noreply 주소 사용 | 무료 플랜에서 브랜치 보호를 쓰려면 public이어야 함. 포트폴리오 공개 링크. 개인 이메일 노출 방지 (기존 이력은 다시 써서 새 레포로 옮김) |
 | 2026-12-16 | main 보호: PR 필수, `build` · `테스트 결과` 체크 통과 필수, 최신 main 기준, 관리자도 예외 없음, force push · 삭제 금지, 리뷰 대화 해결 필수 | 1인 개발이라 승인 리뷰 수는 0 (본인 PR 머지 가능해야 함) |
 | 2026-12-16 | 머지 방식: merge commit · rebase만 허용, squash 끔. 머지 후 브랜치 자동 삭제 | squash하면 test → feat → refactor 커밋 순서가 main 이력에서 사라짐 |
+| 2026-12-16 | 코드 리뷰 봇은 Claude Code GitHub Action (`claude-review`: PR 자동 리뷰, `claude`: 댓글 `@claude` 호출). CodeRabbit은 사용 안 함 | CodeRabbit 무료는 스타 10개 미만 레포에서 자동 리뷰가 없고 시간당 1회 제한. Gemini Code Assist 무료 GitHub 앱은 2026-07 종료. Claude는 CLAUDE.md를 그대로 리뷰 기준으로 씀. 구독 토큰 사용, 포크 PR · 소유자 외 댓글에는 반응하지 않음. 참고용이라 필수 체크에 넣지 않음 |

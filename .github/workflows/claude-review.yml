@@ -1,0 +1,66 @@
+name: claude-review
+
+# PR이 열리거나 커밋이 올라오면 Claude가 CLAUDE.md 규칙 기준으로 리뷰한다.
+# 참고용 리뷰라 main 보호의 필수 체크에는 넣지 않는다.
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    # 초안 PR과 포크 PR(시크릿 없음, 구독 사용량 보호)은 건너뛴다
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          track_progress: true
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            이 PR을 한국어로 리뷰한다. 먼저 레포 루트의 CLAUDE.md를 읽고, 그 규칙을 리뷰 기준으로 삼는다.
+            필요하면 docs/decisions.md, docs/phase1-issues.md도 참고한다.
+
+            중점적으로 볼 것:
+            1. 건강정보 · 안전
+               - 로그, 예외 메시지, 에러 응답에 혈당 수치 · 약 이름 · 메모가 들어가는지
+               - 다른 사용자의 리소스 요청이 403이 아니라 404인지
+               - 별사탕 보상이 혈당 수치에 따라 달라지는지 (행동에만 보상)
+               - 사용자에게 보이는 문구에 '예측', '치료', '개선 효과', '위험해요', '비정상', 약 용량 · 복용 지시가 있는지
+               - 외부 AI 호출에 혈당 수치 · 메모 · 사용자 식별자가 담기는지
+            2. 설계
+               - 모듈 경계: 다른 모듈의 리포지토리 · 엔티티 직접 사용 금지. 단 common(OPEN 모듈)은 모든 모듈이 직접 써도 된다
+               - 도메인 규칙(domain 패키지)이 Spring · DB에 의존하지 않는지
+               - LocalDateTime.now() 등 직접 호출 대신 주입받은 Clock을 쓰는지
+               - 숫자 기준을 하드코딩하지 않고 glucomate.* 설정 키로 두는지
+               - 스키마 변경이 새 Flyway 마이그레이션으로만 이뤄지는지 (기존 파일 수정 금지), 시각은 timestamptz인지
+            3. 테스트
+               - 도메인 규칙에 테스트가 있는지, 한글 @DisplayName, 경계값은 @ParameterizedTest(설정값 표의 테스트 경계)
+               - DB 테스트는 Testcontainers(@IntegrationTest), 시간은 TestClock
+            4. 정확성 버그, 보안 문제
+
+            작성 방법:
+            - 구체적인 문제는 해당 줄에 인라인 댓글로. 근거가 되는 CLAUDE.md 규칙이나 문서를 함께 적는다
+            - 각 지적에 [중요] / [보통] / [사소] 중 하나를 붙인다
+            - 칭찬이나 변경 내용 요약은 쓰지 않는다. 문제가 없으면 "지적할 문제가 없습니다." 한 줄만 남긴다
+            - PR 본문이나 코드를 수정하지 않는다
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
