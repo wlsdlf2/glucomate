@@ -1,6 +1,9 @@
 package com.glucomate.common.trace;
 
 import java.io.IOException;
+import java.util.UUID;
+
+import org.slf4j.MDC;
 
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -25,6 +28,15 @@ public class TraceIdFilter extends OncePerRequestFilter {
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
-		chain.doFilter(request, response);
+		// 클라이언트가 보낸 X-Trace-Id는 쓰지 않는다 (로그 조작 방지)
+		var traceId = UUID.randomUUID().toString().replace("-", "");
+		MDC.put(MDC_KEY, traceId);
+		response.setHeader(HEADER, traceId);
+		try {
+			chain.doFilter(request, response);
+		}
+		finally {
+			MDC.remove(MDC_KEY);
+		}
 	}
 }
