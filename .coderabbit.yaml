@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit 리뷰 설정. 대시보드 설정보다 이 파일이 우선한다.
+language: ko-KR
+tone_instructions: 간결하고 정중하게 한국어로. 지적할 때는 근거가 되는 CLAUDE.md 규칙이나 docs 문서를 함께 적는다.
+
+reviews:
+  profile: chill
+  # PR 본문(템플릿)은 건드리지 않고, 요약은 리뷰 댓글(walkthrough)에만
+  high_level_summary: false
+  changed_files_summary: true
+  sequence_diagrams: false
+  poem: false
+  in_progress_fortune: false
+  suggested_reviewers: false
+  review_progress: true # CodeRabbit 체크. 참고용이라 main 보호의 필수 체크에는 넣지 않는다
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!backend/gradle/wrapper/**"
+    - "!backend/gradlew"
+    - "!backend/gradlew.bat"
+  path_instructions:
+    - path: "backend/src/main/java/**"
+      instructions: |
+        건강정보 · 안전 규칙을 우선 확인한다.
+        - 로그, 예외 메시지, 에러 응답에 혈당 수치 · 약 이름 · 메모가 들어가면 지적한다.
+        - 다른 사용자의 리소스 요청은 403이 아니라 404여야 한다.
+        - 별사탕 보상량이 혈당 수치에 따라 달라지는 코드는 금지다. 보상은 행동에만 준다.
+        - 사용자에게 보이는 문구(응답 메시지, 알림, AI 프롬프트)에 '예측', '치료', '개선 효과', '위험해요', '비정상', 약 용량 · 복용 지시가 있으면 지적한다.
+        - 외부 AI 호출에 혈당 수치 · 메모 · 사용자 식별자가 담기면 지적한다.
+        설계 규칙:
+        - 모듈(com.glucomate의 최상위 패키지)끼리는 공개 서비스와 이벤트로만 소통한다. 다른 모듈의 리포지토리 · 엔티티 직접 사용 금지.
+        - 현재 시각은 주입받은 java.time.Clock으로. LocalDateTime.now(), Instant.now() 등 직접 호출 금지.
+        - 90~150분, 8시간, 하루 상한 15 같은 숫자 기준은 하드코딩하지 않고 glucomate.* 설정 키로 둔다.
+        - 생성 API는 clientRequestId로 멱등 처리한다 (같은 키 + 같은 내용 → 200, 다른 내용 → 409).
+        - 에러 응답 형식은 {code, message, traceId, errors?}.
+    - path: "backend/src/main/java/**/domain/**"
+      instructions: |
+        도메인 규칙은 Spring · JPA · DB에 의존하지 않는 순수 클래스여야 한다. Spring 애너테이션이나 리포지토리 의존이 보이면 지적한다.
+    - path: "backend/src/test/java/**"
+      instructions: |
+        - 테스트 이름은 한글 @DisplayName으로 규칙을 문장처럼 쓴다.
+        - 경계값은 @ParameterizedTest로, 값은 설정값 표의 '테스트 경계'를 따른다 (예: 89 · 90 · 150 · 151분).
+        - DB 테스트는 H2가 아니라 Testcontainers PostgreSQL(@IntegrationTest)을 쓴다.
+        - 시간은 TestClock으로 고정한다. 테스트 사이에 상태를 공유하거나 순서에 의존하지 않는다.
+        - given / when / then, 테스트 하나에 검증 의도 하나.
+    - path: "backend/src/main/resources/db/migration/**"
+      instructions: |
+        - 이미 main에 들어간 마이그레이션 파일을 수정하면 지적한다. 변경은 새 버전 파일로만.
+        - 시각 컬럼은 timestamptz(UTC)여야 한다.
+        - 사용자 소유 테이블의 멱등 키는 UNIQUE(user_id, client_request_id) 형태인지 확인한다.
+    - path: ".github/workflows/**"
+      instructions: |
+        외부 action은 태그가 아니라 커밋 SHA로 고정하고, permissions는 필요한 최소한만 준다.
+
+chat:
+  auto_reply: true
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "CLAUDE.md"
+  learnings:
+    scope: local
