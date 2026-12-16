@@ -28,7 +28,8 @@ import com.glucomate.common.trace.TraceIdFilter;
  * 모든 에러를 {@link ErrorResponse}로 바꾼다.
  * <p>
  * 로그에는 code · 필드 이름 · 예외 종류만 남긴다. Spring 예외의 getMessage()에는
- * 거절된 값(혈당 수치 등)이 들어 있으므로 찍지 않는다.
+ * 거절된 값(혈당 수치 등)이 들어 있으므로 찍지 않는다. 5xx는 디버깅을 위해 스택 트레이스를 남기되
+ * 메시지를 지운 복사본({@link RedactedException})으로 남긴다.
  */
 @RestControllerAdvice
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -53,7 +54,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(Exception.class)
 	ResponseEntity<Object> handleUnexpected(Exception ex) {
-		log.error("처리하지 못한 예외", ex);
+		log.error("처리하지 못한 예외", RedactedException.of(ex));
 		return respond(CommonErrorCode.INTERNAL_ERROR, HttpHeaders.EMPTY, null);
 	}
 
@@ -73,7 +74,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
 		var code = codeFor(status);
 		if (status.is5xxServerError()) {
-			log.error("요청 처리 실패 code={}", code.code(), ex);
+			log.error("요청 처리 실패 code={}", code.code(), RedactedException.of(ex));
 		}
 		else {
 			log.warn("요청 처리 실패 code={} exception={}", code.code(), ex.getClass().getSimpleName());
@@ -91,7 +92,12 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		if (status.is5xxServerError()) {
 			return CommonErrorCode.INTERNAL_ERROR;
 		}
-		return switch (HttpStatus.valueOf(status.value())) {
+		// 표준에 없는 상태 코드면 resolve()가 null을 돌려준다
+		var resolved = HttpStatus.resolve(status.value());
+		if (resolved == null) {
+			return CommonErrorCode.VALIDATION_FAILED;
+		}
+		return switch (resolved) {
 			case NOT_FOUND -> CommonErrorCode.NOT_FOUND;
 			case METHOD_NOT_ALLOWED -> CommonErrorCode.METHOD_NOT_ALLOWED;
 			case UNSUPPORTED_MEDIA_TYPE -> CommonErrorCode.UNSUPPORTED_MEDIA_TYPE;
