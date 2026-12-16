@@ -1,0 +1,22 @@
+# 로컬 개발용. 접속 정보는 .env(커밋 제외)에서 읽는다 → .env.example 참고
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-glucomate}
+      POSTGRES_USER: ${DB_USERNAME:-glucomate}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD를 설정하세요}
+      TZ: UTC
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18 이미지부터 데이터 경로가 /var/lib/postgresql 아래 버전별 폴더로 바뀜
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
