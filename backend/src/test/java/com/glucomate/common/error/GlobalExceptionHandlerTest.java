@@ -22,6 +22,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -202,6 +203,46 @@ class GlobalExceptionHandlerTest {
 			assertThat(traceId).isNotNull();
 			assertThat(output).containsPattern("\\[" + traceId + "\\][\\s\\S]*IllegalStateException");
 		}
+
+		// 예외 메시지에는 DB 제약 위반 행처럼 혈당 수치 · 메모가 들어갈 수 있다
+		@Test
+		@DisplayName("예외 메시지는 로그에 남지 않는다")
+		void logDoesNotContainExceptionMessage(CapturedOutput output) throws Exception {
+			mockMvc.perform(get("/test/boom")).andExpect(status().isInternalServerError());
+
+			assertThat(output).doesNotContain(ErrorProbeController.INTERNAL_DETAIL);
+		}
+
+		@Test
+		@DisplayName("원인 예외(cause)의 메시지도 로그에 남지 않는다")
+		void logDoesNotContainCauseMessage(CapturedOutput output) throws Exception {
+			mockMvc.perform(get("/test/boom")).andExpect(status().isInternalServerError());
+
+			assertThat(output).doesNotContain(ErrorProbeController.CAUSE_DETAIL);
+		}
+
+		@Test
+		@DisplayName("로그에는 예외 종류와 발생 위치가 남는다")
+		void logKeepsExceptionTypeAndStackTrace(CapturedOutput output) throws Exception {
+			mockMvc.perform(get("/test/boom")).andExpect(status().isInternalServerError());
+
+			assertThat(output)
+					.contains("java.lang.IllegalStateException")
+					.contains("java.lang.IllegalArgumentException")
+					.contains("ErrorProbeController.boom");
+		}
+
+		@Test
+		@DisplayName("Spring MVC의 5xx 예외도 500 INTERNAL_ERROR를 돌려주고 예외 메시지는 로그에 남지 않는다")
+		void springServerErrorHidesMessage(CapturedOutput output) throws Exception {
+			mockMvc.perform(get("/test/missing-path-variable/1"))
+					.andExpect(status().isInternalServerError())
+					.andExpect(jsonPath("$.code").value("INTERNAL_ERROR"));
+
+			assertThat(output)
+					.contains("MissingPathVariableException")
+					.doesNotContain("Required URI template variable");
+		}
 	}
 
 	static RequestBuilder postGlucose(String json) {
@@ -218,7 +259,8 @@ class GlobalExceptionHandlerTest {
 	@RestController
 	static class ErrorProbeController {
 
-		static final String INTERNAL_DETAIL = "internal-detail-for-log-only";
+		static final String INTERNAL_DETAIL = "Failing row contains (1, " + REJECTED_GLUCOSE + ")";
+		static final String CAUSE_DETAIL = "memo=probe-memo-text";
 
 		@PostMapping("/test/glucose")
 		void glucose(@Valid @RequestBody GlucoseProbeRequest request) {
@@ -233,9 +275,14 @@ class GlobalExceptionHandlerTest {
 			throw new GlucomateException(CommonErrorCode.NOT_FOUND);
 		}
 
+		// 경로 변수 이름이 맞지 않아 Spring이 MissingPathVariableException(500)을 던진다
+		@GetMapping("/test/missing-path-variable/{id}")
+		void missingPathVariable(@PathVariable("other") String other) {
+		}
+
 		@GetMapping("/test/boom")
 		void boom() {
-			throw new IllegalStateException(INTERNAL_DETAIL);
+			throw new IllegalStateException(INTERNAL_DETAIL, new IllegalArgumentException(CAUSE_DETAIL));
 		}
 	}
 
