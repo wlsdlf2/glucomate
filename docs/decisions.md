@@ -14,3 +14,6 @@
 | 2026-12-16 | 모든 모듈의 `package-info.java`에 `@ApplicationModule(displayName = ...)`을 붙여 모듈을 명시 | Modulith는 클래스가 없는 패키지를 모듈로 보지 않음. 애너테이션이 없으면 빈 모듈 8개가 검증 대상에서 빠지는 것을 `ModularityTests`가 잡음 |
 | 2026-12-16 | `common`은 OPEN 모듈, 나머지 8개는 CLOSED | common.error 같은 공통 하위 패키지를 모든 모듈이 쓰도록. 대신 common에 도메인 규칙을 두지 않음 |
 | 2026-12-16 | 통합 테스트는 `@IntegrationTest`(Testcontainers `postgres:18-alpine` + TestClock) 하나로 묶음 | 설정이 같아 컨텍스트 · 컨테이너를 공유하고, TestClock은 테스트마다 기본 시각(2026-12-16T00:00Z)으로 초기화 |
+| 2026-12-16 | CI: GitHub Actions `backend-ci`, 모든 PR · main push에서 `./gradlew build` (경로 필터 없음) | 경로 필터를 걸면 문서만 바꾼 PR에서 필수 체크가 뜨지 않아 머지가 막힘 |
+| 2026-12-16 | 외부 action은 커밋 SHA로 고정, 테스트 결과 체크는 `mikepenz/action-junit-report` | 태그 변조 대비. 실패한 테스트의 한글 이름 · 위치가 PR에 바로 보임 |
+| 2026-12-16 | JaCoCo는 리포트만(모듈별 표는 job summary, HTML은 artifact), 커버리지 기준선 없음 | 9번 테스트 전략: 숫자를 목표로 하지 않음 |

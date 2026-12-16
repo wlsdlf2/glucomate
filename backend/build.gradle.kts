@@ -1,5 +1,6 @@
 plugins {
 	java
+	jacoco
 	id("org.springframework.boot") version "4.2.0"
 	id("io.spring.dependency-management") version "1.1.7"
 }
@@ -54,6 +55,22 @@ dependencyManagement {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+}
+
+// 커버리지는 숫자 목표 없이 리포트만 만든다 (docs/notion 9번 테스트 전략)
+tasks.test {
+	finalizedBy(tasks.jacocoTestReport)
+}
+
+tasks.jacocoTestReport {
+	dependsOn(tasks.test)
+	reports {
+		xml.required = true
+		html.required = true
+	}
+	classDirectories.setFrom(classDirectories.files.map {
+		fileTree(it) { exclude("com/glucomate/GlucomateApplication.class") }
+	})
 }
 
 // 로컬 실행 시 레포 루트의 .env(커밋 제외)를 환경 변수로 넘긴다
