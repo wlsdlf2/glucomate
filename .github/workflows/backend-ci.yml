@@ -1,0 +1,74 @@
+name: backend-ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# 같은 브랜치에 새 커밋이 오면 이전 실행은 취소
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      checks: write # 테스트 결과 체크 생성
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Gradle 캐시 + gradle-wrapper.jar 검증
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      # 컴파일 + 테스트(Testcontainers: 러너의 Docker 사용) + JaCoCo 리포트
+      - name: Build
+        run: ./gradlew build
+
+      - name: Test report
+        if: ${{ !cancelled() }}
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
+        with:
+          check_name: 테스트 결과
+          report_paths: backend/build/test-results/test/TEST-*.xml
+          detailed_summary: true
+          include_passed: true
+          require_tests: true # 결과 파일이 없으면(테스트가 안 돌면) 실패
+
+      - name: Coverage summary
+        if: ${{ !cancelled() && hashFiles('backend/build/reports/jacoco/test/jacocoTestReport.xml') != '' }}
+        run: python3 ../.github/scripts/jacoco_summary.py build/reports/jacoco/test/jacocoTestReport.xml >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-report
+          path: backend/build/reports/jacoco/test/html
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload module docs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: module-docs
+          path: backend/build/spring-modulith-docs
+          if-no-files-found: ignore
+          retention-days: 14
