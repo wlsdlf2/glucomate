@@ -22,6 +22,11 @@ spring:
         schema-initialization:
           enabled: false
 
+# 로그 한 줄마다 traceId를 찍어 에러 응답의 traceId로 서버 로그를 찾게 한다 (common.trace.TraceIdFilter)
+logging:
+  pattern:
+    correlation: "[%X{traceId:-}] "
+
 management:
   endpoints:
     web:
