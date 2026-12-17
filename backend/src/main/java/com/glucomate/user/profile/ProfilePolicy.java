@@ -6,11 +6,14 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * 프로필 수정 규칙. Spring · DB에 의존하지 않는다.
  */
 public class ProfilePolicy {
+
+	private static final Set<String> UTC_IDS = Set.of("UTC", "Etc/UTC");
 
 	private final ProfileLimits limits;
 
@@ -51,11 +54,15 @@ public class ProfilePolicy {
 	}
 
 	/**
-	 * IANA 지역 ID만 받는다. "+09:00" · "GMT+9"처럼 고정 오프셋인 값은 서머타임 규칙이 없어 거부한다.
+	 * IANA 지역 ID만 받는다. "+09:00" · "GMT+9" · "Etc/GMT-9"처럼 고정 오프셋인 값은 서머타임 규칙이 없어 거부한다.
+	 * UTC는 기기에서 사용자가 고른 설정이라 받는다.
 	 */
 	private static Optional<ZoneId> parseZone(String value) {
 		try {
 			var zone = ZoneId.of(value);
+			if (UTC_IDS.contains(zone.getId())) {
+				return Optional.of(zone);
+			}
 			return zone.normalized() instanceof ZoneOffset ? Optional.empty() : Optional.of(zone);
 		}
 		catch (DateTimeException ex) {

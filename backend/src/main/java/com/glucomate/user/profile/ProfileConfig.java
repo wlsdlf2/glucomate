@@ -27,8 +27,14 @@ class ProfileConfig {
 			@Value("${glucomate.target.fasting-default-max}") int fastingMax,
 			@Value("${glucomate.target.post-meal-default-max}") int postMealMax,
 			@Value("${glucomate.alarm.post-meal-minutes}") int alarmMinutes) {
-		return new ProfileSettings(ZoneId.of(timezone), new TargetRange(fastingMin, fastingMax),
-				new TargetRange(null, postMealMax), alarmMinutes);
+		var fasting = new TargetRange(fastingMin, fastingMax);
+		var postMeal = new TargetRange(null, postMealMax);
+		// 수정 API로 저장할 수 없는 값이 새 사용자의 기본값이 되지 않게, 같은 규칙으로 시작할 때 확인한다
+		var violations = policy.violations(new ProfileChange(timezone, fasting, postMeal, alarmMinutes));
+		if (!violations.isEmpty()) {
+			throw new IllegalStateException("프로필 기본값이 허용 범위 밖입니다: " + violations);
+		}
+		return new ProfileSettings(ZoneId.of(timezone), fasting, postMeal, alarmMinutes);
 	}
 
 }
