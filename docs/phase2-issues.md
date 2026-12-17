@@ -24,8 +24,9 @@ GitHub 이슈로 하나씩 옮겨서 진행한다. 순서대로 하되, 각 이�
 ## 9. 식사 · 운동 기록 생성 (record)
 - `POST /meal-records`(앱 · 알림 버튼 `source`), `POST /exercise-records`
 - 탄수화물은 g 또는 레벨, 메뉴는 비워도 됨(알림에서 기록), 멱등은 8번과 같음
-- 응답의 `postMealAlarmAt`은 record가 계산: 식사 시각 + 프로필의 식후 알림 시간(user 공개 서비스). 이미 지난 시각이면 null. 같은 값을 `MealRecorded` 이벤트에 담는다
-- `MealRecorded` · `ExerciseRecorded` 이벤트 발행
+- 응답의 `postMealAlarmAt`은 record가 계산: 식사 시각 + 프로필의 식후 알림 시간(user 공개 서비스). 이미 지난 시각이면 null
+- 식후 알림 상태는 이벤트 하나로 알린다: `PostMealAlarmChanged`(식사 ID, 알림 시각 또는 없음, 순번). 순번은 식사마다 알림 상태를 바꿀 때 1씩 늘린다 (`meal_records`에 저장)
+- `MealRecorded` · `ExerciseRecorded` 이벤트 발행 (행동 보상 등 다른 용도)
 - 실패 응답 · 로그에 메뉴 · 메모가 남지 않는지 테스트
 - 즐겨찾기 메뉴는 인사이트(Phase 3)에서 쓰므로 제외
 - **완료 기준**: 알림 버튼 형식 요청(메뉴 없음)도 저장되고 멱등 동작
@@ -34,7 +35,8 @@ GitHub 이슈로 하나씩 옮겨서 진행한다. 순서대로 하되, 각 이�
 - 세 기록 모두 `GET ?from=&to=`, `PATCH`, `DELETE`
 - 수정은 `version` 낙관적 락 → 다르면 409 `RECORD_VERSION_CONFLICT`. 삭제는 soft delete
 - 다른 사용자의 기록은 404
-- `RecordUpdated` · `RecordDeleted` 이벤트 발행 (식사 시각 수정 시 새 `postMealAlarmAt` 포함)
+- `RecordUpdated` · `RecordDeleted` 이벤트 발행
+- 식사 시각 수정 · 식사 삭제 시 `PostMealAlarmChanged` 발행 (삭제면 알림 없음)
 - 수정 실패(400 · 409) 응답 · 로그에 수치 · 메뉴 · 메모가 남지 않는지 테스트
 - **완료 기준**: 두 기기 동시 수정 시 하나는 409, 남의 기록 조회 · 수정 · 삭제는 모두 404
 
@@ -48,8 +50,8 @@ GitHub 이슈로 하나씩 옮겨서 진행한다. 순서대로 하되, 각 이�
 - 4번의 `MealGlucosePairing`을 실제 기록에 연결해 `meal_glucose_pairs`에 저장
 - 혈당 · 식사 생성 · 수정 · 삭제 시 관련 페어 재계산 (요청 안에서 바로 계산)
 - 아침 식사의 공복 값 대체 (11번 사용), 식후 120분 안 운동 여부 (경계: 120분 포함 · 121분 제외)
-- 혈당 저장 응답에 `pairedMealId`, `MealPaired` 이벤트 발행
-- 다시 계산한 결과 식후 값이 없어지면(그 혈당의 삭제 · 수정) `MealUnpaired` 이벤트 발행. 9번과 같은 방식으로 계산한 `postMealAlarmAt`(이미 지났으면 null)을 담는다
+- 혈당 저장 응답에 `pairedMealId`, `MealPaired` 이벤트 발행 (별사탕 보상용)
+- 식후 알림 상태 계산에 페어링 결과를 넣는다: 식후 값이 있으면 알림 없음, 없으면 식사 시각 + 알림 시간(이미 지났으면 없음). 한 요청에서 상태가 바뀐 식사마다 `PostMealAlarmChanged`를 한 번만 발행 (식사 시각 수정으로 짝이 생기거나, 혈당 삭제 · 수정으로 짝이 풀리는 경우 포함)
 - **완료 기준**: 식사 → 2시간 뒤 혈당 기록이 자동으로 묶이고, 식사 시각을 고치면 다시 묶인다
 
 ## 13. 하루 타임라인 (record)
@@ -58,12 +60,12 @@ GitHub 이슈로 하나씩 옮겨서 진행한다. 순서대로 하되, 각 이�
 - **완료 기준**: 자정 근처 기록이 사용자 타임존의 맞는 날짜에 나온다
 
 ## 14. 식후 측정 알림 예약 (notification)
-- `MealRecorded` 구독 → 이벤트에 담긴 `postMealAlarmAt`에 예약 (시각 계산은 record가 함. notification이 record를 부르면 두 모듈이 서로 의존하게 됨)
-- 식사 시각 수정(`RecordUpdated`) → 재예약 (새 시각이 이미 지났으면 보내지 않음), 식사 삭제(`RecordDeleted`) → 취소
-- 그 식사와 페어링된 혈당 기록(`MealPaired`) → 취소. 짝이 풀리면(`MealUnpaired`) 이벤트의 시각이 아직 지나지 않았을 때만 다시 예약 (짝이 풀렸는지는 record가 판단)
+- `PostMealAlarmChanged` 하나만 구독 → 그 식사의 알림을 이벤트의 시각으로 맞추거나(예약 · 재예약), 없음이면 취소
+- 받은 순번이 저장된 순번보다 작거나 같으면 무시 (이벤트가 늦게 · 거꾸로 도착해도 최종 상태 유지)
+- 판단(시각 계산 · 페어링 · 이미 지났는지)은 모두 record가 한다. notification이 record를 부르거나 record 데이터를 보면 두 모듈이 서로 의존하게 됨
 - 식사 1건당 알림 최대 1개
 - 예약 · 취소 관리까지만. 실제 푸시 발송(FCM · 기기 토큰 · 스케줄러)은 알림 이슈 묶음에서
-- **완료 기준**: 위 다섯 가지 상황(생성 · 수정 · 삭제 · 페어링 · 짝 풀림)이 이벤트 통합 테스트(Spring Modulith Scenario)로 동작
+- **완료 기준**: 식사 생성 · 시각 수정 · 삭제, 혈당 기록으로 짝이 생김, 식사 시각 수정으로 짝이 생기거나 풀림, 혈당 삭제로 짝이 풀림, 이벤트가 거꾸로 도착함이 이벤트 통합 테스트(Spring Modulith Scenario)로 동작
 
 ## Phase 2에서 뺀 것
 - 즐겨찾기 메뉴, 인사이트 재계산 → Phase 3
