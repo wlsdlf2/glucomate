@@ -42,8 +42,9 @@ import jakarta.validation.constraints.NotNull;
 @DisplayName("에러 응답")
 class GlobalExceptionHandlerTest {
 
-	// 실제 API에서 쓰지 않을, 눈에 띄는 값. 응답 · 로그에 이 값이 나오면 안 된다
-	static final String REJECTED_GLUCOSE = "777";
+	// 실제 API에서 쓰지 않을, 눈에 띄는 값. 응답 · 로그에 이 값이 나오면 안 된다.
+	// traceId(16진수 32자리) · 시각 · PID에 우연히 들어갈 수 없을 만큼 길게 둔다 ("777"은 traceId와 겹쳐 가끔 실패했다)
+	static final String REJECTED_GLUCOSE = "9876543";
 
 	@Autowired
 	MockMvc mockMvc;
