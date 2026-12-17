@@ -73,5 +73,32 @@ class ApiDocsExposureTest {
 					.andExpect(jsonPath("$.components.schemas.ErrorResponse.properties.traceId").exists())
 					.andExpect(jsonPath("$.components.schemas.ErrorResponse.properties.errors").exists());
 		}
+
+		@Test
+		@DisplayName("API 문서에 Bearer(JWT) 보안 스킴이 있다 (Swagger UI에서 토큰을 넣을 수 있다)")
+		void hasBearerScheme() throws Exception {
+			mockMvc.perform(get("/v3/api-docs"))
+					.andExpect(jsonPath("$.components.securitySchemes.bearerAuth.type").value("http"))
+					.andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
+					.andExpect(jsonPath("$.components.securitySchemes.bearerAuth.bearerFormat").value("JWT"));
+		}
+
+		@Test
+		@DisplayName("보호된 API는 Bearer 토큰이 필요하다고 표시된다")
+		void protectedOperationRequiresBearer() throws Exception {
+			mockMvc.perform(get("/v3/api-docs"))
+					.andExpect(jsonPath("$.paths['/users/me'].get.security[0].bearerAuth").exists())
+					.andExpect(jsonPath("$.paths['/auth/logout'].post.security[0].bearerAuth").exists());
+		}
+
+		@Test
+		@DisplayName("로그인 · 토큰 갱신은 Bearer 토큰이 필요하다고 표시되지 않는다")
+		void tokenEndpointsArePublic() throws Exception {
+			mockMvc.perform(get("/v3/api-docs"))
+					.andExpect(jsonPath("$.paths['/auth/{provider}/login'].post").exists())
+					.andExpect(jsonPath("$.paths['/auth/{provider}/login'].post.security").doesNotExist())
+					.andExpect(jsonPath("$.paths['/auth/refresh'].post.security").doesNotExist())
+					.andExpect(jsonPath("$.security").doesNotExist());
+		}
 	}
 }
