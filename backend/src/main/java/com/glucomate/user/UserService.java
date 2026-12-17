@@ -10,6 +10,7 @@ import com.glucomate.common.error.CommonErrorCode;
 import com.glucomate.common.error.GlucomateException;
 import com.glucomate.user.domain.User;
 import com.glucomate.user.domain.UserRepository;
+import com.glucomate.user.consent.ConsentService;
 import com.glucomate.user.profile.ProfileService;
 
 /**
@@ -22,11 +23,14 @@ public class UserService {
 
 	private final ProfileService profileService;
 
+	private final ConsentService consentService;
+
 	private final Clock clock;
 
-	UserService(UserRepository users, ProfileService profileService, Clock clock) {
+	UserService(UserRepository users, ProfileService profileService, ConsentService consentService, Clock clock) {
 		this.users = users;
 		this.profileService = profileService;
+		this.consentService = consentService;
 		this.clock = clock;
 	}
 
@@ -64,6 +68,14 @@ public class UserService {
 	@Transactional(readOnly = true)
 	public int postMealAlarmMinutesOf(long userId) {
 		return profileService.get(userId).postMealAlarmMinutes();
+	}
+
+	/**
+	 * 민감정보(건강정보) 동의가 유효한지. 철회했으면 기록 API는 HEALTH_CONSENT_REVOKED로 막는다.
+	 */
+	@Transactional(readOnly = true)
+	public boolean isHealthConsentActive(long userId) {
+		return consentService.isHealthConsentActive(userId);
 	}
 
 	public record UserView(long id, String status) {

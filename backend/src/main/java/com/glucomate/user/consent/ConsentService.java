@@ -38,6 +38,16 @@ public class ConsentService {
 		return consents.findAgreedTypes(userId).containsAll(REQUIRED);
 	}
 
+	/**
+	 * 민감정보(건강정보) 동의의 최신 상태가 동의이면 true. 철회했거나 동의한 적이 없으면 false.
+	 */
+	@Transactional(readOnly = true)
+	public boolean isHealthConsentActive(long userId) {
+		return consents.findFirstByUserIdAndTypeOrderByIdDesc(userId, ConsentType.SENSITIVE_HEALTH)
+				.map(Consent::isAgreed)
+				.orElse(false);
+	}
+
 	@Transactional(readOnly = true)
 	public ConsentStatus status(long userId) {
 		var latest = new EnumMap<ConsentType, Consent>(ConsentType.class);

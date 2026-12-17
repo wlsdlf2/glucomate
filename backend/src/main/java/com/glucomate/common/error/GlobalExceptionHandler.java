@@ -48,8 +48,12 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(GlucomateException.class)
 	ResponseEntity<Object> handleGlucomate(GlucomateException ex) {
-		log.info("요청 처리 실패 code={}", ex.errorCode().code());
-		return respond(ex.errorCode(), HttpHeaders.EMPTY, null);
+		var errors = ex.violations().stream()
+				.map(v -> new FieldErrorDetail(v.field(), v.code().code(), v.code().message()))
+				.toList();
+		log.info("요청 처리 실패 code={} fields={}", ex.errorCode().code(),
+				errors.stream().map(FieldErrorDetail::field).toList());
+		return respond(ex.errorCode(), HttpHeaders.EMPTY, errors);
 	}
 
 	@ExceptionHandler(Exception.class)
