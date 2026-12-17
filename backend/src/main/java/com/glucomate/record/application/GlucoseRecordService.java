@@ -26,6 +26,9 @@ import com.glucomate.user.UserService;
 @Service
 public class GlucoseRecordService {
 
+	/** V5의 UNIQUE(user_id, client_request_id) 제약 이름 */
+	private static final String KEY_CONSTRAINT = "uq_glucose_records_client_request";
+
 	private final GlucoseRecordRepository records;
 
 	private final GlucoseRecordPolicy policy;
@@ -63,6 +66,9 @@ public class GlucoseRecordService {
 			return transaction.execute(status -> createOnce(userId, command));
 		}
 		catch (DataIntegrityViolationException ex) {
+			if (!IdempotencyConflict.isKeyConflict(ex, KEY_CONSTRAINT)) {
+				throw ex;
+			}
 			return transaction.execute(status -> createOnce(userId, command));
 		}
 	}
