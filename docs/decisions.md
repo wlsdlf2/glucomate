@@ -49,3 +49,5 @@
 | 2026-12-17 | 로그인한 요청은 필수 동의가 없으면 403 `CONSENT_REQUIRED`. 예외: `/users/me/consents`, `/auth/**`. 확인 인터셉터는 `WebMvcConfigurer`가 아니라 `MappedInterceptor` 빈으로 등록 | `WebMvcConfigurer`는 다른 모듈의 `@WebMvcTest`에도 들어가 동의 서비스가 없다고 컨텍스트가 실패함 |
 | 2026-12-17 | 테스트 클래스 안의 테스트 전용 컨트롤러에는 `@TestComponent`를 붙임 | 테스트가 모두 `@Nested`에 있으면 테스트 클래스로 인식되지 않아 전체 앱 테스트의 스캔에 섞임 (docs/bug-log.md) |
 | 2026-12-17 | 보안과 무관한 웹 슬라이스 테스트(`TraceIdFilterTest` · `GlobalExceptionHandlerTest`)는 보안 자동 설정을 뺌 | 인증은 common.security 테스트가 맡음. 각 테스트가 자기 관심사만 봄 |
+| 2026-12-17 | 같은 소셜 계정의 첫 로그인이 동시에 들어와 유니크 제약(`provider`, `provider_user_id`)에 걸리면, 새 트랜잭션으로 한 번 더 시도해 먼저 만들어진 계정으로 로그인 (200, `newUser=false`) | 로그인 버튼 재탭 · 재시도는 흔한 정상 상황이라 500을 주지 않음. 위반이 난 트랜잭션은 롤백 예정이라 같은 트랜잭션에서 다시 시도할 수 없음 (PR #9 리뷰) |
+| 2026-12-17 | 탈퇴한 사용자(`users.status = WITHDRAWN`)의 로그인 · 갱신 차단은 탈퇴 기능(`DELETE /users/me`)을 만들 때 처리: 탈퇴 시 그 사용자의 Refresh를 모두 폐기하고, 다시 로그인하면 막음 | 지금은 탈퇴 기능이 없어 탈퇴 상태의 사용자가 생기지 않음 (PR #9 리뷰) |
