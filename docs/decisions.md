@@ -57,3 +57,4 @@
 | 2026-12-17 | 식사-혈당 페어링은 기록 요청 안에서 바로 계산하고, 다른 모듈에는 이벤트(`MealPaired`)로 알림 | API 예시가 혈당 저장 응답에 `pairedMealId`를 담음. 시스템 설계의 '이벤트로 페어링'과 다르지만 응답에 필요함 |
 | 2026-12-17 | Phase 2의 식후 알림은 예약 · 재예약 · 취소 관리까지만. 실제 푸시 발송(FCM · 기기 토큰 · 스케줄러)은 공복 · 끼니 확인 알림 · 자동 빈도 조절과 함께 별도 이슈 묶음으로 | Firebase 설정이 필요하고, 발송 정책(방해 금지 · 하루 상한 · 우선순위)을 한꺼번에 다루는 편이 맞음 |
 | 2026-12-17 | 식후 알림 시각(`postMealAlarmAt`)은 record가 계산(식사 시각 + user 공개 서비스의 식후 알림 시간)해 식사 응답과 `MealRecorded` · `RecordUpdated` 이벤트에 담고, notification은 이벤트의 시각대로 예약만 함 | notification이 record 이벤트를 구독하므로 record가 notification을 부르면 순환 의존. 계산하는 곳을 한 곳으로 (PR #10 리뷰) |
+| 2026-12-17 | 페어링된 혈당이 삭제 · 수정돼 식후 값이 없어지면 record가 `MealUnpaired`(새 `postMealAlarmAt` 포함)를 발행하고, notification은 그 시각이 아직 지나지 않았을 때만 식후 알림을 다시 예약 | 짝이 풀렸는지 판단하려면 페어링 데이터가 필요하므로 record가 판단. notification이 record 데이터를 보면 모듈 경계를 넘음 (PR #10 리뷰) |
