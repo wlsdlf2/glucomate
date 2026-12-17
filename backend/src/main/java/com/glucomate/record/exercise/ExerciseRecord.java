@@ -82,6 +82,17 @@ public class ExerciseRecord {
 		return record;
 	}
 
+	/**
+	 * 같은 clientRequestId로 다시 온 요청이 처음과 같은 내용인지. recordedAt은 요청에 있을 때만 비교한다.
+	 */
+	public boolean sameContentAs(ExerciseInput input) {
+		return kind == input.kind()
+				&& startedAt.equals(input.startedAt())
+				&& durationMin == input.durationMin()
+				&& intensity == input.intensity()
+				&& (input.recordedAt() == null || recordedAt.equals(input.recordedAt()));
+	}
+
 	public Long getId() {
 		return id;
 	}

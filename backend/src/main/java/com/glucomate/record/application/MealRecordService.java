@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -28,6 +29,9 @@ import com.glucomate.user.UserService;
 
 @Service
 public class MealRecordService {
+
+	/** V6의 UNIQUE(user_id, client_request_id) 제약 이름 */
+	private static final String KEY_CONSTRAINT = "uq_meal_records_client_request";
 
 	private final MealRecordRepository records;
 
@@ -57,10 +61,20 @@ public class MealRecordService {
 
 	/**
 	 * 민감정보 동의가 유효하고 입력 규칙에 맞으면 저장하고 MealRecorded를, 식후 알림이 있으면
-	 * PostMealAlarmChanged(순번 1)도 발행한다.
+	 * PostMealAlarmChanged(순번 1)도 발행한다. 같은 clientRequestId의 기록이 있으면 같은 내용일 때 그 기록을
+	 * (저장할 때의 postMealAlarmAt 그대로, created=false), 다르면 409. 같은 요청이 동시에 와서 다른 요청이 먼저
+	 * 저장했으면(유니크 제약 위반) 새 트랜잭션으로 한 번 더 판단한다.
 	 */
 	public CreateResult<MealRecordView> create(long userId, MealCommand command) {
-		return transaction.execute(status -> createOnce(userId, command));
+		try {
+			return transaction.execute(status -> createOnce(userId, command));
+		}
+		catch (DataIntegrityViolationException ex) {
+			if (!IdempotencyConflict.isKeyConflict(ex, KEY_CONSTRAINT)) {
+				throw ex;
+			}
+			return transaction.execute(status -> createOnce(userId, command));
+		}
 	}
 
 	private CreateResult<MealRecordView> createOnce(long userId, MealCommand command) {
@@ -80,6 +94,13 @@ public class MealRecordService {
 		}
 		var alarmAfter = Duration.ofMinutes(userService.postMealAlarmMinutesOf(userId));
 		var alarmAt = alarmPolicy.alarmAt(input.eatenAt(), alarmAfter, now).orElse(null);
+		var existing = records.findByUserIdAndClientRequestId(userId, command.clientRequestId());
+		if (existing.isPresent()) {
+			if (!existing.get().sameContentAs(input)) {
+				throw new GlucomateException(RecordErrorCode.IDEMPOTENCY_KEY_CONFLICT);
+			}
+			return new CreateResult<>(viewOf(existing.get()), false);
+		}
 		var recordedAt = input.recordedAt() != null ? input.recordedAt() : micros(now);
 		// 유니크 제약 위반을 이벤트 발행 전에 알 수 있게 바로 반영한다
 		var record = records

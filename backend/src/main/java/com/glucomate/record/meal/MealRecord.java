@@ -1,6 +1,7 @@
 package com.glucomate.record.meal;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.hibernate.annotations.JdbcTypeCode;
@@ -99,6 +100,20 @@ public class MealRecord {
 		record.createdAt = now;
 		record.updatedAt = now;
 		return record;
+	}
+
+	/**
+	 * 같은 clientRequestId로 다시 온 요청이 처음과 같은 내용인지. 시각은 순간으로 비교하고,
+	 * recordedAt은 요청에 있을 때만 비교한다 (없으면 처음에 서버가 받은 시각을 저장했으므로).
+	 */
+	public boolean sameContentAs(MealInput input) {
+		return mealType == input.mealType()
+				&& eatenAt.equals(input.eatenAt())
+				&& Objects.equals(menuText, input.menuText())
+				&& Objects.equals(carbsG, input.carbsG())
+				&& carbsLevel == input.carbsLevel()
+				&& source == input.source()
+				&& (input.recordedAt() == null || recordedAt.equals(input.recordedAt()));
 	}
 
 	public Long getId() {
