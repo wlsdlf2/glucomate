@@ -1,0 +1,70 @@
+package com.glucomate.user.profile;
+
+import java.time.Instant;
+import java.time.ZoneId;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+/**
+ * 사용자 프로필. 사용자와 1:1이고 사용자를 만들 때 기본값으로 함께 만든다.
+ */
+@Entity
+@Table(name = "user_profiles")
+public class UserProfile {
+
+	@Id
+	private Long userId;
+
+	@Column(nullable = false)
+	private String timezone;
+
+	@Column(nullable = false)
+	private Integer fastingTargetMin;
+
+	@Column(nullable = false)
+	private Integer fastingTargetMax;
+
+	private Integer postMealTargetMin;
+
+	@Column(nullable = false)
+	private Integer postMealTargetMax;
+
+	@Column(nullable = false)
+	private Integer postMealAlarmMinutes;
+
+	@Column(nullable = false)
+	private Instant createdAt;
+
+	@Column(nullable = false)
+	private Instant updatedAt;
+
+	protected UserProfile() {
+	}
+
+	public static UserProfile create(long userId, ProfileSettings settings, Instant now) {
+		var profile = new UserProfile();
+		profile.userId = userId;
+		profile.createdAt = now;
+		profile.apply(settings, now);
+		return profile;
+	}
+
+	public void apply(ProfileSettings settings, Instant now) {
+		timezone = settings.timezone().getId();
+		fastingTargetMin = settings.fastingTarget().min();
+		fastingTargetMax = settings.fastingTarget().max();
+		postMealTargetMin = settings.postMealTarget().min();
+		postMealTargetMax = settings.postMealTarget().max();
+		postMealAlarmMinutes = settings.postMealAlarmMinutes();
+		updatedAt = now;
+	}
+
+	public ProfileSettings settings() {
+		return new ProfileSettings(ZoneId.of(timezone), new TargetRange(fastingTargetMin, fastingTargetMax),
+				new TargetRange(postMealTargetMin, postMealTargetMax), postMealAlarmMinutes);
+	}
+
+}

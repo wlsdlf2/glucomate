@@ -45,6 +45,18 @@ springdoc:
 
 # 도메인 기준값. 키와 값은 docs/notion '15 설정값 표'를 따른다 (바꿀 때는 표 → 테스트 → 이 파일 순서)
 glucomate:
+  glucose:
+    min-mg-dl: 20
+    max-mg-dl: 600
+  target:
+    # 의료 검토 대상 (설정값 표 6절)
+    fasting-default-min: 80
+    fasting-default-max: 130
+    post-meal-default-max: 180
+  alarm:
+    post-meal-minutes: 120
+  profile:
+    default-timezone: Asia/Seoul
   pairing:
     before-window-minutes: 30
     after-min-minutes: 90

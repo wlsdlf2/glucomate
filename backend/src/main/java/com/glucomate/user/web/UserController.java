@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,6 +15,10 @@ import com.glucomate.user.consent.ConsentItem;
 import com.glucomate.user.consent.ConsentService;
 import com.glucomate.user.consent.ConsentStatus;
 import com.glucomate.user.consent.ConsentType;
+import com.glucomate.user.profile.ProfileChange;
+import com.glucomate.user.profile.ProfileService;
+import com.glucomate.user.profile.ProfileSettings;
+import com.glucomate.user.profile.TargetRange;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -28,15 +33,30 @@ class UserController {
 
 	private final ConsentService consentService;
 
-	UserController(UserService userService, ConsentService consentService) {
+	private final ProfileService profileService;
+
+	UserController(UserService userService, ConsentService consentService, ProfileService profileService) {
 		this.userService = userService;
 		this.consentService = consentService;
+		this.profileService = profileService;
 	}
 
 	@GetMapping("/users/me")
 	MeResponse me(@CurrentUserId Long userId) {
+		return meOf(userId, profileService.get(userId));
+	}
+
+	@PatchMapping("/users/me/profile")
+	MeResponse updateProfile(@CurrentUserId Long userId, @RequestBody ProfileRequest request) {
+		var change = new ProfileChange(request.timezone(), request.fastingTarget(), request.postMealTarget(),
+				request.postMealAlarmMinutes());
+		return meOf(userId, profileService.update(userId, change));
+	}
+
+	private MeResponse meOf(long userId, ProfileSettings profile) {
 		var user = userService.getUser(userId);
-		return new MeResponse(user.id(), user.status());
+		return new MeResponse(user.id(), user.status(), new ProfileView(profile.timezone().getId(),
+				profile.fastingTarget(), profile.postMealTarget(), profile.postMealAlarmMinutes()));
 	}
 
 	@GetMapping("/users/me/consents")
@@ -52,7 +72,16 @@ class UserController {
 		return ConsentStatusResponse.of(consentService.save(userId, items));
 	}
 
-	record MeResponse(long id, String status) {
+	record MeResponse(long id, String status, ProfileView profile) {
+	}
+
+	record ProfileView(String timezone, TargetRange fastingTarget, TargetRange postMealTarget,
+			int postMealAlarmMinutes) {
+	}
+
+	/** 보내지 않은 항목(null)은 바꾸지 않는다. 목표 범위는 최소 · 최대를 함께 보낸다 */
+	record ProfileRequest(String timezone, TargetRange fastingTarget, TargetRange postMealTarget,
+			Integer postMealAlarmMinutes) {
 	}
 
 	record ConsentRequest(@NotEmpty List<@Valid @NotNull Item> consents) {

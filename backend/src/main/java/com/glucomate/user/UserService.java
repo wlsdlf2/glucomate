@@ -10,6 +10,7 @@ import com.glucomate.common.error.CommonErrorCode;
 import com.glucomate.common.error.GlucomateException;
 import com.glucomate.user.domain.User;
 import com.glucomate.user.domain.UserRepository;
+import com.glucomate.user.profile.ProfileService;
 
 /**
  * user 모듈의 공개 서비스. 다른 모듈은 이 클래스로만 사용자를 다룬다.
@@ -19,19 +20,24 @@ public class UserService {
 
 	private final UserRepository users;
 
+	private final ProfileService profileService;
+
 	private final Clock clock;
 
-	UserService(UserRepository users, Clock clock) {
+	UserService(UserRepository users, ProfileService profileService, Clock clock) {
 		this.users = users;
+		this.profileService = profileService;
 		this.clock = clock;
 	}
 
 	/**
-	 * 새 사용자를 만들고 ID를 돌려준다.
+	 * 새 사용자를 기본 프로필과 함께 만들고 ID를 돌려준다.
 	 */
 	@Transactional
 	public long createUser() {
-		return users.save(User.create(clock.instant())).getId();
+		long userId = users.save(User.create(clock.instant())).getId();
+		profileService.createDefault(userId);
+		return userId;
 	}
 
 	/**
@@ -49,7 +55,7 @@ public class UserService {
 	 */
 	@Transactional(readOnly = true)
 	public ZoneId zoneOf(long userId) {
-		return null;
+		return profileService.get(userId).timezone();
 	}
 
 	/**
@@ -57,7 +63,7 @@ public class UserService {
 	 */
 	@Transactional(readOnly = true)
 	public int postMealAlarmMinutesOf(long userId) {
-		return 0;
+		return profileService.get(userId).postMealAlarmMinutes();
 	}
 
 	public record UserView(long id, String status) {
