@@ -2,14 +2,10 @@ package com.glucomate.record.application;
 
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import com.glucomate.common.error.CommonErrorCode;
 import com.glucomate.common.error.ErrorCode;
@@ -45,7 +41,7 @@ public class MealRecordService {
 
 	private final Clock clock;
 
-	private final TransactionTemplate transaction;
+	private final IdempotentCreator creator;
 
 	MealRecordService(MealRecordRepository records, MealRecordPolicy policy, PostMealAlarmPolicy alarmPolicy,
 			UserService userService, ApplicationEventPublisher events, Clock clock,
@@ -56,7 +52,7 @@ public class MealRecordService {
 		this.userService = userService;
 		this.events = events;
 		this.clock = clock;
-		this.transaction = new TransactionTemplate(transactionManager);
+		this.creator = new IdempotentCreator(transactionManager, KEY_CONSTRAINT);
 	}
 
 	/**
@@ -66,15 +62,7 @@ public class MealRecordService {
 	 * 저장했으면(유니크 제약 위반) 새 트랜잭션으로 한 번 더 판단한다.
 	 */
 	public CreateResult<MealRecordView> create(long userId, MealCommand command) {
-		try {
-			return transaction.execute(status -> createOnce(userId, command));
-		}
-		catch (DataIntegrityViolationException ex) {
-			if (!IdempotencyConflict.isKeyConflict(ex, KEY_CONSTRAINT)) {
-				throw ex;
-			}
-			return transaction.execute(status -> createOnce(userId, command));
-		}
+		return creator.create(() -> createOnce(userId, command));
 	}
 
 	private CreateResult<MealRecordView> createOnce(long userId, MealCommand command) {
@@ -82,10 +70,9 @@ public class MealRecordService {
 			throw new GlucomateException(RecordErrorCode.HEALTH_CONSENT_REVOKED);
 		}
 		var now = clock.instant();
-		// DB(timestamptz)는 마이크로초까지 저장하므로 같은 정밀도로 맞춰야 재전송 비교가 맞는다
 		var source = command.source() != null ? command.source() : MealSource.APP;
-		var input = new MealInput(command.mealType(), micros(command.eatenAt()), command.menuText(), command.carbsG(),
-				command.carbsLevel(), source, micros(command.recordedAt()));
+		var input = new MealInput(command.mealType(), Micros.of(command.eatenAt()), command.menuText(), command.carbsG(),
+				command.carbsLevel(), source, Micros.of(command.recordedAt()));
 		var violations = policy.violations(input, now);
 		if (!violations.isEmpty()) {
 			throw new GlucomateException(CommonErrorCode.VALIDATION_FAILED, violations.stream()
@@ -94,17 +81,15 @@ public class MealRecordService {
 		}
 		var alarmAfter = Duration.ofMinutes(userService.postMealAlarmMinutesOf(userId));
 		var alarmAt = alarmPolicy.alarmAt(input.eatenAt(), alarmAfter, now).orElse(null);
-		var existing = records.findByUserIdAndClientRequestId(userId, command.clientRequestId());
-		if (existing.isPresent()) {
-			if (!existing.get().sameContentAs(input)) {
-				throw new GlucomateException(RecordErrorCode.IDEMPOTENCY_KEY_CONFLICT);
-			}
-			return new CreateResult<>(viewOf(existing.get()), false);
+		var replayed = IdempotentCreator.replay(records.findByUserIdAndClientRequestId(userId, command.clientRequestId()),
+				record -> record.sameContentAs(input), MealRecordService::viewOf);
+		if (replayed.isPresent()) {
+			return replayed.get();
 		}
-		var recordedAt = input.recordedAt() != null ? input.recordedAt() : micros(now);
+		var recordedAt = input.recordedAt() != null ? input.recordedAt() : Micros.of(now);
 		// 유니크 제약 위반을 이벤트 발행 전에 알 수 있게 바로 반영한다
 		var record = records
-			.saveAndFlush(MealRecord.create(userId, command.clientRequestId(), input, alarmAt, recordedAt, micros(now)));
+			.saveAndFlush(MealRecord.create(userId, command.clientRequestId(), input, alarmAt, recordedAt, Micros.of(now)));
 		events.publishEvent(new MealRecorded(record.getId(), userId, record.getMealType().name(), record.getEatenAt(),
 				record.getSource().name()));
 		if (record.getPostMealAlarmAt() != null) {
@@ -122,9 +107,6 @@ public class MealRecordService {
 		};
 	}
 
-	private static Instant micros(Instant instant) {
-		return instant == null ? null : instant.truncatedTo(ChronoUnit.MICROS);
-	}
 
 	private static MealRecordView viewOf(MealRecord record) {
 		return new MealRecordView(record.getId(), record.getMealType(), record.getEatenAt(), record.getMenuText(),

@@ -1,14 +1,10 @@
 package com.glucomate.record.application;
 
 import java.time.Clock;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import com.glucomate.common.error.CommonErrorCode;
 import com.glucomate.common.error.ErrorCode;
@@ -39,7 +35,7 @@ public class ExerciseRecordService {
 
 	private final Clock clock;
 
-	private final TransactionTemplate transaction;
+	private final IdempotentCreator creator;
 
 	ExerciseRecordService(ExerciseRecordRepository records, ExerciseRecordPolicy policy, UserService userService,
 			ApplicationEventPublisher events, Clock clock, PlatformTransactionManager transactionManager) {
@@ -48,7 +44,7 @@ public class ExerciseRecordService {
 		this.userService = userService;
 		this.events = events;
 		this.clock = clock;
-		this.transaction = new TransactionTemplate(transactionManager);
+		this.creator = new IdempotentCreator(transactionManager, KEY_CONSTRAINT);
 	}
 
 	/**
@@ -56,15 +52,7 @@ public class ExerciseRecordService {
 	 * 기록이 있으면 같은 내용일 때 그 기록을(created=false), 다르면 409. 동시 요청은 혈당 · 식사와 같게 처리한다.
 	 */
 	public CreateResult<ExerciseRecordView> create(long userId, ExerciseCommand command) {
-		try {
-			return transaction.execute(status -> createOnce(userId, command));
-		}
-		catch (DataIntegrityViolationException ex) {
-			if (!IdempotencyConflict.isKeyConflict(ex, KEY_CONSTRAINT)) {
-				throw ex;
-			}
-			return transaction.execute(status -> createOnce(userId, command));
-		}
+		return creator.create(() -> createOnce(userId, command));
 	}
 
 	private CreateResult<ExerciseRecordView> createOnce(long userId, ExerciseCommand command) {
@@ -72,26 +60,23 @@ public class ExerciseRecordService {
 			throw new GlucomateException(RecordErrorCode.HEALTH_CONSENT_REVOKED);
 		}
 		var now = clock.instant();
-		// DB(timestamptz)는 마이크로초까지 저장하므로 같은 정밀도로 맞춰야 재전송 비교가 맞는다
-		var input = new ExerciseInput(command.kind(), micros(command.startedAt()), command.durationMin(),
-				command.intensity(), micros(command.recordedAt()));
+		var input = new ExerciseInput(command.kind(), Micros.of(command.startedAt()), command.durationMin(),
+				command.intensity(), Micros.of(command.recordedAt()));
 		var violations = policy.violations(input, now);
 		if (!violations.isEmpty()) {
 			throw new GlucomateException(CommonErrorCode.VALIDATION_FAILED, violations.stream()
 				.map(v -> new FieldViolation(v.field(), errorCodeOf(v.rule())))
 				.toList());
 		}
-		var existing = records.findByUserIdAndClientRequestId(userId, command.clientRequestId());
-		if (existing.isPresent()) {
-			if (!existing.get().sameContentAs(input)) {
-				throw new GlucomateException(RecordErrorCode.IDEMPOTENCY_KEY_CONFLICT);
-			}
-			return new CreateResult<>(viewOf(existing.get()), false);
+		var replayed = IdempotentCreator.replay(records.findByUserIdAndClientRequestId(userId, command.clientRequestId()),
+				record -> record.sameContentAs(input), ExerciseRecordService::viewOf);
+		if (replayed.isPresent()) {
+			return replayed.get();
 		}
-		var recordedAt = input.recordedAt() != null ? input.recordedAt() : micros(now);
+		var recordedAt = input.recordedAt() != null ? input.recordedAt() : Micros.of(now);
 		// 유니크 제약 위반을 이벤트 발행 전에 알 수 있게 바로 반영한다
 		var record = records
-			.saveAndFlush(ExerciseRecord.create(userId, command.clientRequestId(), input, recordedAt, micros(now)));
+			.saveAndFlush(ExerciseRecord.create(userId, command.clientRequestId(), input, recordedAt, Micros.of(now)));
 		events.publishEvent(
 				new ExerciseRecorded(record.getId(), userId, record.getStartedAt(), record.getDurationMin()));
 		return new CreateResult<>(viewOf(record), true);
@@ -105,9 +90,6 @@ public class ExerciseRecordService {
 		};
 	}
 
-	private static Instant micros(Instant instant) {
-		return instant == null ? null : instant.truncatedTo(ChronoUnit.MICROS);
-	}
 
 	private static ExerciseRecordView viewOf(ExerciseRecord record) {
 		return new ExerciseRecordView(record.getId(), record.getKind(), record.getStartedAt(),
