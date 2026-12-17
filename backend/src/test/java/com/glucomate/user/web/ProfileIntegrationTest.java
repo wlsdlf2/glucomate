@@ -1,6 +1,7 @@
 package com.glucomate.user.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -98,6 +99,16 @@ class ProfileIntegrationTest {
 			getMe(access)
 					.andExpect(jsonPath("$.profile.timezone").value("Asia/Seoul"))
 					.andExpect(jsonPath("$.profile.postMealAlarmMinutes").value(120));
+		}
+
+		@Test
+		@DisplayName("400 응답의 errors에 틀린 항목을 담는다")
+		void reportsFields() throws Exception {
+			patchProfile(consentedUser(), "{\"timezone\": \"GMT+9\", \"postMealAlarmMinutes\": 151}")
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.errors[*].field")
+							.value(containsInAnyOrder("timezone", "postMealAlarmMinutes")))
+					.andExpect(jsonPath("$.errors[0].code").value("VALIDATION_FAILED"));
 		}
 
 		@Test
