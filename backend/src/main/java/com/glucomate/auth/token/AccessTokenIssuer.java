@@ -3,7 +3,11 @@ package com.glucomate.auth.token;
 import java.time.Clock;
 import java.time.Duration;
 
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 
 /**
  * 사용자 ID를 subject로 담은 Access 토큰을 발급한다.
@@ -26,7 +30,16 @@ public class AccessTokenIssuer {
 	}
 
 	public AccessToken issue(long userId) {
-		return null;
+		var issuedAt = clock.instant();
+		var expiresAt = issuedAt.plus(ttl);
+		var claims = JwtClaimsSet.builder()
+				.subject(String.valueOf(userId))
+				.issuedAt(issuedAt)
+				.expiresAt(expiresAt)
+				.build();
+		var header = JwsHeader.with(MacAlgorithm.HS256).build();
+		var value = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+		return new AccessToken(value, expiresAt);
 	}
 
 }

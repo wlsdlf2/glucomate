@@ -20,6 +20,9 @@ public final class JwtSecretKey {
 	 * 32바이트보다 짧으면 거부한다. 예외 메시지에 키 값을 넣지 않는다.
 	 */
 	public static SecretKey from(String secret) {
+		if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < MIN_BYTES) {
+			throw new IllegalArgumentException("JWT 비밀키(JWT_SECRET)는 " + MIN_BYTES + "바이트 이상이어야 해요.");
+		}
 		return new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
 	}
 
