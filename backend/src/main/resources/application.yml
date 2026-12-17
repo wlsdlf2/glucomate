@@ -57,6 +57,14 @@ glucomate:
     memo-max-length: 200
     # 기기 시계 오차로 허용하는 미래 시각 (API 명세 '시각')
     future-tolerance: 5m
+  meal:
+    # 가정값 (설정값 표에 없음, docs/decisions.md)
+    menu-max-length: 100
+    carbs-max-g: 500
+  exercise:
+    # 가정값 (설정값 표에 없음, docs/decisions.md)
+    duration-min-minutes: 1
+    duration-max-minutes: 600
   safety:
     # 의료 검토 대상 (설정값 표 6절). 안내 코드용이고 보상 · 판정에는 쓰지 않는다
     low-threshold: 70

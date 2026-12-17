@@ -8,7 +8,11 @@ import org.testcontainers.utility.DockerImageName;
 
 /**
  * 통합 테스트용 PostgreSQL. 로컬 docker-compose · 운영과 같은 메이저 버전으로 고정한다.
- * 같은 설정을 쓰는 테스트는 Spring 컨텍스트 캐시로 컨테이너 하나를 공유한다.
+ *
+ * <p>
+ * 설정이 다른 Spring 컨텍스트(MockMvc 유무, 슬라이스 등)마다 컨테이너를 새로 띄우면 전체 테스트에서 컨테이너가 수십 개까지
+ * 동시에 떠 Docker Desktop이 멈춘다. 그래서 JVM 하나에 컨테이너 하나를 만들어 모든 컨텍스트가 같이 쓴다. 테스트는 매번 새
+ * 사용자를 만들어 쓰므로 DB를 같이 써도 서로 영향이 없고, Flyway는 처음 컨텍스트에서만 실제로 적용된다.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
@@ -16,10 +20,16 @@ public class TestcontainersConfiguration {
 	static final DockerImageName POSTGRES_IMAGE = DockerImageName.parse("postgres:18-alpine")
 		.asCompatibleSubstituteFor("postgres");
 
-	@Bean
+	private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(POSTGRES_IMAGE);
+
+	/**
+	 * 컨텍스트마다 같은 컨테이너를 돌려준다. start()는 이미 떠 있으면 아무것도 하지 않는다. 컨텍스트 하나가 닫힐 때 다른 컨텍스트가
+	 * 쓰는 컨테이너를 멈추지 않도록 Spring의 종료 처리는 끄고, JVM이 끝나면 Testcontainers(Ryuk)가 정리한다.
+	 */
+	@Bean(destroyMethod = "")
 	@ServiceConnection
 	PostgreSQLContainer postgresContainer() {
-		return new PostgreSQLContainer(POSTGRES_IMAGE);
+		return POSTGRES;
 	}
 
 }
