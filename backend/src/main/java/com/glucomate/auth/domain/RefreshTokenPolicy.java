@@ -18,10 +18,22 @@ public class RefreshTokenPolicy {
 	}
 
 	public Instant expiresAt(Instant issuedAt) {
-		return null;
+		return issuedAt.plus(ttl);
 	}
 
+	/**
+	 * 판정 순서: 폐기됨 → 거부, 이미 사용됨 → 재사용(만료 여부와 관계없이), 만료 시각부터 → 거부, 그 밖 → 회전.
+	 */
 	public RefreshDecision decide(RefreshTokenState token, Instant now) {
-		return null;
+		if (token.revokedAt() != null) {
+			return RefreshDecision.INVALID;
+		}
+		if (token.usedAt() != null) {
+			return RefreshDecision.REUSED;
+		}
+		if (!now.isBefore(token.expiresAt())) {
+			return RefreshDecision.INVALID;
+		}
+		return RefreshDecision.ROTATE;
 	}
 }
