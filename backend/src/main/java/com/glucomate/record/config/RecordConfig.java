@@ -11,6 +11,9 @@ import com.glucomate.record.RecordErrorCode;
 import com.glucomate.record.domain.glucose.GlucoseRecordPolicy;
 import com.glucomate.record.domain.glucose.RecordLimits;
 import com.glucomate.record.domain.glucose.SafetyNoticePolicy;
+import com.glucomate.record.domain.meal.MealLimits;
+import com.glucomate.record.domain.meal.MealRecordPolicy;
+import com.glucomate.record.domain.meal.PostMealAlarmPolicy;
 
 /**
  * 기록 입력 규칙 · 안내 코드 규칙에 설정값(설정값 표 1 · 6절)을 넣어 빈으로 등록한다.
@@ -29,6 +32,18 @@ class RecordConfig {
 			@Value("${glucomate.record.memo-max-length}") int memoMaxLength,
 			@Value("${glucomate.record.future-tolerance}") Duration futureTolerance) {
 		return new GlucoseRecordPolicy(new RecordLimits(glucoseMin, glucoseMax, memoMaxLength, futureTolerance));
+	}
+
+	@Bean
+	MealRecordPolicy mealRecordPolicy(@Value("${glucomate.meal.menu-max-length}") int menuMaxLength,
+			@Value("${glucomate.meal.carbs-max-g}") int carbsMaxG,
+			@Value("${glucomate.record.future-tolerance}") Duration futureTolerance) {
+		return new MealRecordPolicy(new MealLimits(menuMaxLength, carbsMaxG, futureTolerance));
+	}
+
+	@Bean
+	PostMealAlarmPolicy postMealAlarmPolicy() {
+		return new PostMealAlarmPolicy();
 	}
 
 	@Bean
