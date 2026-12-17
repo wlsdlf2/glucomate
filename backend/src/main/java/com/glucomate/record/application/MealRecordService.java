@@ -77,13 +77,14 @@ public class MealRecordService {
 				.map(v -> new FieldViolation(v.field(), errorCodeOf(v.rule())))
 				.toList());
 		}
-		var alarmAfter = Duration.ofMinutes(userService.postMealAlarmMinutesOf(userId));
-		var alarmAt = alarmPolicy.alarmAt(input.eatenAt(), alarmAfter, now).orElse(null);
 		var replayed = IdempotentCreator.replay(records.findByUserIdAndClientRequestId(userId, command.clientRequestId()),
 				record -> record.sameContentAs(input), MealRecordService::viewOf);
 		if (replayed.isPresent()) {
 			return replayed.get();
 		}
+		// 다시 보낸 요청은 저장된 알림 시각을 돌려주므로, 새로 저장할 때만 계산한다
+		var alarmAfter = Duration.ofMinutes(userService.postMealAlarmMinutesOf(userId));
+		var alarmAt = alarmPolicy.alarmAt(input.eatenAt(), alarmAfter, now).orElse(null);
 		var recordedAt = input.recordedAt() != null ? input.recordedAt() : Micros.of(now);
 		// 유니크 제약 위반을 이벤트 발행 전에 알 수 있게 바로 반영한다
 		var record = records
