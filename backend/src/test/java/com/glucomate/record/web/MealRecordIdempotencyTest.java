@@ -103,6 +103,19 @@ class MealRecordIdempotencyTest {
 	}
 
 	@Test
+	@DisplayName("알림 버튼으로 저장한 기록을 source 없이 다시 보내도 같은 내용으로 본다 (서버가 채운 기본값은 비교하지 않음)")
+	void sourceOmittedOnRetry() throws Exception {
+		var access = users.consented();
+		var key = UUID.randomUUID();
+		var first = idOf(postMeal(access, body(key, null, "MEDIUM", "NOTIFICATION", null))
+			.andExpect(status().isCreated()));
+
+		postMeal(access, body(key, null, "MEDIUM", null, null)).andExpect(status().isOk())
+			.andExpect(jsonPath("$.id").value(first))
+			.andExpect(jsonPath("$.source").value("NOTIFICATION"));
+	}
+
+	@Test
 	@DisplayName("다시 보낸 요청은 저장할 때의 postMealAlarmAt을 돌려준다 (그사이 식후 알림 시간을 바꿔도)")
 	void storedAlarmAt() throws Exception {
 		var access = users.consented();
