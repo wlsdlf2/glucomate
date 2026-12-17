@@ -6,7 +6,10 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.util.ClassUtils;
+import org.springframework.web.bind.annotation.RestController;
 
 import com.glucomate.support.IntegrationTest;
 
@@ -23,6 +26,9 @@ class ApplicationStartupTest {
 	@Autowired
 	Flyway flyway;
 
+	@Autowired
+	ApplicationContext context;
+
 	@Test
 	@DisplayName("테스트 DB는 운영과 같은 PostgreSQL 18이다")
 	void testDatabaseIsPostgres18() {
@@ -38,6 +44,17 @@ class ApplicationStartupTest {
 
 		assertThat(info.applied()).isNotEmpty();
 		assertThat(info.pending()).isEmpty();
+	}
+
+	@Test
+	@DisplayName("전체 앱에는 슬라이스 테스트의 테스트 전용 컨트롤러가 섞이지 않는다")
+	void noTestControllersInFullContext() {
+		var testControllers = context.getBeansWithAnnotation(RestController.class).values().stream()
+				.map(bean -> ClassUtils.getUserClass(bean).getName())
+				.filter(name -> name.contains("Test$"))
+				.toList();
+
+		assertThat(testControllers).isEmpty();
 	}
 
 }

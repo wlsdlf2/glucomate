@@ -11,6 +11,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestComponent;
+import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -20,7 +23,9 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@WebMvcTest(controllers = TraceIdFilterTest.TraceProbeController.class)
+// 보안(인증)과 무관한 동작을 보는 테스트라 보안 자동 설정을 뺀다. 인증은 common.security 테스트가 맡는다
+@WebMvcTest(controllers = TraceIdFilterTest.TraceProbeController.class,
+		excludeAutoConfiguration = { SecurityAutoConfiguration.class, ServletWebSecurityAutoConfiguration.class })
 // 테스트 클래스 안의 클래스는 스캔에서 빠지므로 직접 등록한다
 @Import(TraceIdFilterTest.TraceProbeController.class)
 @ExtendWith(OutputCaptureExtension.class)
@@ -88,6 +93,8 @@ class TraceIdFilterTest {
 		return actions.andReturn().getResponse().getHeader(TraceIdFilter.HEADER);
 	}
 
+	// @TestComponent: 전체 앱 테스트(@SpringBootTest)의 컴포넌트 스캔에 섞이지 않게 한다
+	@TestComponent
 	@RestController
 	static class TraceProbeController {
 

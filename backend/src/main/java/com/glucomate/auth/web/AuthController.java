@@ -1,0 +1,76 @@
+package com.glucomate.auth.web;
+
+import java.time.Instant;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.glucomate.auth.application.AuthService;
+import com.glucomate.auth.application.TokenPair;
+import com.glucomate.auth.domain.SocialProvider;
+import com.glucomate.common.error.CommonErrorCode;
+import com.glucomate.common.error.GlucomateException;
+import com.glucomate.common.security.CurrentUserId;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+
+@RestController
+class AuthController {
+
+	private final AuthService authService;
+
+	AuthController(AuthService authService) {
+		this.authService = authService;
+	}
+
+	@PostMapping("/auth/{provider}/login")
+	LoginResponse login(@PathVariable String provider, @Valid @RequestBody LoginRequest request) {
+		var socialProvider = SocialProvider.fromPath(provider)
+				.orElseThrow(() -> new GlucomateException(CommonErrorCode.VALIDATION_FAILED));
+		var result = authService.login(socialProvider, request.socialToken());
+		return LoginResponse.of(result.tokens(), result.newUser());
+	}
+
+	@PostMapping("/auth/refresh")
+	TokenResponse refresh(@Valid @RequestBody RefreshRequest request) {
+		return TokenResponse.of(authService.refresh(request.refreshToken()));
+	}
+
+	@PostMapping("/auth/logout")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void logout(@CurrentUserId Long userId, @Valid @RequestBody RefreshRequest request) {
+		authService.logout(userId, request.refreshToken());
+	}
+
+	record LoginRequest(@NotBlank String socialToken) {
+	}
+
+	record RefreshRequest(@NotBlank String refreshToken) {
+	}
+
+	record TokenResponse(String accessToken, Instant accessTokenExpiresAt, String refreshToken,
+			Instant refreshTokenExpiresAt) {
+
+		static TokenResponse of(TokenPair tokens) {
+			return new TokenResponse(tokens.accessToken(), tokens.accessTokenExpiresAt(), tokens.refreshToken(),
+					tokens.refreshTokenExpiresAt());
+		}
+
+	}
+
+	record LoginResponse(String accessToken, Instant accessTokenExpiresAt, String refreshToken,
+			Instant refreshTokenExpiresAt, boolean newUser) {
+
+		static LoginResponse of(TokenPair tokens, boolean newUser) {
+			return new LoginResponse(tokens.accessToken(), tokens.accessTokenExpiresAt(), tokens.refreshToken(),
+					tokens.refreshTokenExpiresAt(), newUser);
+		}
+
+	}
+
+}

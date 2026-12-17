@@ -11,7 +11,10 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestComponent;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -35,15 +38,18 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
-@WebMvcTest(controllers = GlobalExceptionHandlerTest.ErrorProbeController.class)
+// 보안(인증)과 무관한 동작을 보는 테스트라 보안 자동 설정을 뺀다. 인증은 common.security 테스트가 맡는다
+@WebMvcTest(controllers = GlobalExceptionHandlerTest.ErrorProbeController.class,
+		excludeAutoConfiguration = { SecurityAutoConfiguration.class, ServletWebSecurityAutoConfiguration.class })
 // 테스트 클래스 안의 클래스는 스캔에서 빠지므로 직접 등록한다
 @Import({ GlobalExceptionHandlerTest.ErrorProbeController.class, GlobalExceptionHandlerTest.ProbeErrorCodes.class })
 @ExtendWith(OutputCaptureExtension.class)
 @DisplayName("에러 응답")
 class GlobalExceptionHandlerTest {
 
-	// 실제 API에서 쓰지 않을, 눈에 띄는 값. 응답 · 로그에 이 값이 나오면 안 된다
-	static final String REJECTED_GLUCOSE = "777";
+	// 실제 API에서 쓰지 않을, 눈에 띄는 값. 응답 · 로그에 이 값이 나오면 안 된다.
+	// traceId(16진수 32자리) · 시각 · PID에 우연히 들어갈 수 없을 만큼 길게 둔다 ("777"은 traceId와 겹쳐 가끔 실패했다)
+	static final String REJECTED_GLUCOSE = "9876543";
 
 	@Autowired
 	MockMvc mockMvc;
@@ -256,6 +262,8 @@ class GlobalExceptionHandlerTest {
 			Integer valueMgDl) {
 	}
 
+	// @TestComponent: 전체 앱 테스트(@SpringBootTest)의 컴포넌트 스캔에 섞이지 않게 한다
+	@TestComponent
 	@RestController
 	static class ErrorProbeController {
 
