@@ -51,3 +51,10 @@
 | 2026-12-17 | 보안과 무관한 웹 슬라이스 테스트(`TraceIdFilterTest` · `GlobalExceptionHandlerTest`)는 보안 자동 설정을 뺌 | 인증은 common.security 테스트가 맡음. 각 테스트가 자기 관심사만 봄 |
 | 2026-12-17 | 같은 소셜 계정의 첫 로그인이 동시에 들어와 유니크 제약(`provider`, `provider_user_id`)에 걸리면, 새 트랜잭션으로 한 번 더 시도해 먼저 만들어진 계정으로 로그인 (200, `newUser=false`) | 로그인 버튼 재탭 · 재시도는 흔한 정상 상황이라 500을 주지 않음. 위반이 난 트랜잭션은 롤백 예정이라 같은 트랜잭션에서 다시 시도할 수 없음 (PR #9 리뷰) |
 | 2026-12-17 | 탈퇴한 사용자(`users.status = WITHDRAWN`)의 로그인 · 갱신 차단은 탈퇴 기능(`DELETE /users/me`)을 만들 때 처리: 탈퇴 시 그 사용자의 Refresh를 모두 폐기하고, 다시 로그인하면 막음 | 지금은 탈퇴 기능이 없어 탈퇴 상태의 사용자가 생기지 않음 (PR #9 리뷰) |
+| 2026-12-17 | Phase 2 범위를 `docs/phase2-issues.md`(7~14번)로 정함. 로드맵의 Phase 1 남은 일(CD · 앱 홈 진입)보다 Phase 2 백엔드를 먼저 함 | 배포는 기능과 실제 소셜 로그인이 생긴 뒤가 비용 · 노력 면에서 낫고, 앱은 기록 API가 있어야 홈에 보여줄 것이 생김 |
+| 2026-12-17 | 세 기록 테이블(`glucose_records` · `meal_records` · `exercise_records`) 모두에 `client_request_id`(UNIQUE(user_id, client_request_id)) · `version` · `recorded_at`을 둠 | ERD에는 `meal_records`의 `client_request_id`만 있으나, API 명세(멱등 키 · 시각 · 수정 충돌)는 모든 기록에 요구함 |
+| 2026-12-17 | 공복 자동 제안의 "기상 후 첫 측정"은 "그날(사용자 타임존) 첫 혈당 기록"으로 판단. 실제 기상 시각은 쓰지 않음 | 서버가 기상 시각을 알 수 없음 |
+| 2026-12-17 | 식사-혈당 페어링은 기록 요청 안에서 바로 계산하고, 다른 모듈에는 이벤트(`MealPaired`)로 알림 | API 예시가 혈당 저장 응답에 `pairedMealId`를 담음. 시스템 설계의 '이벤트로 페어링'과 다르지만 응답에 필요함 |
+| 2026-12-17 | Phase 2의 식후 알림은 예약 · 재예약 · 취소 관리까지만. 실제 푸시 발송(FCM · 기기 토큰 · 스케줄러)은 공복 · 끼니 확인 알림 · 자동 빈도 조절과 함께 별도 이슈 묶음으로 | Firebase 설정이 필요하고, 발송 정책(방해 금지 · 하루 상한 · 우선순위)을 한꺼번에 다루는 편이 맞음 |
+| 2026-12-17 | 식후 알림 시각(`postMealAlarmAt`)은 record가 계산(식사 시각 + user 공개 서비스의 식후 알림 시간)해 식사 응답에 담음 | notification이 record 이벤트를 구독하므로 record가 notification을 부르면 순환 의존. 계산하는 곳을 한 곳으로 (PR #10 리뷰) |
+| 2026-12-17 | 식후 알림 상태는 record가 요청마다 최종 상태(페어링 결과 포함)를 한 번 계산해 `PostMealAlarmChanged`(식사 ID, 시각 또는 없음, 식사별 순번) 하나로 발행. notification은 이 이벤트만 구독하고 순번이 저장된 것 이하면 무시하며, 취소해도 식사별 순번 행은 남김. `MealUnpaired`는 두지 않음 | 식사 시각 수정 한 번에 `RecordUpdated`(재예약)와 `MealPaired`(취소)가 함께 나가면 비동기 처리 순서에 따라 최종 상태가 달라짐. 발행 순서는 처리 순서를 보장하지 않음 (PR #10 리뷰) |
