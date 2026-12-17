@@ -11,6 +11,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +30,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import com.glucomate.record.GlucoseRecorded;
 import com.glucomate.support.IntegrationTest;
+import com.glucomate.support.TestUsers;
 import com.jayway.jsonpath.JsonPath;
 
 @IntegrationTest
@@ -43,16 +45,23 @@ class GlucoseRecordIdempotencyTest {
 	@Autowired
 	MockMvc mockMvc;
 
+	TestUsers users;
+
 	@Autowired
 	JdbcTemplate jdbc;
 
 	@Autowired
 	ApplicationEvents events;
 
+	@BeforeEach
+	void setUpUsers() {
+		users = new TestUsers(mockMvc);
+	}
+
 	@Test
 	@DisplayName("같은 키 + 같은 내용을 다시 보내면 200이고 기존 기록을 돌려준다 (1건)")
 	void sameContent() throws Exception {
-		var access = consentedUser();
+		var access = users.consented();
 		var key = UUID.randomUUID();
 		var first = idOf(postGlucose(access, body(key, 168, MEASURED_AT, "저녁 후", null))
 				.andExpect(status().isCreated()));
@@ -68,7 +77,7 @@ class GlucoseRecordIdempotencyTest {
 	@Test
 	@DisplayName("시각 표기만 다르고(+09:00 · Z) 같은 순간이면 같은 내용으로 본다")
 	void sameInstantDifferentOffset() throws Exception {
-		var access = consentedUser();
+		var access = users.consented();
 		var key = UUID.randomUUID();
 		var first = idOf(postGlucose(access, body(key, 168, MEASURED_AT, null, null)).andExpect(status().isCreated()));
 
@@ -80,7 +89,7 @@ class GlucoseRecordIdempotencyTest {
 	@Test
 	@DisplayName("다시 보낸 요청은 GlucoseRecorded를 또 발행하지 않는다")
 	void noDuplicateEvent() throws Exception {
-		var access = consentedUser();
+		var access = users.consented();
 		var key = UUID.randomUUID();
 		postGlucose(access, body(key, 168, MEASURED_AT, null, null)).andExpect(status().isCreated());
 
@@ -92,7 +101,7 @@ class GlucoseRecordIdempotencyTest {
 	@Test
 	@DisplayName("같은 키 + 다른 수치면 409 IDEMPOTENCY_KEY_CONFLICT이고 기존 기록은 그대로다")
 	void differentValue() throws Exception {
-		var access = consentedUser();
+		var access = users.consented();
 		var key = UUID.randomUUID();
 		postGlucose(access, body(key, 168, MEASURED_AT, null, null)).andExpect(status().isCreated());
 
@@ -107,7 +116,7 @@ class GlucoseRecordIdempotencyTest {
 	@Test
 	@DisplayName("같은 키 + 메모만 달라도 409")
 	void differentMemo() throws Exception {
-		var access = consentedUser();
+		var access = users.consented();
 		var key = UUID.randomUUID();
 		postGlucose(access, body(key, 168, MEASURED_AT, "저녁 후", null)).andExpect(status().isCreated());
 
@@ -119,7 +128,7 @@ class GlucoseRecordIdempotencyTest {
 	@Test
 	@DisplayName("같은 키 + 기기 입력 시각(recordedAt)이 다르면 409")
 	void differentRecordedAt() throws Exception {
-		var access = consentedUser();
+		var access = users.consented();
 		var key = UUID.randomUUID();
 		postGlucose(access, body(key, 168, MEASURED_AT, null, "2026-12-16T08:31:00+09:00"))
 				.andExpect(status().isCreated());
@@ -131,7 +140,7 @@ class GlucoseRecordIdempotencyTest {
 	@Test
 	@DisplayName("409 응답과 로그에 혈당 수치 · 메모가 남지 않는다")
 	void conflictHasNoHealthData(CapturedOutput output) throws Exception {
-		var access = consentedUser();
+		var access = users.consented();
 		var key = UUID.randomUUID();
 		postGlucose(access, body(key, 168, MEASURED_AT, null, null)).andExpect(status().isCreated());
 		int start = output.getAll().length();
@@ -148,10 +157,10 @@ class GlucoseRecordIdempotencyTest {
 	@DisplayName("다른 사용자가 같은 키를 쓰면 별개 기록으로 저장한다 (201)")
 	void otherUserSameKey() throws Exception {
 		var key = UUID.randomUUID();
-		var first = idOf(postGlucose(consentedUser(), body(key, 168, MEASURED_AT, null, null))
+		var first = idOf(postGlucose(users.consented(), body(key, 168, MEASURED_AT, null, null))
 				.andExpect(status().isCreated()));
 
-		var second = idOf(postGlucose(consentedUser(), body(key, 168, MEASURED_AT, null, null))
+		var second = idOf(postGlucose(users.consented(), body(key, 168, MEASURED_AT, null, null))
 				.andExpect(status().isCreated()));
 
 		assertThat(second).isNotEqualTo(first);
@@ -161,7 +170,7 @@ class GlucoseRecordIdempotencyTest {
 	@Test
 	@DisplayName("같은 요청을 동시에 10번 보내도 1건만 저장되고, 201은 하나 · 나머지는 200으로 같은 기록을 돌려준다")
 	void concurrentRetries() throws Exception {
-		var access = consentedUser();
+		var access = users.consented();
 		var key = UUID.randomUUID();
 		var json = body(key, 168, MEASURED_AT, null, null);
 		var ready = new CountDownLatch(1);
@@ -209,24 +218,6 @@ class GlucoseRecordIdempotencyTest {
 	int countByKey(UUID key) {
 		return jdbc.queryForObject("select count(*) from glucose_records where client_request_id = ?", Integer.class,
 				key);
-	}
-
-	String consentedUser() throws Exception {
-		var login = mockMvc.perform(post("/auth/kakao/login").contentType(MediaType.APPLICATION_JSON)
-				.content("{\"socialToken\": \"fake-" + UUID.randomUUID() + "\"}"))
-				.andReturn().getResponse().getContentAsString();
-		String access = JsonPath.read(login, "$.accessToken");
-		var consents = String.join(", ", item("AGE_14_OR_OLDER"), item("TERMS"), item("PRIVACY"),
-				item("SENSITIVE_HEALTH"));
-		mockMvc.perform(post("/users/me/consents").header(HttpHeaders.AUTHORIZATION, "Bearer " + access)
-				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"consents\": [" + consents + "]}"))
-				.andExpect(status().isOk());
-		return access;
-	}
-
-	static String item(String type) {
-		return "{\"type\": \"" + type + "\", \"version\": \"2026-12\", \"agreed\": true}";
 	}
 
 }

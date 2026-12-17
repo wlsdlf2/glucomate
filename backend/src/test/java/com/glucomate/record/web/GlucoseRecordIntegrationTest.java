@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.Arrays;
 import java.util.UUID;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import com.glucomate.record.GlucoseRecorded;
 import com.glucomate.support.IntegrationTest;
+import com.glucomate.support.TestUsers;
 import com.jayway.jsonpath.JsonPath;
 
 @IntegrationTest
@@ -48,6 +50,8 @@ class GlucoseRecordIntegrationTest {
 	@Autowired
 	MockMvc mockMvc;
 
+	TestUsers users;
+
 	@Autowired
 	JwtDecoder jwtDecoder;
 
@@ -57,10 +61,15 @@ class GlucoseRecordIntegrationTest {
 	@Autowired
 	ApplicationEvents events;
 
+	@BeforeEach
+	void setUpUsers() {
+		users = new TestUsers(mockMvc);
+	}
+
 	@Test
 	@DisplayName("저장하면 201이고 저장한 값 · pairedMealId(null) · safetyNotice(null)를 돌려준다")
 	void created() throws Exception {
-		postGlucose(consentedUser(), body(UUID.randomUUID(), 168, MEASURED_AT, "AFTER_MEAL", "저녁 후"))
+		postGlucose(users.consented(), body(UUID.randomUUID(), 168, MEASURED_AT, "AFTER_MEAL", "저녁 후"))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.id").isNumber())
 				.andExpect(jsonPath("$.valueMgDl").value(168))
@@ -74,7 +83,7 @@ class GlucoseRecordIntegrationTest {
 	@Test
 	@DisplayName("낮은 수치(65)를 저장하면 safetyNotice에 LOW_GLUCOSE 코드를 담는다")
 	void lowNotice() throws Exception {
-		postGlucose(consentedUser(), body(UUID.randomUUID(), 65, MEASURED_AT, "FASTING", null))
+		postGlucose(users.consented(), body(UUID.randomUUID(), 65, MEASURED_AT, "FASTING", null))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.safetyNotice").value("LOW_GLUCOSE"));
 	}
@@ -87,7 +96,7 @@ class GlucoseRecordIntegrationTest {
 		@Test
 		@DisplayName("수치 · 메모가 범위 밖이면 400 VALIDATION_FAILED이고 errors에 항목별 코드를 담는다")
 		void fieldCodes() throws Exception {
-			postGlucose(consentedUser(), body(UUID.randomUUID(), 601, MEASURED_AT, "FASTING", "가".repeat(201)))
+			postGlucose(users.consented(), body(UUID.randomUUID(), 601, MEASURED_AT, "FASTING", "가".repeat(201)))
 					.andExpect(status().isBadRequest())
 					.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
 					.andExpect(jsonPath("$.errors[*].field").value(containsInAnyOrder("valueMgDl", "memo")))
@@ -98,7 +107,7 @@ class GlucoseRecordIntegrationTest {
 		@Test
 		@DisplayName("측정 시각이 서버 시각 + 5분을 넘으면 errors에 RECORDED_AT_IN_FUTURE")
 		void future() throws Exception {
-			postGlucose(consentedUser(), body(UUID.randomUUID(), 120, "2026-12-16T09:05:01+09:00", "FASTING", null))
+			postGlucose(users.consented(), body(UUID.randomUUID(), 120, "2026-12-16T09:05:01+09:00", "FASTING", null))
 					.andExpect(status().isBadRequest())
 					.andExpect(jsonPath("$.errors[0].field").value("measuredAt"))
 					.andExpect(jsonPath("$.errors[0].code").value("RECORDED_AT_IN_FUTURE"));
@@ -107,7 +116,7 @@ class GlucoseRecordIntegrationTest {
 		@Test
 		@DisplayName("필수 항목(clientRequestId · valueMgDl · measuredAt · context)이 없으면 400 VALIDATION_FAILED")
 		void requiredFields() throws Exception {
-			postGlucose(consentedUser(), "{}")
+			postGlucose(users.consented(), "{}")
 					.andExpect(status().isBadRequest())
 					.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
 					.andExpect(jsonPath("$.errors[*].field")
@@ -117,7 +126,7 @@ class GlucoseRecordIntegrationTest {
 		@Test
 		@DisplayName("없는 측정 구분이면 400 VALIDATION_FAILED")
 		void unknownContext() throws Exception {
-			postGlucose(consentedUser(), body(UUID.randomUUID(), 120, MEASURED_AT, "AFTER_LUNCH", null))
+			postGlucose(users.consented(), body(UUID.randomUUID(), 120, MEASURED_AT, "AFTER_LUNCH", null))
 					.andExpect(status().isBadRequest())
 					.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
 		}
@@ -125,7 +134,7 @@ class GlucoseRecordIntegrationTest {
 		@Test
 		@DisplayName("거부한 요청의 응답과 로그에 혈당 수치 · 메모가 남지 않는다")
 		void noHealthDataInResponseOrLog(CapturedOutput output) throws Exception {
-			var response = postGlucose(consentedUser(),
+			var response = postGlucose(users.consented(),
 					body(UUID.randomUUID(), REJECTED_VALUE, MEASURED_AT, "FASTING", SECRET_MEMO + "가".repeat(200)))
 					.andExpect(status().isBadRequest())
 					.andReturn().getResponse().getContentAsString();
@@ -143,7 +152,7 @@ class GlucoseRecordIntegrationTest {
 		@Test
 		@DisplayName("민감정보 동의를 철회하면 403 HEALTH_CONSENT_REVOKED이고 저장되지 않는다")
 		void revoked() throws Exception {
-			var access = consentedUser();
+			var access = users.consented();
 			mockMvc.perform(post("/users/me/consents").header(HttpHeaders.AUTHORIZATION, "Bearer " + access)
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("{\"consents\": [{\"type\": \"SENSITIVE_HEALTH\", \"version\": \"2026-12\", \"agreed\": false}]}"))
@@ -160,7 +169,7 @@ class GlucoseRecordIntegrationTest {
 		@Test
 		@DisplayName("필수 동의 전이면 403 CONSENT_REQUIRED")
 		void requiredConsent() throws Exception {
-			postGlucose(loggedInUser(), body(UUID.randomUUID(), 120, MEASURED_AT, "FASTING", null))
+			postGlucose(users.loggedIn(), body(UUID.randomUUID(), 120, MEASURED_AT, "FASTING", null))
 					.andExpect(status().isForbidden())
 					.andExpect(jsonPath("$.code").value("CONSENT_REQUIRED"));
 		}
@@ -174,7 +183,7 @@ class GlucoseRecordIntegrationTest {
 		@Test
 		@DisplayName("저장하면 GlucoseRecorded를 발행한다 (기록 ID · 사용자 · 측정 시각 · 구분)")
 		void published() throws Exception {
-			var access = consentedUser();
+			var access = users.consented();
 			var response = postGlucose(access, body(UUID.randomUUID(), 168, MEASURED_AT, "AFTER_MEAL", null))
 					.andExpect(status().isCreated())
 					.andReturn().getResponse().getContentAsString();
@@ -191,7 +200,7 @@ class GlucoseRecordIntegrationTest {
 		@Test
 		@DisplayName("저장에 실패하면 GlucoseRecorded를 발행하지 않는다")
 		void notPublishedOnFailure() throws Exception {
-			postGlucose(consentedUser(), body(UUID.randomUUID(), 601, MEASURED_AT, "FASTING", null))
+			postGlucose(users.consented(), body(UUID.randomUUID(), 601, MEASURED_AT, "FASTING", null))
 					.andExpect(status().isBadRequest());
 
 			assertThat(events.stream(GlucoseRecorded.class)).isEmpty();
@@ -221,28 +230,6 @@ class GlucoseRecordIntegrationTest {
 	int countByKey(UUID key) {
 		return jdbc.queryForObject("select count(*) from glucose_records where client_request_id = ?", Integer.class,
 				key);
-	}
-
-	String loggedInUser() throws Exception {
-		var body = mockMvc.perform(post("/auth/kakao/login").contentType(MediaType.APPLICATION_JSON)
-				.content("{\"socialToken\": \"fake-" + UUID.randomUUID() + "\"}"))
-				.andReturn().getResponse().getContentAsString();
-		return JsonPath.read(body, "$.accessToken");
-	}
-
-	String consentedUser() throws Exception {
-		var access = loggedInUser();
-		var consents = String.join(", ", item("AGE_14_OR_OLDER"), item("TERMS"), item("PRIVACY"),
-				item("SENSITIVE_HEALTH"));
-		mockMvc.perform(post("/users/me/consents").header(HttpHeaders.AUTHORIZATION, "Bearer " + access)
-				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"consents\": [" + consents + "]}"))
-				.andExpect(status().isOk());
-		return access;
-	}
-
-	static String item(String type) {
-		return "{\"type\": \"" + type + "\", \"version\": \"2026-12\", \"agreed\": true}";
 	}
 
 	long userIdOf(String access) {
