@@ -8,6 +8,8 @@ import org.springframework.context.annotation.Configuration;
 
 import com.glucomate.common.error.ErrorCodes;
 import com.glucomate.record.RecordErrorCode;
+import com.glucomate.record.domain.exercise.ExerciseLimits;
+import com.glucomate.record.domain.exercise.ExerciseRecordPolicy;
 import com.glucomate.record.domain.glucose.GlucoseRecordPolicy;
 import com.glucomate.record.domain.glucose.RecordLimits;
 import com.glucomate.record.domain.glucose.SafetyNoticePolicy;
@@ -39,6 +41,13 @@ class RecordConfig {
 			@Value("${glucomate.meal.carbs-max-g}") int carbsMaxG,
 			@Value("${glucomate.record.future-tolerance}") Duration futureTolerance) {
 		return new MealRecordPolicy(new MealLimits(menuMaxLength, carbsMaxG, futureTolerance));
+	}
+
+	@Bean
+	ExerciseRecordPolicy exerciseRecordPolicy(@Value("${glucomate.exercise.duration-min-minutes}") int durationMin,
+			@Value("${glucomate.exercise.duration-max-minutes}") int durationMax,
+			@Value("${glucomate.record.future-tolerance}") Duration futureTolerance) {
+		return new ExerciseRecordPolicy(new ExerciseLimits(durationMin, durationMax, futureTolerance));
 	}
 
 	@Bean
