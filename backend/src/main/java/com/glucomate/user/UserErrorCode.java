@@ -5,7 +5,7 @@ import org.springframework.http.HttpStatus;
 import com.glucomate.common.error.ErrorCode;
 
 /**
- * 동의 영역 에러 코드 (API 명세 '에러 코드' 목록). HEALTH_CONSENT_REVOKED는 기록 API를 만들 때 추가한다.
+ * 동의 영역 에러 코드 (API 명세 '에러 코드' 목록). HEALTH_CONSENT_REVOKED는 기록 API가 던지므로 record 모듈의 RecordErrorCode에 있다.
  */
 public enum UserErrorCode implements ErrorCode {
 

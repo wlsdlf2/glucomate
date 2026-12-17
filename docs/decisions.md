@@ -68,3 +68,14 @@
 | 2026-12-17 | 프로필 기본값은 시작할 때 수정 API와 같은 규칙(`ProfilePolicy`)으로 확인하고, 위반이면 앱이 시작하지 않음 | 설정을 잘못 바꾸면(예: 알림 60분) 수정 API로는 저장할 수 없는 값이 새 사용자의 기본값이 됨 (PR #12 리뷰) |
 | 2026-12-17 | Flyway V4의 기존 사용자 백필 값(`Asia/Seoul`, 80~130, ~180, 120분)은 적용 당시 값으로 고정. 나중에 `application.yml` 기본값을 바꿔도 V4는 고치지 않고, 기존 사용자 값을 바꾸려면 새 마이그레이션으로 | 적용된 마이그레이션은 바뀌면 안 됨 (Flyway 체크섬). 기본값 변경은 새 사용자에게만 적용 (PR #12 리뷰) |
 | 2026-12-17 | 설정값 표의 범위 키 `target.fasting-default`("80 ~ 130") · `target.post-meal-default`("~ 180")는 설정 파일에서 `glucomate.target.fasting-default-min/max`, `post-meal-default-max`로 나눔 | 설정 파일에서 값 하나씩 읽으려고. 나머지 키(`glucose.*`, `alarm.post-meal-minutes`)는 설정값 표와 같음 |
+| 2026-12-17 | 항목별 에러는 공통 예외(`GlucomateException`)에 `FieldViolation(field, code)` 목록으로 담고 에러 처리기가 `errors`로 내려줌. 로그에는 항목 이름만 남김. 7번 프로필 수정 400에도 연결 (항목 코드는 `VALIDATION_FAILED`) | 숫자 기준을 설정 키로 둬야 해서 `@Min(20)` 같은 검증 애너테이션을 쓸 수 없음. 필수 항목(`@NotNull`)만 애너테이션으로 |
+| 2026-12-17 | `HEALTH_CONSENT_REVOKED`는 record 모듈의 `RecordErrorCode`에 둠. 동의 상태는 user 공개 서비스 `isHealthConsentActive`(민감정보 동의의 최신 행이 동의인지)로만 확인 | 기록 API가 던지는 코드. `ConsentService`는 user 모듈 내부 |
+| 2026-12-17 | 새 설정 키 `glucomate.record.future-tolerance`(5m, 미래 시각 허용). 설정값 표의 `record.memo-max-length` · `safety.low-threshold` · `safety.high-threshold`는 그대로 씀 | 미래 5분은 API 명세 '시각'에만 있고 설정값 표에 키가 없음 |
+| 2026-12-17 | 메모 길이는 코드 포인트로 셈 (이모지 1자) | PostgreSQL `varchar(200)`의 길이와 맞춤. Java `length()`는 이모지를 2로 셈 |
+| 2026-12-17 | `glucose_records.value_mg_dl`은 ERD대로 `SMALLINT` + `CHECK 20~600` (엔티티는 `@JdbcTypeCode(SMALLINT)`). CHECK는 마지막 방어선이라 설정 키와 따로 고정 | 설정 키(`glucomate.glucose.*`)를 바꾸면 CHECK도 새 마이그레이션으로 바꿔야 함 |
+| 2026-12-17 | 멱등 "같은 내용" = 수치 · 측정 시각 · 구분 · 메모 · `recordedAt`. 시각은 순간(UTC, 마이크로초)으로 비교하고, 재전송에 `recordedAt`이 없으면 비교하지 않음 | `recordedAt`이 없으면 처음 받은 서버 시각을 저장하므로 재전송마다 달라짐. DB가 마이크로초까지 저장해 나노초 요청은 맞춰서 저장 · 비교 |
+| 2026-12-17 | 동시 같은 요청은 저장을 바로 반영(`saveAndFlush`)해 유니크 위반을 이벤트 발행 전에 알고, 새 트랜잭션에서 다시 판단 (6번 동시 첫 로그인과 같은 방식) | 실패한 트랜잭션은 롤백 예정이라 다시 쓸 수 없음. 이벤트가 두 번 나가지 않음 |
+| 2026-12-17 | `GlucoseRecorded`에는 혈당 수치를 담지 않음 (기록 ID · 사용자 · 측정 시각 · 구분) | 보상(reward)이 수치에 따라 달라지는 코드를 구조적으로 막음. 수치가 필요한 인사이트는 record 공개 서비스로 조회 |
+| 2026-12-17 | 이벤트 발행 확인은 통합 테스트에서 Spring `@RecordApplicationEvents`로. Modulith `Scenario`는 모듈 이벤트 흐름(14번)에서 | `Scenario`는 모듈 하나만 띄우는 테스트용이라 로그인 · 동의를 거치는 통합 테스트에 맞지 않음 |
+| 2026-12-17 | 동시 혈당 기록 요청의 재시도는 위반한 제약 이름이 멱등 키 제약(`uq_glucose_records_client_request`)일 때만. 6번 `AuthService`의 같은 패턴은 그대로 둠 | 다른 제약 위반은 다시 시도해도 같아 불필요한 재시도. 로그인 쪽은 그 PR 범위 밖이라 필요할 때 맞춤 (PR #14 리뷰) |
+| 2026-12-17 | 순수 도메인의 입력 위반은 enum(`GlucoseRule`)으로 돌려주고, 서비스가 `switch`로 API 에러 코드에 연결 | 문자열 + `valueOf`는 이름이 어긋나면 400 대신 500. `switch`는 연결을 빠뜨리면 컴파일되지 않음 (PR #14 리뷰) |

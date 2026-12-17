@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.glucomate.common.error.CommonErrorCode;
 import com.glucomate.common.error.GlucomateException;
+import com.glucomate.common.error.GlucomateException.FieldViolation;
 
 @Service
 public class ProfileService {
@@ -41,8 +42,11 @@ public class ProfileService {
 	 */
 	@Transactional
 	public ProfileSettings update(long userId, ProfileChange change) {
-		if (!policy.violations(change).isEmpty()) {
-			throw new GlucomateException(CommonErrorCode.VALIDATION_FAILED);
+		var violations = policy.violations(change);
+		if (!violations.isEmpty()) {
+			throw new GlucomateException(CommonErrorCode.VALIDATION_FAILED, violations.stream()
+					.map(field -> new FieldViolation(field, CommonErrorCode.VALIDATION_FAILED))
+					.toList());
 		}
 		var profile = find(userId);
 		profile.apply(policy.apply(profile.settings(), change), clock.instant());
