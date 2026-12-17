@@ -93,7 +93,7 @@ public class MealRecord {
 		record.menuText = input.menuText();
 		record.carbsG = input.carbsG();
 		record.carbsLevel = input.carbsLevel();
-		record.source = input.source();
+		record.source = input.source() != null ? input.source() : MealSource.APP;
 		record.postMealAlarmAt = postMealAlarmAt;
 		record.postMealAlarmSeq = postMealAlarmAt != null ? 1L : 0L;
 		record.recordedAt = recordedAt;
@@ -104,7 +104,7 @@ public class MealRecord {
 
 	/**
 	 * 같은 clientRequestId로 다시 온 요청이 처음과 같은 내용인지. 시각은 순간으로 비교하고,
-	 * recordedAt은 요청에 있을 때만 비교한다 (없으면 처음에 서버가 받은 시각을 저장했으므로).
+	 * 서버가 기본값을 채우는 source(APP) · recordedAt(받은 시각)은 요청에 있을 때만 비교한다.
 	 */
 	public boolean sameContentAs(MealInput input) {
 		return mealType == input.mealType()
@@ -112,7 +112,7 @@ public class MealRecord {
 				&& Objects.equals(menuText, input.menuText())
 				&& Objects.equals(carbsG, input.carbsG())
 				&& carbsLevel == input.carbsLevel()
-				&& source == input.source()
+				&& (input.source() == null || source == input.source())
 				&& (input.recordedAt() == null || recordedAt.equals(input.recordedAt()));
 	}
 

@@ -17,7 +17,6 @@ import com.glucomate.record.RecordErrorCode;
 import com.glucomate.record.domain.meal.MealInput;
 import com.glucomate.record.domain.meal.MealRecordPolicy;
 import com.glucomate.record.domain.meal.MealRule;
-import com.glucomate.record.domain.meal.MealSource;
 import com.glucomate.record.domain.meal.PostMealAlarmPolicy;
 import com.glucomate.record.meal.MealRecord;
 import com.glucomate.record.meal.MealRecordRepository;
@@ -70,9 +69,8 @@ public class MealRecordService {
 			throw new GlucomateException(RecordErrorCode.HEALTH_CONSENT_REVOKED);
 		}
 		var now = clock.instant();
-		var source = command.source() != null ? command.source() : MealSource.APP;
 		var input = new MealInput(command.mealType(), Micros.of(command.eatenAt()), command.menuText(), command.carbsG(),
-				command.carbsLevel(), source, Micros.of(command.recordedAt()));
+				command.carbsLevel(), command.source(), Micros.of(command.recordedAt()));
 		var violations = policy.violations(input, now);
 		if (!violations.isEmpty()) {
 			throw new GlucomateException(CommonErrorCode.VALIDATION_FAILED, violations.stream()
