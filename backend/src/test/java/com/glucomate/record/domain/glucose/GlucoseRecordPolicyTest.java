@@ -31,11 +31,11 @@ class GlucoseRecordPolicyTest {
 			assertThat(policy.violations(input(value, PAST, null, null), NOW)).isEmpty();
 		}
 
-		@ParameterizedTest(quoteTextArguments = false, name = "{0} mg/dL은 GLUCOSE_VALUE_OUT_OF_RANGE")
+		@ParameterizedTest(quoteTextArguments = false, name = "{0} mg/dL은 수치 범위 위반")
 		@ValueSource(ints = { 19, 601 })
 		void rejected(int value) {
 			assertThat(policy.violations(input(value, PAST, null, null), NOW))
-					.containsExactly(new Violation("valueMgDl", "GLUCOSE_VALUE_OUT_OF_RANGE"));
+					.containsExactly(new Violation("valueMgDl", GlucoseRule.VALUE_OUT_OF_RANGE));
 		}
 
 	}
@@ -51,10 +51,10 @@ class GlucoseRecordPolicyTest {
 		}
 
 		@Test
-		@DisplayName("201자는 MEMO_TOO_LONG")
+		@DisplayName("201자는 메모 길이 위반")
 		void at201() {
 			assertThat(policy.violations(input(120, PAST, "가".repeat(201), null), NOW))
-					.containsExactly(new Violation("memo", "MEMO_TOO_LONG"));
+					.containsExactly(new Violation("memo", GlucoseRule.MEMO_TOO_LONG));
 		}
 
 		@Test
@@ -82,10 +82,10 @@ class GlucoseRecordPolicyTest {
 		}
 
 		@Test
-		@DisplayName("측정 시각이 서버 시각 + 5분 1초면 RECORDED_AT_IN_FUTURE")
+		@DisplayName("측정 시각이 서버 시각 + 5분 1초면 미래 시각 위반")
 		void measuredAtBeyond() {
 			assertThat(policy.violations(input(120, NOW.plus(Duration.ofSeconds(301)), null, null), NOW))
-					.containsExactly(new Violation("measuredAt", "RECORDED_AT_IN_FUTURE"));
+					.containsExactly(new Violation("measuredAt", GlucoseRule.IN_FUTURE));
 		}
 
 		@Test
@@ -95,10 +95,10 @@ class GlucoseRecordPolicyTest {
 		}
 
 		@Test
-		@DisplayName("기기 입력 시각(recordedAt)이 서버 시각 + 5분 1초면 RECORDED_AT_IN_FUTURE")
+		@DisplayName("기기 입력 시각(recordedAt)이 서버 시각 + 5분 1초면 미래 시각 위반")
 		void recordedAtBeyond() {
 			assertThat(policy.violations(input(120, PAST, null, NOW.plus(Duration.ofSeconds(301))), NOW))
-					.containsExactly(new Violation("recordedAt", "RECORDED_AT_IN_FUTURE"));
+					.containsExactly(new Violation("recordedAt", GlucoseRule.IN_FUTURE));
 		}
 
 	}
@@ -109,9 +109,9 @@ class GlucoseRecordPolicyTest {
 		var input = input(19, NOW.plus(Duration.ofHours(1)), "가".repeat(201), null);
 
 		assertThat(policy.violations(input, NOW)).containsExactlyInAnyOrder(
-				new Violation("valueMgDl", "GLUCOSE_VALUE_OUT_OF_RANGE"),
-				new Violation("measuredAt", "RECORDED_AT_IN_FUTURE"),
-				new Violation("memo", "MEMO_TOO_LONG"));
+				new Violation("valueMgDl", GlucoseRule.VALUE_OUT_OF_RANGE),
+				new Violation("measuredAt", GlucoseRule.IN_FUTURE),
+				new Violation("memo", GlucoseRule.MEMO_TOO_LONG));
 	}
 
 	private static GlucoseInput input(int value, Instant measuredAt, String memo, Instant recordedAt) {
