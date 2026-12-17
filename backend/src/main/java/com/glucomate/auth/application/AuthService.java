@@ -2,8 +2,11 @@ package com.glucomate.auth.application;
 
 import java.time.Clock;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.glucomate.auth.AuthErrorCode;
 import com.glucomate.auth.account.AuthAccount;
@@ -35,9 +38,11 @@ public class AuthService {
 
 	private final Clock clock;
 
+	private final TransactionTemplate transaction;
+
 	AuthService(SocialTokenVerifier socialTokenVerifier, AuthAccountRepository accounts,
 			RefreshTokenRepository refreshTokens, UserService userService, AccessTokenIssuer accessTokenIssuer,
-			RefreshTokenPolicy refreshTokenPolicy, Clock clock) {
+			RefreshTokenPolicy refreshTokenPolicy, Clock clock, PlatformTransactionManager transactionManager) {
 		this.socialTokenVerifier = socialTokenVerifier;
 		this.accounts = accounts;
 		this.refreshTokens = refreshTokens;
@@ -45,15 +50,26 @@ public class AuthService {
 		this.accessTokenIssuer = accessTokenIssuer;
 		this.refreshTokenPolicy = refreshTokenPolicy;
 		this.clock = clock;
+		this.transaction = new TransactionTemplate(transactionManager);
 	}
 
 	/**
 	 * 소셜 토큰을 검증하고, 처음 보는 소셜 계정이면 사용자를 만든다.
+	 * 같은 계정의 첫 로그인이 동시에 들어와 다른 요청이 먼저 계정을 만들었으면(유니크 제약 위반)
+	 * 새 트랜잭션으로 한 번 더 시도해 그 계정으로 로그인한다. 실패한 트랜잭션은 롤백 예정이라 다시 쓸 수 없다.
 	 */
-	@Transactional
 	public LoginResult login(SocialProvider provider, String socialToken) {
 		var providerUserId = socialTokenVerifier.verify(provider, socialToken)
 				.orElseThrow(() -> new GlucomateException(AuthErrorCode.SOCIAL_LOGIN_FAILED));
+		try {
+			return transaction.execute(status -> loginOnce(provider, providerUserId));
+		}
+		catch (DataIntegrityViolationException ex) {
+			return transaction.execute(status -> loginOnce(provider, providerUserId));
+		}
+	}
+
+	private LoginResult loginOnce(SocialProvider provider, String providerUserId) {
 		var existing = accounts.findByProviderAndProviderUserId(provider, providerUserId);
 		if (existing.isPresent()) {
 			return new LoginResult(issueTokens(existing.get().getUserId()), false);
