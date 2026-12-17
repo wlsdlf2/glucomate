@@ -21,18 +21,18 @@ public class GlucoseRecordPolicy {
 	public List<Violation> violations(GlucoseInput input, Instant now) {
 		var violations = new ArrayList<Violation>();
 		if (input.valueMgDl() < limits.glucoseMin() || input.valueMgDl() > limits.glucoseMax()) {
-			violations.add(new Violation("valueMgDl", "GLUCOSE_VALUE_OUT_OF_RANGE"));
+			violations.add(new Violation("valueMgDl", GlucoseRule.VALUE_OUT_OF_RANGE));
 		}
 		var latest = now.plus(limits.futureTolerance());
 		if (input.measuredAt().isAfter(latest)) {
-			violations.add(new Violation("measuredAt", "RECORDED_AT_IN_FUTURE"));
+			violations.add(new Violation("measuredAt", GlucoseRule.IN_FUTURE));
 		}
 		if (input.recordedAt() != null && input.recordedAt().isAfter(latest)) {
-			violations.add(new Violation("recordedAt", "RECORDED_AT_IN_FUTURE"));
+			violations.add(new Violation("recordedAt", GlucoseRule.IN_FUTURE));
 		}
 		// 이모지처럼 두 char인 글자도 1자로 센다 (PostgreSQL varchar 길이와 같음)
 		if (input.memo() != null && input.memo().codePointCount(0, input.memo().length()) > limits.memoMaxLength()) {
-			violations.add(new Violation("memo", "MEMO_TOO_LONG"));
+			violations.add(new Violation("memo", GlucoseRule.MEMO_TOO_LONG));
 		}
 		return List.copyOf(violations);
 	}

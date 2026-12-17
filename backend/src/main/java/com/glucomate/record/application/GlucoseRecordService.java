@@ -17,6 +17,7 @@ import com.glucomate.record.GlucoseRecorded;
 import com.glucomate.record.RecordErrorCode;
 import com.glucomate.record.domain.glucose.GlucoseInput;
 import com.glucomate.record.domain.glucose.GlucoseRecordPolicy;
+import com.glucomate.record.domain.glucose.GlucoseRule;
 import com.glucomate.record.domain.glucose.SafetyNoticePolicy;
 import com.glucomate.record.glucose.GlucoseRecord;
 import com.glucomate.record.glucose.GlucoseRecordRepository;
@@ -77,7 +78,7 @@ public class GlucoseRecordService {
 		var violations = policy.violations(input, now);
 		if (!violations.isEmpty()) {
 			throw new GlucomateException(CommonErrorCode.VALIDATION_FAILED, violations.stream()
-					.map(v -> new FieldViolation(v.field(), RecordErrorCode.valueOf(v.code())))
+					.map(v -> new FieldViolation(v.field(), errorCodeOf(v.rule())))
 					.toList());
 		}
 		var existing = records.findByUserIdAndClientRequestId(userId, command.clientRequestId());
@@ -94,6 +95,15 @@ public class GlucoseRecordService {
 		events.publishEvent(new GlucoseRecorded(record.getId(), userId, record.getMeasuredAt(),
 				record.getContext().name()));
 		return new CreateResult<>(viewOf(record), true);
+	}
+
+	/** 규칙을 추가하고 연결을 빠뜨리면 switch가 컴파일되지 않는다 */
+	private static RecordErrorCode errorCodeOf(GlucoseRule rule) {
+		return switch (rule) {
+			case VALUE_OUT_OF_RANGE -> RecordErrorCode.GLUCOSE_VALUE_OUT_OF_RANGE;
+			case IN_FUTURE -> RecordErrorCode.RECORDED_AT_IN_FUTURE;
+			case MEMO_TOO_LONG -> RecordErrorCode.MEMO_TOO_LONG;
+		};
 	}
 
 	private static Instant micros(Instant instant) {
