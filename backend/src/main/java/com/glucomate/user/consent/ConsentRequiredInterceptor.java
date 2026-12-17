@@ -2,8 +2,8 @@ package com.glucomate.user.consent;
 
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import com.glucomate.common.security.CurrentUser;
 import com.glucomate.common.error.GlucomateException;
+import com.glucomate.common.security.CurrentUser;
 import com.glucomate.user.UserErrorCode;
 
 import jakarta.servlet.http.HttpServletRequest;

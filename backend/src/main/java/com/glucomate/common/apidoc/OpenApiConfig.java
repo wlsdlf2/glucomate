@@ -38,10 +38,7 @@ class OpenApiConfig {
 	@Bean
 	OpenApiCustomizer bearerSecurity() {
 		return openApi -> {
-			if (openApi.getComponents() == null) {
-				openApi.setComponents(new Components());
-			}
-			openApi.getComponents().addSecuritySchemes(BEARER, new SecurityScheme()
+			componentsOf(openApi).addSecuritySchemes(BEARER, new SecurityScheme()
 					.type(SecurityScheme.Type.HTTP)
 					.scheme("bearer")
 					.bearerFormat("JWT"));
@@ -60,13 +57,17 @@ class OpenApiConfig {
 	@Bean
 	OpenApiCustomizer errorResponseSchema() {
 		return openApi -> {
-			if (openApi.getComponents() == null) {
-				openApi.setComponents(new Components());
-			}
-			var components = openApi.getComponents();
+			var components = componentsOf(openApi);
 			var resolved = ModelConverters.getInstance().readAllAsResolvedSchema(ErrorResponse.class);
 			resolved.referencedSchemas.forEach(components::addSchemas);
 			components.addSchemas("ErrorResponse", resolved.schema);
 		};
+	}
+
+	private static Components componentsOf(OpenAPI openApi) {
+		if (openApi.getComponents() == null) {
+			openApi.setComponents(new Components());
+		}
+		return openApi.getComponents();
 	}
 }
