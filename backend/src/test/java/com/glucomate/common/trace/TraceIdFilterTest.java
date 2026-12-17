@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestComponent;
 import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
 import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -92,6 +93,8 @@ class TraceIdFilterTest {
 		return actions.andReturn().getResponse().getHeader(TraceIdFilter.HEADER);
 	}
 
+	// @TestComponent: 전체 앱 테스트(@SpringBootTest)의 컴포넌트 스캔에 섞이지 않게 한다
+	@TestComponent
 	@RestController
 	static class TraceProbeController {
 

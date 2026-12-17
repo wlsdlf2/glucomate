@@ -18,6 +18,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestComponent;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
@@ -222,6 +223,8 @@ class AuthenticationTest {
 		return new NimbusJwtEncoder(new ImmutableSecret<>(JwtSecretKey.from("another-app-secret-0123456789abcdef")));
 	}
 
+	// @TestComponent: 전체 앱 테스트(@SpringBootTest)의 컴포넌트 스캔에 섞이지 않게 한다
+	@TestComponent
 	@RestController
 	static class SecuredProbeController {
 
