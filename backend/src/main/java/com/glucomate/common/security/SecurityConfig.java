@@ -26,7 +26,7 @@ public class SecurityConfig {
 
 	/** 토큰을 발급받는 경로. Access가 만료된 뒤에 부르므로, 붙어 온 토큰은 검사하지 않는다 */
 	private static final RequestMatcher TOKEN_ENDPOINTS = new OrRequestMatcher(
-			PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/auth/login"),
+			PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/auth/{provider}/login"),
 			PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/auth/refresh"));
 
 	/** 노출 여부는 springdoc 설정(local · dev만)이 정한다 */
