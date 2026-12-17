@@ -51,3 +51,8 @@ glucomate:
     after-max-minutes: 150
     after-target-minutes: 120
     breakfast-use-fasting: true
+  auth:
+    access-token-ttl: 30m
+    refresh-token-ttl: 14d
+    # Access 토큰 서명용 HS256 비밀키 (32바이트 이상). 환경 변수로만 넣는다
+    jwt-secret: ${JWT_SECRET}

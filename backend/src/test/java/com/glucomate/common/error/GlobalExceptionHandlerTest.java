@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -35,7 +37,9 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
-@WebMvcTest(controllers = GlobalExceptionHandlerTest.ErrorProbeController.class)
+// 보안(인증)과 무관한 동작을 보는 테스트라 보안 자동 설정을 뺀다. 인증은 common.security 테스트가 맡는다
+@WebMvcTest(controllers = GlobalExceptionHandlerTest.ErrorProbeController.class,
+		excludeAutoConfiguration = { SecurityAutoConfiguration.class, ServletWebSecurityAutoConfiguration.class })
 // 테스트 클래스 안의 클래스는 스캔에서 빠지므로 직접 등록한다
 @Import({ GlobalExceptionHandlerTest.ErrorProbeController.class, GlobalExceptionHandlerTest.ProbeErrorCodes.class })
 @ExtendWith(OutputCaptureExtension.class)
