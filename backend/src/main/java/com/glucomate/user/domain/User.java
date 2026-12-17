@@ -46,4 +46,8 @@ public class User {
 		return id;
 	}
 
+	public UserStatus getStatus() {
+		return status;
+	}
+
 }
