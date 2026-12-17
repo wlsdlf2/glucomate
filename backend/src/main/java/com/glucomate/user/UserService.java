@@ -1,6 +1,7 @@
 package com.glucomate.user;
 
 import java.time.Clock;
+import java.time.ZoneId;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +42,22 @@ public class UserService {
 		return users.findById(userId)
 				.map(user -> new UserView(user.getId(), user.getStatus().name()))
 				.orElseThrow(() -> new GlucomateException(CommonErrorCode.NOT_FOUND));
+	}
+
+	/**
+	 * 사용자의 타임존. 하루 경계(그날의 공복 값 · 타임라인)를 나눌 때 쓴다.
+	 */
+	@Transactional(readOnly = true)
+	public ZoneId zoneOf(long userId) {
+		return null;
+	}
+
+	/**
+	 * 식사 후 식후 측정 알림까지의 시간(분).
+	 */
+	@Transactional(readOnly = true)
+	public int postMealAlarmMinutesOf(long userId) {
+		return 0;
 	}
 
 	public record UserView(long id, String status) {
