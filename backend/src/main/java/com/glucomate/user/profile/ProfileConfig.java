@@ -21,7 +21,8 @@ class ProfileConfig {
 	}
 
 	@Bean
-	ProfileSettings defaultProfileSettings(@Value("${glucomate.profile.default-timezone}") String timezone,
+	ProfileSettings defaultProfileSettings(ProfilePolicy policy,
+			@Value("${glucomate.profile.default-timezone}") String timezone,
 			@Value("${glucomate.target.fasting-default-min}") int fastingMin,
 			@Value("${glucomate.target.fasting-default-max}") int fastingMax,
 			@Value("${glucomate.target.post-meal-default-max}") int postMealMax,

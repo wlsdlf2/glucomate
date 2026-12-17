@@ -98,13 +98,13 @@ class ProfilePolicyTest {
 	class Timezone {
 
 		@ParameterizedTest(quoteTextArguments = false, name = "{0} 타임존은 저장할 수 있다")
-		@ValueSource(strings = { "Asia/Seoul", "America/New_York" })
+		@ValueSource(strings = { "Asia/Seoul", "America/New_York", "UTC", "Etc/UTC" })
 		void accepted(String zone) {
 			assertThat(policy.violations(timezone(zone))).isEmpty();
 		}
 
 		@ParameterizedTest(quoteTextArguments = false, name = "타임존 \"{0}\"는 거부한다")
-		@ValueSource(strings = { "Mars/Base", "+09:00", "GMT+9", "" })
+		@ValueSource(strings = { "Mars/Base", "+09:00", "GMT+9", "Etc/GMT-9", "" })
 		void rejected(String zone) {
 			assertThat(policy.violations(timezone(zone))).containsExactly("timezone");
 		}
