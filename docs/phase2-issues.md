@@ -15,15 +15,18 @@ GitHub 이슈로 하나씩 옮겨서 진행한다. 순서대로 하되, 각 이�
 - `POST /glucose-records`, Flyway로 `glucose_records` (`client_request_id` · `version` · `recorded_at` 포함)
 - 경계 (설정값 표 '테스트 경계'): 19 거부 · 20 저장 · 600 저장 · 601 거부, 메모 200자 저장 · 201자 거부, 미래 시각은 서버 시각 + 5분까지
 - 멱등: 같은 `clientRequestId` + 같은 내용 → 200 기존 기록, 다른 내용 → 409 `IDEMPOTENCY_KEY_CONFLICT`. 동시 10번 요청해도 1건
-- 민감정보 동의 철회 후에는 403 `HEALTH_CONSENT_REVOKED`
-- `safetyNotice`: 낮은 수치(70 미만) · 매우 높은 수치(300 이상)를 설정 키로 (의료 검토 대상)
-- `GlucoseRecorded` 이벤트 발행, 로그에 수치가 남지 않는지 테스트
+- 민감정보 동의 철회 후에는 403 `HEALTH_CONSENT_REVOKED`. user 모듈 공개 서비스에 '민감정보 동의 유효 여부'를 추가하고 record는 그것만 쓴다 (`ConsentService`는 user 모듈 내부)
+- `safetyNotice`: 낮은 수치(70 미만) · 매우 높은 수치(300 이상)를 설정 키로 (의료 검토 대상). 서버는 안내 코드만 내려주고 문구는 앱이 가진다. 문구는 금지어(예측 · 치료 · 위험해요 · 비정상 · 약 용량 · 복용 지시) 없이, 의료 검토 후 확정
+- `GlucoseRecorded` 이벤트 발행
+- 실패(400 · 409) 응답 · 로그에 수치 · 메모가 남지 않는지 테스트
 - **완료 기준**: 경계 · 멱등 테스트 통과
 
 ## 9. 식사 · 운동 기록 생성 (record)
 - `POST /meal-records`(앱 · 알림 버튼 `source`), `POST /exercise-records`
 - 탄수화물은 g 또는 레벨, 메뉴는 비워도 됨(알림에서 기록), 멱등은 8번과 같음
+- 응답의 `postMealAlarmAt`은 record가 계산: 식사 시각 + 프로필의 식후 알림 시간(user 공개 서비스). 이미 지난 시각이면 null. 같은 값을 `MealRecorded` 이벤트에 담는다
 - `MealRecorded` · `ExerciseRecorded` 이벤트 발행
+- 실패 응답 · 로그에 메뉴 · 메모가 남지 않는지 테스트
 - 즐겨찾기 메뉴는 인사이트(Phase 3)에서 쓰므로 제외
 - **완료 기준**: 알림 버튼 형식 요청(메뉴 없음)도 저장되고 멱등 동작
 
@@ -31,7 +34,8 @@ GitHub 이슈로 하나씩 옮겨서 진행한다. 순서대로 하되, 각 이�
 - 세 기록 모두 `GET ?from=&to=`, `PATCH`, `DELETE`
 - 수정은 `version` 낙관적 락 → 다르면 409 `RECORD_VERSION_CONFLICT`. 삭제는 soft delete
 - 다른 사용자의 기록은 404
-- `RecordUpdated` · `RecordDeleted` 이벤트 발행
+- `RecordUpdated` · `RecordDeleted` 이벤트 발행 (식사 시각 수정 시 새 `postMealAlarmAt` 포함)
+- 수정 실패(400 · 409) 응답 · 로그에 수치 · 메뉴 · 메모가 남지 않는지 테스트
 - **완료 기준**: 두 기기 동시 수정 시 하나는 409, 남의 기록 조회 · 수정 · 삭제는 모두 404
 
 ## 11. 공복 판정 규칙 (순수 도메인, TDD)
@@ -53,7 +57,7 @@ GitHub 이슈로 하나씩 옮겨서 진행한다. 순서대로 하되, 각 이�
 - **완료 기준**: 자정 근처 기록이 사용자 타임존의 맞는 날짜에 나온다
 
 ## 14. 식후 측정 알림 예약 (notification)
-- `MealRecorded` 구독 → 식사 시각 + 프로필 알림 시간에 예약, 응답에 `postMealAlarmAt`
+- `MealRecorded` 구독 → 이벤트에 담긴 `postMealAlarmAt`에 예약 (시각 계산은 record가 함. notification이 record를 부르면 두 모듈이 서로 의존하게 됨)
 - 식사 시각 수정 → 재예약 (새 시각이 이미 지났으면 보내지 않음), 식사 삭제 · 그 식사와 페어링된 혈당 기록 → 취소
 - 식사 1건당 알림 최대 1개
 - 예약 · 취소 관리까지만. 실제 푸시 발송(FCM · 기기 토큰 · 스케줄러)은 알림 이슈 묶음에서
