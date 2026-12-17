@@ -33,3 +33,19 @@
 | 2026-12-17 | traceId는 직접 만든 `TraceIdFilter`가 요청마다 UUID(하이픈 없는 32자리)로 만들어 MDC와 `X-Trace-Id` 헤더에 넣음. 클라이언트가 보낸 값은 쓰지 않음. Micrometer Tracing은 쓰지 않음 | 서버가 하나라 분산 추적이 필요 없고, 의존성 · 테스트 설정이 없음. 클라이언트 값을 로그에 쓰면 로그 조작 위험. 필요해지면 필터만 교체 |
 | 2026-12-17 | 로그에는 code · 필드 이름 · 예외 종류만 남기고 Spring 예외의 `getMessage()`는 찍지 않음 | 검증 예외 메시지에 거절된 값(혈당 수치)이 들어 있음 (docs/bug-log.md) |
 | 2026-12-17 | 5xx 로그는 스택 트레이스를 남기되 메시지를 지운 복사본(`RedactedException`, 원인 예외까지)으로 남김 | 예외 메시지에 DB 행 값 등 건강정보가 들어갈 수 있음. 예외 종류만 남기면 발생 위치를 몰라 디버깅이 어려움 (PR #7 리뷰) |
+| 2026-12-17 | 인증 의존성: `spring-boot-starter-security` · `spring-boot-starter-oauth2-resource-server` · `spring-boot-starter-security-test` (Boot 4.2.0 관리, Spring Security 7.2.0 · Nimbus JOSE 10.9.1). JWT 라이브러리(jjwt)는 쓰지 않음 | Boot가 버전을 관리하고 토큰 검증이 내장됨. 버전을 따로 고를 필요 없음 (#8 계획 ②) |
+| 2026-12-17 | Access 토큰은 HS256, 비밀키는 환경 변수 `JWT_SECRET`(32바이트 이상, 짧으면 시작 실패)로만 받음. 설정 키 `glucomate.auth.access-token-ttl: 30m` · `refresh-token-ttl: 14d` · `jwt-secret` | 서버 하나가 발급 · 검증을 모두 함. 테스트 키는 `src/test/resources/application-test.yml` |
+| 2026-12-17 | Access 만료는 Spring 기본 검증(시스템 시계, 60초 허용 오차) 대신 주입받은 `Clock`으로 만료 시각 정각부터 만료 처리 (`AccessTokenValidator`) | Refresh(14일 정각부터 거부)와 경계를 맞추고, TestClock으로 30분 경계를 테스트하기 위함 |
+| 2026-12-17 | 만료된 Access는 401 `AUTH_TOKEN_EXPIRED`, 없음 · 형식 오류 · 다른 키 서명은 401 `UNAUTHORIZED`. 서명이 틀리면 만료여도 `UNAUTHORIZED`. `AUTH_TOKEN_EXPIRED`는 `CommonErrorCode`에 둠 | 위조 토큰에 갱신을 시도하게 하지 않음. 토큰 검증이 common.security에 있어 공통 코드로 둠 (API 명세에서는 '인증' 영역) |
+| 2026-12-17 | 토큰 발급 경로(`POST /auth/{provider}/login` · `/auth/refresh`)는 붙어 온 Access 토큰을 검사하지 않음. 이 목록(`TokenEndpoints`)을 보안 설정과 API 문서가 함께 씀 | 갱신은 Access가 만료됐을 때 부르므로, 남아 있는 헤더 때문에 갱신이 401로 막히지 않게 함 |
+| 2026-12-17 | 토큰 없이 없는 경로를 요청하면 404가 아니라 401. 세션 · CSRF는 쓰지 않음 (STATELESS) | 로그인 전에는 어떤 API가 있는지 드러내지 않음. 토큰을 헤더로만 받아 CSRF 대상이 아님 |
+| 2026-12-17 | Refresh는 ERD에 없던 `refresh_tokens` 테이블에 SHA-256 해시로만 저장 (원문은 무작위 256비트, base64url) | 회전 · 재사용 감지는 상태를 정확히 남겨야 해서 Redis보다 DB (#8 계획 ①). DB가 새어도 토큰을 쓸 수 없게 해시로 |
+| 2026-12-17 | Refresh 판정 순서: 폐기됨 → 거부(`REFRESH_TOKEN_INVALID`), 이미 사용됨 → 재사용(`REFRESH_TOKEN_REUSED`, 만료 뒤에 와도), 만료 → 거부, 그 밖 → 회전. 재사용이면 그 사용자의 Refresh를 모두 폐기하고, 401을 던져도 폐기는 롤백하지 않음(`noRollbackFor`) | 이미 쓴 토큰이 다시 나타나면 복사됐다는 신호. 전체 폐기는 에러 코드 표의 '전체 세션 폐기' (#8 계획 ④) |
+| 2026-12-17 | 같은 Refresh로 동시에 회전하면 "아직 안 쓴 토큰만 사용 처리"하는 UPDATE로 하나만 성공하고 나머지는 재사용으로 처리 | 두 요청이 모두 회전에 성공해 토큰이 둘로 갈라지는 것을 막음 |
+| 2026-12-17 | 가짜 소셜 검증(`FakeSocialTokenVerifier`)은 `fake-{소셜 사용자 ID}` 토큰만 통과시키고 local · dev · test 프로필에서만 등록. 운영(prod)에는 구현이 없어 실제 구현 전에는 앱이 시작하지 않음 | 가짜 로그인이 운영에 섞일 수 없게 함 (#8 계획 ⑤) |
+| 2026-12-17 | 인증 API 본문 (명세에 없어 정함): 로그인 `{socialToken}` → `{accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt, newUser}`, 갱신 `{refreshToken}` → 같은 형식(`newUser` 없음), 로그아웃(Access 필요) `{refreshToken}` → 204. 지원하지 않는 소셜은 400 `VALIDATION_FAILED`. 다른 사용자의 Refresh로 로그아웃하면 204를 돌려주고 아무것도 하지 않음 | 남의 토큰이 있는지 알려주지 않음 |
+| 2026-12-17 | 동의 종류에 `AGE_14_OR_OLDER`(만 14세 이상 확인)를 추가. 동의 · 철회마다 `consents`에 행을 추가 | 다른 동의와 함께 확인 시각 이력이 남고 필수 확인 로직이 하나가 됨 (#8 계획 ③) |
+| 2026-12-17 | 동의 규칙 (문서에 없어 정함): 처음에는 필수 4개(만 14세 확인 · 약관 · 개인정보 · 민감정보)를 한 번에 모두 동의해야 저장(아니면 400, 저장 안 함). 철회는 마케팅 · 민감정보만(나머지는 탈퇴로 안내). 필수 동의 완료 = 필수 항목마다 동의한 행이 한 번이라도 있음. 약관 버전은 앱이 보낸 값을 저장하고 재동의는 아직 없음 | 반쯤 저장된 상태를 막음. 민감정보 철회 뒤의 제한은 에러 코드 표의 `HEALTH_CONSENT_REVOKED`(기록 API)가 맡음 |
+| 2026-12-17 | 로그인한 요청은 필수 동의가 없으면 403 `CONSENT_REQUIRED`. 예외: `/users/me/consents`, `/auth/**`. 확인 인터셉터는 `WebMvcConfigurer`가 아니라 `MappedInterceptor` 빈으로 등록 | `WebMvcConfigurer`는 다른 모듈의 `@WebMvcTest`에도 들어가 동의 서비스가 없다고 컨텍스트가 실패함 |
+| 2026-12-17 | 테스트 클래스 안의 테스트 전용 컨트롤러에는 `@TestComponent`를 붙임 | 테스트가 모두 `@Nested`에 있으면 테스트 클래스로 인식되지 않아 전체 앱 테스트의 스캔에 섞임 (docs/bug-log.md) |
+| 2026-12-17 | 보안과 무관한 웹 슬라이스 테스트(`TraceIdFilterTest` · `GlobalExceptionHandlerTest`)는 보안 자동 설정을 뺌 | 인증은 common.security 테스트가 맡음. 각 테스트가 자기 관심사만 봄 |
