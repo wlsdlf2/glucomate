@@ -185,14 +185,14 @@ class AuthenticationTest {
 	class PublicPaths {
 
 		@ParameterizedTest(quoteTextArguments = false, name = "{0} 경로는 토큰 없이 요청할 수 있다")
-		@ValueSource(strings = { "/auth/login", "/auth/refresh" })
+		@ValueSource(strings = { "/auth/kakao/login", "/auth/refresh" })
 		void withoutToken(String path) throws Exception {
 			mockMvc.perform(post(path))
 					.andExpect(status().isOk());
 		}
 
 		@ParameterizedTest(quoteTextArguments = false, name = "{0} 경로는 만료된 Access 토큰이 붙어 있어도 처리된다")
-		@ValueSource(strings = { "/auth/login", "/auth/refresh" })
+		@ValueSource(strings = { "/auth/kakao/login", "/auth/refresh" })
 		void ignoresExpiredAccessToken(String path) throws Exception {
 			var token = validBearer();
 			clock.advance(Duration.ofHours(1));
@@ -238,7 +238,7 @@ class AuthenticationTest {
 			return String.valueOf(userId);
 		}
 
-		@PostMapping({ "/auth/login", "/auth/refresh" })
+		@PostMapping({ "/auth/{provider}/login", "/auth/refresh" })
 		String publicEndpoint() {
 			return "ok";
 		}
