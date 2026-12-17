@@ -32,7 +32,9 @@ class GlucoseRecordController {
 		var command = new GlucoseCommand(request.clientRequestId(), request.valueMgDl(),
 				request.measuredAt().toInstant(), request.context(), request.memo(),
 				request.recordedAt() != null ? request.recordedAt().toInstant() : null);
-		return ResponseEntity.status(HttpStatus.CREATED).body(glucoseRecordService.create(userId, command));
+		var result = glucoseRecordService.create(userId, command);
+		// 같은 clientRequestId의 기존 기록이면 200 (API 명세 '멱등 키')
+		return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.view());
 	}
 
 	/** 범위 검사(20~600 등)는 설정 키를 쓰는 GlucoseRecordPolicy가 한다. 여기서는 필수 항목만 */

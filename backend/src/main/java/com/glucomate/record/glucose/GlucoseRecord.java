@@ -1,6 +1,7 @@
 package com.glucomate.record.glucose;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.hibernate.annotations.JdbcTypeCode;
@@ -81,6 +82,18 @@ public class GlucoseRecord {
 		record.createdAt = now;
 		record.updatedAt = now;
 		return record;
+	}
+
+	/**
+	 * 같은 clientRequestId로 다시 온 요청이 처음과 같은 내용인지. 시각은 순간으로 비교하고,
+	 * recordedAt은 요청에 있을 때만 비교한다 (없으면 처음에 서버가 받은 시각을 저장했으므로).
+	 */
+	public boolean sameContentAs(GlucoseInput input) {
+		return valueMgDl == input.valueMgDl()
+				&& measuredAt.equals(input.measuredAt())
+				&& context == input.context()
+				&& Objects.equals(memo, input.memo())
+				&& (input.recordedAt() == null || recordedAt.equals(input.recordedAt()));
 	}
 
 	public Long getId() {
