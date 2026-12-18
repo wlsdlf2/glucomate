@@ -214,9 +214,8 @@ void main() {
   });
 
   testWidgets('연결이 없어 큐에 남으면 "연결되면 보낼게요"를 알리고 닫는다', (tester) async {
-    when(() => api.createGlucose(any())).thenAnswer(
-      (_) async => GlucoseSaved(valueMgDl: 112, measuredAt: DateTime.utc(2026, 12, 16, 6), queued: true),
-    );
+    when(() => api.createGlucose(any()))
+        .thenAnswer((_) async => GlucoseSaved(valueMgDl: 112, measuredAt: DateTime.utc(2026, 12, 16, 6), queued: true));
     await pumpScreen(tester, const GlucoseWriteScreen(), recordsApi: api, pushed: true);
 
     await enterValue(tester, '112');

@@ -320,17 +320,21 @@ void main() {
         );
 
     test('그날 것만 시각순으로, 오른쪽에 "보내는 중" · "보내지 못함". 누를 수 없다', () {
-      final rows = queuedRows([
-        queued(1, OutboxKind.glucose, {'valueMgDl': 118, 'measuredAt': '2026-12-15T22:40:00Z', 'context': 'FASTING'}),
-        queued(2, OutboxKind.meal, {'mealType': 'BREAKFAST', 'eatenAt': '2026-12-15T23:10:00Z', 'menuText': '토스트'}),
-        queued(
-          3,
-          OutboxKind.exercise,
-          {'kind': 'WALK', 'startedAt': '2026-12-16T09:00:00Z', 'durationMin': 20, 'intensity': 'LIGHT'},
-          state: OutboxState.failed,
-        ),
-        queued(4, OutboxKind.glucose, {'valueMgDl': 99, 'measuredAt': '2026-12-16T15:30:00Z', 'context': 'OTHER'}),
-      ], DateTime(2026, 12, 16), toLocal: seoul);
+      final rows = queuedRows(
+        [
+          queued(1, OutboxKind.glucose, {'valueMgDl': 118, 'measuredAt': '2026-12-15T22:40:00Z', 'context': 'FASTING'}),
+          queued(2, OutboxKind.meal, {'mealType': 'BREAKFAST', 'eatenAt': '2026-12-15T23:10:00Z', 'menuText': '토스트'}),
+          queued(3, OutboxKind.exercise, {
+            'kind': 'WALK',
+            'startedAt': '2026-12-16T09:00:00Z',
+            'durationMin': 20,
+            'intensity': 'LIGHT',
+          }, state: OutboxState.failed),
+          queued(4, OutboxKind.glucose, {'valueMgDl': 99, 'measuredAt': '2026-12-16T15:30:00Z', 'context': 'OTHER'}),
+        ],
+        DateTime(2026, 12, 16),
+        toLocal: seoul,
+      );
 
       expect(rows.map((r) => '${r.time} ${r.title} ${r.value ?? r.subtitle ?? ''} ${r.status}'), [
         '07:40 공복 혈당 118 보내는 중',
