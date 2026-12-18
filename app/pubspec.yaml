@@ -30,7 +30,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.1.0
+  material_ui: ^1.14.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -61,6 +61,21 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/fonts/OFL-DoHyeon.txt
+    - assets/fonts/OFL-NotoSansCJK.txt
+
+  # 글꼴 (OFL, 라이선스는 assets/fonts/OFL-*.txt). 제목 · 숫자 · 버튼 Do Hyeon, 본문 Noto Sans KR
+  fonts:
+    - family: DoHyeon
+      fonts:
+        - asset: assets/fonts/DoHyeon-Regular.ttf
+    - family: NotoSansKR
+      fonts:
+        - asset: assets/fonts/NotoSansKR-Regular.otf
+        - asset: assets/fonts/NotoSansKR-Bold.otf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:
