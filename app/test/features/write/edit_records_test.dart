@@ -133,6 +133,32 @@ void main() {
       expect(find.text('다른 기기에서 먼저 수정했어요. 최신 기록을 다시 불러와 주세요.'), findsOneWidget);
     });
 
+    testWidgets('불러오지 못하면 안내와 다시 시도 (PR #43 리뷰)', (tester) async {
+      var calls = 0;
+      when(() => api.findGlucose(7, any())).thenAnswer((_) async {
+        if (++calls == 1) {
+          throw const ServerException(statusCode: 200, code: 'UNEXPECTED_RESPONSE', message: '일시적인 문제가 생겼어요.');
+        }
+        return _record();
+      });
+      await pumpScreen(tester, GlucoseWriteScreen(edit: _glucoseRef), recordsApi: api);
+      expect(find.text('일시적인 문제가 생겼어요.'), findsOneWidget);
+
+      await tester.tap(find.text('다시 시도'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('112'), findsOneWidget);
+    });
+
+    testWidgets('고친 시각을 그대로 두면 원래 시각으로 보낸다', (tester) async {
+      await pumpScreen(tester, GlucoseWriteScreen(edit: _glucoseRef), recordsApi: api);
+
+      await save(tester);
+
+      final form = verify(() => api.updateGlucose(captureAny())).captured.single as GlucoseForm;
+      expect(form.toUpdateRequest()['measuredAt'], '2026-12-16T05:30:00.000Z');
+    });
+
     testWidgets('기록을 찾지 못하면 알려 준다 (이미 지워짐)', (tester) async {
       when(() => api.findGlucose(7, any())).thenAnswer((_) async => null);
 
