@@ -116,4 +116,74 @@ void main() {
       expect(recordTimeLabel(DateTime(2026, 12, 14, 8), now), '12월 14일 08:00');
     });
   });
+
+  group('고치기 (E단계)', () {
+    test('혈당: 원래 기록으로 채우고, 수정 요청에는 version과 고친 값', () {
+      final form = GlucoseForm.edit(
+        GlucoseRecord(
+          id: 7,
+          valueMgDl: 112,
+          measuredAt: DateTime.utc(2026, 12, 16, 6, 30),
+          context: GlucoseContext.fasting,
+          memo: '아침',
+          version: 3,
+        ),
+      );
+
+      expect(form.recordId, 7);
+      expect(form.valueText, '112');
+      expect(form.memo, '아침');
+      expect(form.copyWith(valueText: '118').toUpdateRequest(), {
+        'version': 3,
+        'valueMgDl': 118,
+        'measuredAt': '2026-12-16T06:30:00.000Z',
+        'context': 'FASTING',
+        'memo': '아침',
+      });
+    });
+
+    test('식사: 그램으로 적은 탄수는 그대로 보내고, 탄수 정도를 고르면 그램을 지운다', () {
+      final meal = MealItem(
+        id: 10,
+        version: 2,
+        mealType: MealType.lunch,
+        eatenAt: DateTime.utc(2026, 12, 16, 3),
+        menuText: '사과',
+        carbsG: 60,
+      );
+      final form = MealForm.edit(meal);
+
+      expect(form.toUpdateRequest(), {
+        'version': 2,
+        'mealType': 'LUNCH',
+        'eatenAt': '2026-12-16T03:00:00.000Z',
+        'menuText': '사과',
+        'carbsG': 60,
+        'carbsLevel': null,
+      });
+      expect(
+        form.toggleCarbs(CarbsLevel.low).toUpdateRequest(),
+        allOf(containsPair('carbsG', null), containsPair('carbsLevel', 'LOW')),
+      );
+    });
+
+    test('운동: 원래 값으로 채우고 수정 요청에는 version', () {
+      final exercise = ExerciseItem(
+        id: 20,
+        version: 1,
+        kind: ExerciseKind.run,
+        startedAt: DateTime.utc(2026, 12, 16, 10),
+        durationMin: 25,
+        intensity: ExerciseIntensity.moderate,
+      );
+
+      expect(ExerciseForm.edit(exercise).toUpdateRequest(), {
+        'version': 1,
+        'kind': 'RUN',
+        'startedAt': '2026-12-16T10:00:00.000Z',
+        'durationMin': 25,
+        'intensity': 'MODERATE',
+      });
+    });
+  });
 }

@@ -271,4 +271,35 @@ void main() {
       expect(alarmNote(rowsOf(dayJson(items: [mealJson()]))), isNull);
     });
   });
+
+  group('행을 누르면 고칠 기록 (E단계)', () {
+    test('혈당 행은 혈당 기록 id와 측정 시각, 식사 · 운동 행은 그 항목, 대기 행은 없음', () {
+      final meal = mealJson(pair: pairJson(after: pointJson(31, 138, '2026-12-16T01:10:00Z')), postMealAlarmAt: null);
+      final dinner = mealJson(
+        id: 11,
+        mealType: 'DINNER',
+        eatenAt: '2026-12-16T09:05:00Z',
+        postMealAlarmAt: '2026-12-16T11:05:00Z',
+      );
+      final rows = rowsOf(
+        dayJson(
+          fasting: fastingJson(id: 1),
+          items: [
+            meal,
+            dinner,
+            exerciseJson(id: 20, startedAt: '2026-12-16T10:40:00Z'),
+            glucoseJson(id: 30, at: '2026-12-16T12:00:00Z'),
+          ],
+        ),
+      );
+      RecordRef? refOf(String title) => rows.firstWhere((row) => row.title == title).ref;
+
+      expect(refOf('공복 혈당'), GlucoseRef(id: 1, measuredAt: DateTime.utc(2026, 12, 15, 22, 42)));
+      expect(refOf('아침 식후 혈당'), GlucoseRef(id: 31, measuredAt: DateTime.utc(2026, 12, 16, 1, 10)));
+      expect((refOf('아침 식사')! as MealRef).meal.id, 10);
+      expect((refOf('걷기 15분')! as ExerciseRef).exercise.id, 20);
+      expect(refOf('혈당'), GlucoseRef(id: 30, measuredAt: DateTime.utc(2026, 12, 16, 12)));
+      expect(rows.singleWhere((row) => row.kind == TimelineRowKind.waiting).ref, isNull);
+    });
+  });
 }

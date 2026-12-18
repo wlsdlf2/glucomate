@@ -118,7 +118,10 @@ class _DayBody extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
                 decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(GmRadius.lg)),
                 child: Column(
-                  children: [for (final (i, row) in rows.indexed) _RowTile(row: row, last: i == rows.length - 1)],
+                  children: [
+                    for (final (i, row) in rows.indexed)
+                      _RowTile(row: row, last: i == rows.length - 1, onTap: _editorFor(context, row.ref)),
+                  ],
                 ),
               ),
               if (note != null)
@@ -142,55 +145,67 @@ class _DayBody extends ConsumerWidget {
   }
 }
 
+/// 행을 누르면 그 기록 고치기 (대기 행은 누를 수 없음)
+VoidCallback? _editorFor(BuildContext context, RecordRef? ref) => switch (ref) {
+  GlucoseRef() => () => context.push(WriteRoutes.glucose, extra: ref),
+  MealRef(:final meal) => () => context.push(WriteRoutes.meal, extra: meal),
+  ExerciseRef(:final exercise) => () => context.push(WriteRoutes.exercise, extra: exercise),
+  null => null,
+};
+
 class _RowTile extends StatelessWidget {
-  const _RowTile({required this.row, required this.last});
+  const _RowTile({required this.row, required this.last, this.onTap});
 
   final TimelineRow row;
   final bool last;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final subtitle = row.subtitle;
-    return Container(
-      constraints: const BoxConstraints(minHeight: 52),
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(
-        border: last ? null : Border(bottom: BorderSide(color: c.bg)),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 46,
-            child: Text(
-              row.time,
-              style: TextStyle(fontFamily: GmText.display, fontSize: 15, color: c.inkSoft),
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        decoration: BoxDecoration(
+          border: last ? null : Border(bottom: BorderSide(color: c.bg)),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 46,
+              child: Text(
+                row.time,
+                style: TextStyle(fontFamily: GmText.display, fontSize: 15, color: c.inkSoft),
+              ),
             ),
-          ),
-          const SizedBox(width: GmSpace.s2),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  row.title,
-                  style: GmText.body.copyWith(color: c.ink, fontWeight: FontWeight.w500),
-                ),
-                if (subtitle != null && subtitle.isNotEmpty)
+            const SizedBox(width: GmSpace.s2),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    subtitle,
-                    style: GmText.label.copyWith(color: c.inkSoft, fontWeight: FontWeight.w400),
+                    row.title,
+                    style: GmText.body.copyWith(color: c.ink, fontWeight: FontWeight.w500),
                   ),
-              ],
+                  if (subtitle != null && subtitle.isNotEmpty)
+                    Text(
+                      subtitle,
+                      style: GmText.label.copyWith(color: c.inkSoft, fontWeight: FontWeight.w400),
+                    ),
+                ],
+              ),
             ),
-          ),
-          if (row.value != null)
-            Text(
-              row.value!,
-              style: TextStyle(fontFamily: GmText.display, fontSize: 20, color: c.ink),
-            ),
-          if (row.status != null) Text(row.status!, style: GmText.bodySm.copyWith(color: c.inkSoft)),
-        ],
+            if (row.value != null)
+              Text(
+                row.value!,
+                style: TextStyle(fontFamily: GmText.display, fontSize: 20, color: c.ink),
+              ),
+            if (row.status != null) Text(row.status!, style: GmText.bodySm.copyWith(color: c.inkSoft)),
+          ],
+        ),
       ),
     );
   }

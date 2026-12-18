@@ -18,6 +18,17 @@ enum SafetyNotice {
   static SafetyNotice? of(Object? code) => values.where((v) => v.code == code).firstOrNull;
 }
 
+/// 고치기 · 지우기 대상 종류
+enum RecordKind {
+  glucose('/glucose-records'),
+  meal('/meal-records'),
+  exercise('/exercise-records');
+
+  const RecordKind(this.path);
+
+  final String path;
+}
+
 class GlucoseSaved {
   const GlucoseSaved({required this.valueMgDl, required this.measuredAt, this.safetyNotice});
 
@@ -54,22 +65,60 @@ class RecordsApi {
       '/glucose-records',
       data: form.toRequest(recordedAt: _now()),
     );
-    final body = response.data!;
-    return GlucoseSaved(
-      valueMgDl: body['valueMgDl'] as int,
-      measuredAt: DateTime.parse(body['measuredAt'] as String).toUtc(),
-      safetyNotice: SafetyNotice.of(body['safetyNotice']),
-    );
+    return _glucoseSaved(response.data!);
   });
 
   Future<MealSaved> createMeal(MealForm form) => callApi(() async {
     final response = await _dio.post<Map<String, dynamic>>('/meal-records', data: form.toRequest(recordedAt: _now()));
-    final alarmAt = response.data!['postMealAlarmAt'] as String?;
-    return MealSaved(postMealAlarmAt: alarmAt == null ? null : DateTime.parse(alarmAt).toUtc());
+    return _mealSaved(response.data!);
   });
 
   Future<void> createExercise(ExerciseForm form) =>
       callApi(() => _dio.post<void>('/exercise-records', data: form.toRequest(recordedAt: _now())));
+
+  /// 고칠 혈당 기록. 한 건 조회 API가 없어 기간 조회(그 시각 ~ +1초)에서 찾는다. 없으면(이미 지움) null
+  Future<GlucoseRecord?> findGlucose(int id, DateTime measuredAt) => callApi(() async {
+    final from = measuredAt.toUtc();
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/glucose-records',
+      queryParameters: {'from': from.toIso8601String(), 'to': from.add(const Duration(seconds: 1)).toIso8601String()},
+    );
+    final items = (response.data!['items'] as List<dynamic>).cast<Map<String, dynamic>>();
+    final found = items.where((item) => item['id'] == id).firstOrNull;
+    return found == null ? null : GlucoseRecord.fromJson(found);
+  });
+
+  Future<GlucoseSaved> updateGlucose(GlucoseForm form) => callApi(() async {
+    final response = await _dio.patch<Map<String, dynamic>>(
+      '/glucose-records/${form.recordId}',
+      data: form.toUpdateRequest(),
+    );
+    return _glucoseSaved(response.data!);
+  });
+
+  Future<MealSaved> updateMeal(MealForm form) => callApi(() async {
+    final response = await _dio.patch<Map<String, dynamic>>(
+      '/meal-records/${form.recordId}',
+      data: form.toUpdateRequest(),
+    );
+    return _mealSaved(response.data!);
+  });
+
+  Future<void> updateExercise(ExerciseForm form) =>
+      callApi(() => _dio.patch<void>('/exercise-records/${form.recordId}', data: form.toUpdateRequest()));
+
+  Future<void> deleteRecord(RecordKind kind, int id) => callApi(() => _dio.delete<void>('${kind.path}/$id'));
+}
+
+GlucoseSaved _glucoseSaved(Map<String, dynamic> body) => GlucoseSaved(
+  valueMgDl: body['valueMgDl'] as int,
+  measuredAt: DateTime.parse(body['measuredAt'] as String).toUtc(),
+  safetyNotice: SafetyNotice.of(body['safetyNotice']),
+);
+
+MealSaved _mealSaved(Map<String, dynamic> body) {
+  final alarmAt = body['postMealAlarmAt'] as String?;
+  return MealSaved(postMealAlarmAt: alarmAt == null ? null : DateTime.parse(alarmAt).toUtc());
 }
 
 final recordsApiProvider = Provider<RecordsApi>((ref) => RecordsApi(ref.watch(dioProvider), ref.watch(clockProvider)));

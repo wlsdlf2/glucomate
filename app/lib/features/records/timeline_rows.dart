@@ -2,6 +2,37 @@ import 'timeline.dart';
 
 enum TimelineRowKind { glucose, meal, exercise, waiting }
 
+/// 행을 누르면 고칠 기록
+sealed class RecordRef {
+  const RecordRef();
+}
+
+/// 혈당은 타임라인에 메모 · version이 없는 값(공복 · 짝)도 있어 id와 측정 시각으로 다시 불러온다
+class GlucoseRef extends RecordRef {
+  const GlucoseRef({required this.id, required this.measuredAt});
+
+  final int id;
+  final DateTime measuredAt;
+
+  @override
+  bool operator ==(Object other) => other is GlucoseRef && other.id == id && other.measuredAt == measuredAt;
+
+  @override
+  int get hashCode => Object.hash(id, measuredAt);
+}
+
+class MealRef extends RecordRef {
+  const MealRef(this.meal);
+
+  final MealItem meal;
+}
+
+class ExerciseRef extends RecordRef {
+  const ExerciseRef(this.exercise);
+
+  final ExerciseItem exercise;
+}
+
 /// 기록 탭의 한 줄. 시각은 화면에 보일 시각(사용자 타임존)
 class TimelineRow {
   const TimelineRow({
@@ -12,6 +43,7 @@ class TimelineRow {
     this.value,
     this.status,
     this.nextDay = false,
+    this.ref,
   });
 
   final DateTime at;
@@ -27,6 +59,9 @@ class TimelineRow {
 
   /// 다음 날 시각인지 (자정 직전 식사의 식후 알림)
   final bool nextDay;
+
+  /// 누르면 고칠 기록. 대기 행은 없음
+  final RecordRef? ref;
 
   String get time => formatTime(at);
 }
@@ -48,7 +83,14 @@ List<TimelineRow> timelineRows(TimelineDay day, {required DateTime Function(Date
 
   final fasting = day.fasting;
   if (fasting != null) {
-    rows.add(_glucoseRow(toLocal(fasting.measuredAt), GlucoseContext.fasting.label, fasting.valueMgDl));
+    rows.add(
+      _glucoseRow(
+        toLocal(fasting.measuredAt),
+        GlucoseContext.fasting.label,
+        fasting.valueMgDl,
+        GlucoseRef(id: fasting.recordId, measuredAt: fasting.measuredAt),
+      ),
+    );
   }
 
   for (final item in day.items) {
@@ -61,11 +103,19 @@ List<TimelineRow> timelineRows(TimelineDay day, {required DateTime Function(Date
             kind: TimelineRowKind.meal,
             title: meal == MealType.snack ? meal.label : '${meal.label} 식사',
             subtitle: _mealSubtitle(item),
+            ref: MealRef(item),
           ),
         );
         final before = item.pair?.before;
         if (before != null && before.id != fasting?.recordId && sameDay(before.measuredAt)) {
-          rows.add(_glucoseRow(toLocal(before.measuredAt), '${meal.label} 식전 혈당', before.valueMgDl));
+          rows.add(
+            _glucoseRow(
+              toLocal(before.measuredAt),
+              '${meal.label} 식전 혈당',
+              before.valueMgDl,
+              GlucoseRef(id: before.id, measuredAt: before.measuredAt),
+            ),
+          );
         }
         final after = item.pair?.after;
         if (after != null && sameDay(after.measuredAt)) {
@@ -74,6 +124,7 @@ List<TimelineRow> timelineRows(TimelineDay day, {required DateTime Function(Date
               toLocal(after.measuredAt),
               '${meal.label} 식후 혈당',
               after.valueMgDl,
+              GlucoseRef(id: after.id, measuredAt: after.measuredAt),
               subtitle: '식사 ${_elapsed(after.measuredAt.difference(item.eatenAt))} 뒤',
             ),
           );
@@ -99,6 +150,7 @@ List<TimelineRow> timelineRows(TimelineDay day, {required DateTime Function(Date
             kind: TimelineRowKind.exercise,
             title: '${item.kind.label} ${item.durationMin}분',
             subtitle: [if (item.afterMeal) '식후 운동', item.intensity.label].join(' · '),
+            ref: ExerciseRef(item),
           ),
         );
       case GlucoseItem():
@@ -108,6 +160,7 @@ List<TimelineRow> timelineRows(TimelineDay day, {required DateTime Function(Date
             toLocal(item.measuredAt),
             crossMidnight ? GlucoseContext.afterMeal.label : item.context.label,
             item.valueMgDl,
+            GlucoseRef(id: item.id, measuredAt: item.measuredAt),
             subtitle: crossMidnight ? '어젯밤 식사 뒤' : null,
           ),
         );
@@ -133,8 +186,8 @@ String? alarmNote(List<TimelineRow> rows) {
   return '식후 혈당은 ${first.nextDay ? '내일 ' : ''}${first.time}에 알려드려요';
 }
 
-TimelineRow _glucoseRow(DateTime at, String title, int value, {String? subtitle}) =>
-    TimelineRow(at: at, kind: TimelineRowKind.glucose, title: title, subtitle: subtitle, value: '$value');
+TimelineRow _glucoseRow(DateTime at, String title, int value, GlucoseRef ref, {String? subtitle}) =>
+    TimelineRow(at: at, kind: TimelineRowKind.glucose, title: title, subtitle: subtitle, value: '$value', ref: ref);
 
 String _mealSubtitle(MealItem meal) => [
   if (meal.fromNotification) '알림에서 기록',

@@ -39,6 +39,10 @@ final class ServerException extends ApiException {
     this.fieldErrors = const [],
   }) : super(message);
 
+  /// 응답을 받았지만 형식이 예상과 달라 읽지 못함 (서버 · 앱 버전 차이 등)
+  factory ServerException.unexpectedResponse() =>
+      const ServerException(statusCode: 200, code: 'UNEXPECTED_RESPONSE', message: _serverFailure);
+
   factory ServerException._fromResponse(int statusCode, Object? body) {
     if (body is Map && body['code'] is String && body['message'] is String) {
       final errors = body['errors'];

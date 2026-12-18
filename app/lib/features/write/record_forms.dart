@@ -1,7 +1,36 @@
 import '../records/timeline.dart';
 import '../records/timeline_rows.dart';
 
-/// 혈당 입력. 수치 범위(20~600)는 서버 설정값이라 앱에서 다시 확인하지 않고 서버 안내를 보여 준다
+/// 고치려고 불러온 혈당 기록 (기간 조회 응답의 한 건)
+class GlucoseRecord {
+  const GlucoseRecord({
+    required this.id,
+    required this.valueMgDl,
+    required this.measuredAt,
+    required this.context,
+    required this.version,
+    this.memo,
+  });
+
+  factory GlucoseRecord.fromJson(Map<String, dynamic> json) => GlucoseRecord(
+    id: json['id'] as int,
+    valueMgDl: json['valueMgDl'] as int,
+    measuredAt: DateTime.parse(json['measuredAt'] as String).toUtc(),
+    context: GlucoseContext.of(json['context'] as String),
+    memo: json['memo'] as String?,
+    version: json['version'] as int,
+  );
+
+  final int id;
+  final int valueMgDl;
+  final DateTime measuredAt;
+  final GlucoseContext context;
+  final String? memo;
+  final int version;
+}
+
+/// 혈당 입력. 수치 범위(20~600)는 서버 설정값이라 앱에서 다시 확인하지 않고 서버 안내를 보여 준다.
+/// 고칠 때는 [recordId] · [version]이 있다
 class GlucoseForm {
   const GlucoseForm({
     required this.clientRequestId,
@@ -9,7 +38,23 @@ class GlucoseForm {
     this.context = GlucoseContext.other,
     this.valueText = '',
     this.memo = '',
+    this.recordId,
+    this.version,
   });
+
+  /// 원래 기록으로 채운다. 화면은 시각을 사용자 시각으로 바꿔 넣는다 (새로 적을 때와 같은 기준)
+  factory GlucoseForm.edit(GlucoseRecord record) => GlucoseForm(
+    clientRequestId: '',
+    measuredAt: record.measuredAt,
+    context: record.context,
+    valueText: '${record.valueMgDl}',
+    memo: record.memo ?? '',
+    recordId: record.id,
+    version: record.version,
+  );
+
+  final int? recordId;
+  final int? version;
 
   /// 화면을 열 때 한 번 만든 멱등 키. 다시 보내도 같은 값
   final String clientRequestId;
@@ -28,6 +73,8 @@ class GlucoseForm {
     valueText: valueText ?? this.valueText,
     measuredAt: measuredAt ?? this.measuredAt,
     memo: memo ?? this.memo,
+    recordId: recordId,
+    version: version,
   );
 
   /// 저장 요청 내용 (멱등 키 · 입력 시각 빼고). 실패 뒤 내용이 바뀌었는지 볼 때 쓴다
@@ -37,6 +84,15 @@ class GlucoseForm {
   /// 같은 내용을 새 멱등 키로
   GlucoseForm withClientRequestId(String id) =>
       GlucoseForm(clientRequestId: id, context: context, valueText: valueText, measuredAt: measuredAt, memo: memo);
+
+  /// `PATCH /glucose-records/{id}`: 수정 가능한 항목 전체 + 불러온 version
+  Map<String, Object?> toUpdateRequest() => {
+    'version': version,
+    'valueMgDl': value,
+    'measuredAt': _utc(measuredAt),
+    'context': context.code,
+    'memo': _blankToNull(memo),
+  };
 
   Map<String, Object?> toRequest({required DateTime recordedAt}) => {
     'clientRequestId': clientRequestId,
@@ -56,7 +112,27 @@ class MealForm {
     required this.eatenAt,
     this.menu = '',
     this.carbs,
+    this.carbsG,
+    this.recordId,
+    this.version,
   });
+
+  /// 타임라인 값으로 채운다. 그램으로 적은 탄수는 정도를 새로 고르기 전까지 그대로 둔다
+  factory MealForm.edit(MealItem meal) => MealForm(
+    clientRequestId: '',
+    mealType: meal.mealType,
+    eatenAt: meal.eatenAt,
+    menu: meal.menuText ?? '',
+    carbs: meal.carbsLevel,
+    carbsG: meal.carbsG,
+    recordId: meal.id,
+    version: meal.version,
+  );
+
+  /// 그램으로 적은 탄수 (고칠 때만. 앱에서는 정도만 고른다)
+  final int? carbsG;
+  final int? recordId;
+  final int? version;
 
   final String clientRequestId;
   final MealType mealType;
@@ -69,16 +145,22 @@ class MealForm {
     mealType: mealType ?? this.mealType,
     menu: menu ?? this.menu,
     carbs: carbs,
+    carbsG: carbsG,
     eatenAt: eatenAt ?? this.eatenAt,
+    recordId: recordId,
+    version: version,
   );
 
-  /// 같은 것을 다시 누르면 고른 것이 풀린다
+  /// 같은 것을 다시 누르면 고른 것이 풀린다. 정도를 고르면 그램으로 적은 값은 지운다 (둘 다 보내면 서버가 거절)
   MealForm toggleCarbs(CarbsLevel level) => MealForm(
     clientRequestId: clientRequestId,
     mealType: mealType,
     menu: menu,
     carbs: carbs == level ? null : level,
+    carbsG: carbs == level ? carbsG : null,
     eatenAt: eatenAt,
+    recordId: recordId,
+    version: version,
   );
 
   /// 저장 요청 내용 (멱등 키 · 입력 시각 빼고). 실패 뒤 내용이 바뀌었는지 볼 때 쓴다
@@ -88,6 +170,16 @@ class MealForm {
   /// 같은 내용을 새 멱등 키로
   MealForm withClientRequestId(String id) =>
       MealForm(clientRequestId: id, mealType: mealType, menu: menu, carbs: carbs, eatenAt: eatenAt);
+
+  /// `PATCH /meal-records/{id}`: 수정 가능한 항목 전체 + 불러온 version (출처는 바꿀 수 없음)
+  Map<String, Object?> toUpdateRequest() => {
+    'version': version,
+    'mealType': mealType.code,
+    'eatenAt': _utc(eatenAt),
+    'menuText': _blankToNull(menu),
+    'carbsG': carbsG,
+    'carbsLevel': carbs?.code,
+  };
 
   Map<String, Object?> toRequest({required DateTime recordedAt}) => {
     'clientRequestId': clientRequestId,
@@ -108,7 +200,22 @@ class ExerciseForm {
     this.kind = ExerciseKind.walk,
     this.durationMin = 15,
     this.intensity = ExerciseIntensity.light,
+    this.recordId,
+    this.version,
   });
+
+  factory ExerciseForm.edit(ExerciseItem exercise) => ExerciseForm(
+    clientRequestId: '',
+    startedAt: exercise.startedAt,
+    kind: exercise.kind,
+    durationMin: exercise.durationMin,
+    intensity: exercise.intensity,
+    recordId: exercise.id,
+    version: exercise.version,
+  );
+
+  final int? recordId;
+  final int? version;
 
   final String clientRequestId;
   final ExerciseKind kind;
@@ -125,6 +232,8 @@ class ExerciseForm {
         durationMin: durationMin ?? this.durationMin,
         intensity: intensity ?? this.intensity,
         startedAt: startedAt ?? this.startedAt,
+        recordId: recordId,
+        version: version,
       );
 
   /// 저장 요청 내용 (멱등 키 · 입력 시각 빼고). 실패 뒤 내용이 바뀌었는지 볼 때 쓴다
@@ -139,6 +248,15 @@ class ExerciseForm {
     intensity: intensity,
     startedAt: startedAt,
   );
+
+  /// `PATCH /exercise-records/{id}`: 수정 가능한 항목 전체 + 불러온 version
+  Map<String, Object?> toUpdateRequest() => {
+    'version': version,
+    'kind': kind.code,
+    'startedAt': _utc(startedAt),
+    'durationMin': durationMin,
+    'intensity': intensity.code,
+  };
 
   Map<String, Object?> toRequest({required DateTime recordedAt}) => {
     'clientRequestId': clientRequestId,

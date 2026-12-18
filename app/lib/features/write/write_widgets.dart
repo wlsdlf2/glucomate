@@ -16,6 +16,7 @@ class WriteScaffold extends StatelessWidget {
     required this.onSave,
     this.saving = false,
     this.error,
+    this.onDelete,
   });
 
   final String title;
@@ -27,6 +28,9 @@ class WriteScaffold extends StatelessWidget {
 
   /// 저장 실패 안내. 스낵바는 저장 버튼을 가려서 버튼 바로 위에 글로 보여 준다
   final String? error;
+
+  /// 고칠 때만: 확인을 받은 뒤 지운다
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +80,19 @@ class WriteScaffold extends StatelessWidget {
                   ),
                 ),
               GmButton(key: const Key('save'), label: '저장', onPressed: onSave, loading: saving),
-              const SizedBox(height: GmSpace.s3),
+              if (onDelete != null)
+                TextButton(
+                  key: const Key('delete'),
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          // 확인을 기다리는 사이 화면이 닫혔으면 지우지 않는다
+                          if (await confirmDelete(context) && context.mounted) onDelete!();
+                        },
+                  child: Text('기록 지우기', style: GmText.bodySm.copyWith(color: c.inkSoft)),
+                )
+              else
+                const SizedBox(height: GmSpace.s3),
             ],
           ),
         ),
@@ -188,6 +204,21 @@ Future<DateTime?> pickRecordTime(BuildContext context, {required DateTime initia
   return DateTime(date.year, date.month, date.day, time.hour, time.minute);
 }
 
+/// 지우기 확인. 지우면 되돌릴 수 없다
+Future<bool> confirmDelete(BuildContext context) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('이 기록을 지울까요?'),
+        content: const Text('지운 기록은 되돌릴 수 없어요.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('취소')),
+          TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('지우기')),
+        ],
+      ),
+    ) ??
+    false;
+
 /// 저장 실패 안내 문구: 서버가 항목별 안내를 주면 그것을, 아니면 에러 문구를. 취소는 null
 String? saveErrorMessage(ApiException error) => switch (error) {
   CancelledException() => null,
@@ -203,4 +234,46 @@ void closeAfterSave(BuildContext context, WidgetRef ref, String message) {
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// 고칠 기록을 불러오는 중이거나 못 불러왔을 때. [message]가 없으면 불러오는 중
+class LoadingOrMessage extends StatelessWidget {
+  const LoadingOrMessage({super.key, required this.title, this.message, this.onRetry});
+
+  final String title;
+  final String? message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Scaffold(
+      backgroundColor: c.bg,
+      appBar: AppBar(
+        backgroundColor: c.bg,
+        title: Text(title, style: GmText.title.copyWith(color: c.ink)),
+      ),
+      body: Center(
+        child: message == null
+            ? const CircularProgressIndicator()
+            : Padding(
+                padding: const EdgeInsets.all(GmSpace.s5),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      message!,
+                      textAlign: TextAlign.center,
+                      style: GmText.body.copyWith(color: c.ink),
+                    ),
+                    if (onRetry != null) ...[
+                      const SizedBox(height: GmSpace.s4),
+                      GmButton.secondary(label: '다시 시도', onPressed: onRetry),
+                    ],
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
 }
