@@ -210,44 +210,47 @@ List<TimelineRow> queuedRows(
   DateTime date, {
   required DateTime Function(DateTime utc) toLocal,
 }) {
-  final rows = <TimelineRow>[];
-  for (final item in items) {
-    final body = item.body;
-    final status = item.state == OutboxState.failed ? '보내지 못함' : '보내는 중';
-    DateTime at(String key) => toLocal(DateTime.parse(body[key] as String).toUtc());
-    final row = switch (item.kind) {
-      OutboxKind.glucose => TimelineRow(
+  final rows = [for (final item in items) queuedRow(item, toLocal: toLocal)]
+      .where((row) => row.at.year == date.year && row.at.month == date.month && row.at.day == date.day)
+      .toList();
+  rows.sort((a, b) => a.at.compareTo(b.at));
+  return rows;
+}
+
+TimelineRow queuedRow(OutboxItem item, {required DateTime Function(DateTime utc) toLocal}) {
+  final body = item.body;
+  final status = item.state == OutboxState.failed ? '보내지 못함' : '보내는 중';
+  DateTime at(String key) => toLocal(DateTime.parse(body[key] as String).toUtc());
+  switch (item.kind) {
+    case OutboxKind.glucose:
+      return TimelineRow(
         at: at('measuredAt'),
         kind: TimelineRowKind.glucose,
         title: GlucoseContext.of(body['context'] as String).label,
         value: '${body['valueMgDl']}',
         status: status,
-      ),
-      OutboxKind.meal => () {
-        final meal = MealType.of(body['mealType'] as String);
-        final menu = body['menuText'] as String?;
-        final carbs = body['carbsLevel'] as String?;
-        final subtitle = [if (menu != null && menu.isNotEmpty) menu, if (carbs != null) CarbsLevel.of(carbs).label];
-        return TimelineRow(
-          at: at('eatenAt'),
-          kind: TimelineRowKind.meal,
-          title: meal == MealType.snack ? meal.label : '${meal.label} 식사',
-          subtitle: subtitle.isEmpty ? null : subtitle.join(' · '),
-          status: status,
-        );
-      }(),
-      OutboxKind.exercise => TimelineRow(
+      );
+    case OutboxKind.meal:
+      final meal = MealType.of(body['mealType'] as String);
+      final menu = body['menuText'] as String?;
+      final carbs = body['carbsLevel'] as String?;
+      final subtitle = [if (menu != null && menu.isNotEmpty) menu, if (carbs != null) CarbsLevel.of(carbs).label];
+      return TimelineRow(
+        at: at('eatenAt'),
+        kind: TimelineRowKind.meal,
+        title: meal == MealType.snack ? meal.label : '${meal.label} 식사',
+        subtitle: subtitle.isEmpty ? null : subtitle.join(' · '),
+        status: status,
+      );
+    case OutboxKind.exercise:
+      return TimelineRow(
         at: at('startedAt'),
         kind: TimelineRowKind.exercise,
         title: '${ExerciseKind.of(body['kind'] as String).label} ${body['durationMin']}분',
         subtitle: ExerciseIntensity.of(body['intensity'] as String).label,
         status: status,
-      ),
-    };
-    if (row.at.year == date.year && row.at.month == date.month && row.at.day == date.day) rows.add(row);
+      );
   }
-  rows.sort((a, b) => a.at.compareTo(b.at));
-  return rows;
 }
 
 /// 서버 기록 행 사이에 못 보낸 기록 행을 시각에 맞춰 끼운다 (같은 시각이면 서버 기록 뒤, 서버 행의 순서는 그대로)

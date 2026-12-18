@@ -43,6 +43,13 @@ class OutboxSender extends ChangeNotifier {
 
   int get failedCount => _items.where((i) => i.state == OutboxState.failed).length;
 
+  /// 사용자가 골라야 하는 기록: 서버가 거절했거나 30일 넘게 못 보낸 것
+  List<OutboxItem> needsAttention(DateTime now) =>
+      _items.where((i) => i.state == OutboxState.failed || i.isStale(now)).toList();
+
+  /// 기기 큐를 다시 읽는다 (보내지는 않음)
+  Future<void> load() async => _refresh(await _currentUserId());
+
   /// 돌고 있는 전송이 끝날 때까지
   Future<void> get idle => _running ?? Future.value();
 
