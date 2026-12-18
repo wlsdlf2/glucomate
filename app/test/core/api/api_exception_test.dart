@@ -82,6 +82,12 @@ void main() {
     }
   });
 
+  test('응답 없는 인증서 오류는 네트워크 오류로 본다 (공용 와이파이 로그인 페이지 등)', () {
+    final error = ApiException.fromDio(DioException(requestOptions: request, type: DioExceptionType.badCertificate));
+
+    expect(error, isA<NetworkException>());
+  });
+
   test('요청을 취소하면 취소로 구분한다', () {
     final error = ApiException.fromDio(DioException(requestOptions: request, type: DioExceptionType.cancel));
 
