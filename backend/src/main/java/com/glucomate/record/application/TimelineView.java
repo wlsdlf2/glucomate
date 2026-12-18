@@ -35,8 +35,12 @@ public record TimelineView(LocalDate date, String timezone, Fasting fasting, Lis
 	 * @param needsMenu 메뉴가 없어 '메뉴 추가'를 표시할지
 	 * @param pair 식사-혈당 짝. 없으면 null
 	 */
+	/**
+	 * @param postMealAlarmAt 예약된 식후 측정 알림 시각. 이미 지났거나 없으면 null
+	 */
 	public record MealItem(long id, MealType mealType, Instant eatenAt, String menuText, Integer carbsG,
-			CarbsLevel carbsLevel, MealSource source, boolean needsMenu, Pair pair, long version) implements Item {
+			CarbsLevel carbsLevel, MealSource source, boolean needsMenu, Pair pair, Instant postMealAlarmAt,
+			long version) implements Item {
 	}
 
 	/**
@@ -51,8 +55,11 @@ public record TimelineView(LocalDate date, String timezone, Fasting fasting, Lis
 	public record Point(long id, int valueMgDl, Instant measuredAt) {
 	}
 
+	/**
+	 * @param afterMeal 운동 시작 전 식후 운동 창(설정값) 안에 먹은 식사가 있는지
+	 */
 	public record ExerciseItem(long id, ExerciseKind kind, Instant startedAt, int durationMin,
-			ExerciseIntensity intensity, long version) implements Item {
+			ExerciseIntensity intensity, boolean afterMeal, long version) implements Item {
 	}
 
 	/** @param pairedMealId 이 혈당을 식후 값으로 쓰는 식사 (전날 식사일 수 있음). 없으면 null */
