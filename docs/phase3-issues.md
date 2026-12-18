@@ -23,14 +23,15 @@ GitHub 이슈로 하나씩 옮겨서 진행한다. 순서대로 하되, 각 이�
 - 상승폭 평균은 식전 · 식후가 모두 있는 짝만 쓴다 (디자인: "식전·식후 혈당이 모두 있는 식사 N건 기준")
 - 비교형(I-01 · I-02)은 최소 표본을 넘은 그룹이 2개 이상일 때만 만든다
 - 경계는 설정값 표 '테스트 경계' 열 (예: I-01 구간당 4건 생성 안 함 · 5건 생성, 30일 전 포함 · 31일 전 제외)
+- 설정값 표에 없는 새 키(탄수 구간 g, I-05 시간대 시작 시각, I-07 저녁 기준 시각)도 `glucomate.insight.*`로 두고 경계 테스트 (예: 05:59 새벽 · 06:00 오전, 44g 적게 · 45g 보통)
 - 문구는 관찰 표현만 ("~ 뒤 혈당이 가장 많이 올랐어요"), 금지어 없음
 - **완료 기준**: 유형별 최소 조건 경계 테스트 통과
 
 ## 18. 인사이트 저장 · 재계산 (insight)
 - Flyway로 `insights` (ERD), `insight_recompute_requests` (사용자당 한 줄, 요청 시각)
 - record 이벤트(`GlucoseRecorded` · `MealRecorded` · `ExerciseRecorded` · `RecordUpdated` · `RecordDeleted` · `MealPaired`) → 재계산 요청 등록(사용자 단위 멱등)
-- 10초 주기 작업이 요청 후 30초(`insight.recompute-debounce-seconds`)가 지난 사용자만 계산 (`FOR UPDATE SKIP LOCKED`로 서버가 여러 대여도 한 번)
-- 하루 1회 전체 재계산 (30일 창이 밀리므로)
+- 주기 작업(`insight.recompute-poll-seconds`, 10초)이 **첫 요청** 후 30초(`insight.recompute-debounce-seconds`)가 지난 사용자만 계산 (`FOR UPDATE SKIP LOCKED`로 서버가 여러 대여도 한 번). 요청 줄은 첫 요청 시각을 유지해서, 기록이 계속 들어와도 계산이 밀리지 않는다. 계산 중에 들어온 요청은 다음 차례에 다시 계산
+- 하루 1회 전체 재계산(`insight.full-recompute-cron`, 사용자 시각과 무관하게 UTC 19:00 = 서울 04:00): 최근 30일 기록이 있는 사용자마다 요청 줄을 등록만 한다 (`ON CONFLICT DO NOTHING`). 서버가 여러 대라 여러 번 돌아도 요청은 사용자당 한 줄이라 계산은 한 번
 - 결과가 바뀐 것만 저장하고 `InsightUpdated` 발행, 조건이 깨진 인사이트는 비활성
 - **완료 기준**: 30초 안 두 번 요청 → 계산 1회, 기록을 지워 조건이 깨지면 인사이트가 사라짐
 
