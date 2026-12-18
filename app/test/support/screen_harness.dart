@@ -78,6 +78,8 @@ Future<void> pumpScreen(
         // 인사이트를 쓰지 않는 화면 테스트는 빈 목록 · 빈 진행도
         insightApiProvider.overrideWithValue(insightApi ?? _EmptyInsightApi()),
         walletApiProvider.overrideWithValue(walletApi ?? _QuietWalletApi()),
+        // 저장 뒤 지갑을 다시 볼 때 기다리지 않는다 (테스트가 끝난 뒤 남는 타이머가 없게)
+        rewardSleepProvider.overrideWithValue((delay) async {}),
         // 기기 DB 대신 메모리 큐 (보내기는 하지 않음)
         outboxSenderProvider.overrideWithValue(outbox ?? memoryOutbox()),
         clockProvider.overrideWithValue(clock ?? () => now ?? testNow),

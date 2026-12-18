@@ -11,6 +11,7 @@ import '../../core/widgets/gm_choice_chip.dart';
 import '../records/timeline.dart';
 import '../records/timeline_api.dart';
 import '../records/timeline_rows.dart';
+import '../reward/wallet_api.dart';
 import 'record_forms.dart';
 import 'records_api.dart';
 import 'safety_notice_screen.dart';
@@ -61,6 +62,8 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
   @override
   void initState() {
     super.initState();
+    // 저장 직전 기준(마지막 지급)을 잡아 두려고 지갑을 미리 불러온다
+    ref.read(walletProvider);
     final now = ref.read(clockProvider)();
     _form = GlucoseForm(
       clientRequestId: const Uuid().v4(),
@@ -160,10 +163,17 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
             );
       _form = form;
       _sentContent = form.content;
+      final baseline = rewardBaseline(ref);
       final saved = _editing ? await api.updateGlucose(form) : await api.createGlucose(form);
       if (!mounted) return;
+      // 낮은 · 매우 높은 수치 안내 화면에서는 별사탕 안내를 띄우지 않는다 (안내에만 집중하게)
       if (saved.safetyNotice == null) {
-        closeAfterSave(context, ref, saved.queued ? queuedMessage : (_editing ? '고쳤어요' : '저장했어요'));
+        closeAfterSave(
+          context,
+          ref,
+          saved.queued ? queuedMessage : (_editing ? '고쳤어요' : savedMessage),
+          reward: rewardFor(context, created: !_editing, queued: saved.queued, baselineId: baseline),
+        );
         return;
       }
       // 안내는 이 화면 안에서 보여 준다. 새 경로로 바꾸면 go_router가 관리하는 이 화면이 스택에 남는다
