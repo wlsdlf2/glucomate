@@ -23,6 +23,9 @@ class MealWriteScreen extends ConsumerStatefulWidget {
 }
 
 class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
+  /// 칩 한두 줄에 들어가는 만큼
+  static const _maxFavorites = 6;
+
   late MealForm _form;
   final _menu = TextEditingController();
   bool _saving = false;
@@ -34,6 +37,8 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
   @override
   void initState() {
     super.initState();
+    // 직접 입력해도 자주 먹는 메뉴 칩의 선택 표시가 따라오게
+    _menu.addListener(_onMenuChanged);
     final now = ref.read(clockProvider)();
     final edit = widget.edit;
     _form = edit != null
@@ -67,7 +72,9 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
 
   @override
   void dispose() {
-    _menu.dispose();
+    _menu
+      ..removeListener(_onMenuChanged)
+      ..dispose();
     super.dispose();
   }
 
@@ -108,10 +115,13 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
     }
   }
 
+  void _onMenuChanged() => setState(() {});
+
   @override
   Widget build(BuildContext context) {
     final now = ref.watch(clockProvider)();
     final carbsG = _form.carbsG;
+    final favorites = ref.watch(favoriteMenusProvider).value ?? const <String>[];
     return WriteScaffold(
       title: _editing ? '식사 고치기' : '식사 적기',
       onDelete: _editing ? _delete : null,
@@ -131,6 +141,19 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
         ),
         const SizedBox(height: 4),
         GmTextField(key: const Key('meal-menu'), controller: _menu, label: '메뉴', hint: '예: 김치찌개, 흰쌀밥'),
+        if (favorites.isNotEmpty) ...[
+          const WriteLabel('자주 먹는 메뉴'),
+          ChipRow(
+            children: [
+              for (final name in favorites.take(_maxFavorites))
+                GmChoiceChip(
+                  label: name,
+                  selected: _menu.text.trim() == name,
+                  onTap: () => setState(() => _menu.text = name),
+                ),
+            ],
+          ),
+        ],
         const WriteLabel('탄수화물 양'),
         ChipRow(
           children: [

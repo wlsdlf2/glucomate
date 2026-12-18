@@ -21,6 +21,7 @@ void main() {
     api = MockRecordsApi();
     when(() => api.createMeal(any()))
         .thenAnswer((_) async => MealSaved(postMealAlarmAt: DateTime.utc(2026, 12, 16, 8)));
+    when(() => api.favoriteMenus()).thenAnswer((_) async => []);
   });
 
   testWidgets('끼니는 지금 시간대로 골라져 있다 (15시 → 점심)', (tester) async {
@@ -92,10 +93,61 @@ void main() {
     verify(() => api.createMeal(any())).called(1);
   });
 
-  testWidgets('별사탕 · 실험 · 자주 먹는 메뉴 · 약은 아직 보이지 않는다', (tester) async {
+  group('자주 먹는 메뉴', () {
+    testWidgets('메뉴 칸 아래 칩으로 보여 주고, 누르면 메뉴 칸에 채운다', (tester) async {
+      when(() => api.favoriteMenus()).thenAnswer((_) async => ['김치찌개', '제육덮밥']);
+      await pumpScreen(tester, const MealWriteScreen(), recordsApi: api);
+
+      expect(find.text('자주 먹는 메뉴'), findsOneWidget);
+      await tester.tap(find.text('제육덮밥'));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('save')));
+      await tester.pumpAndSettle();
+
+      final form = verify(() => api.createMeal(captureAny())).captured.single as MealForm;
+      expect(form.menu, '제육덮밥');
+    });
+
+    testWidgets('메뉴 칸 글자와 같은 칩만 선택돼 보인다 (직접 입력 · 지우기 포함)', (tester) async {
+      when(() => api.favoriteMenus()).thenAnswer((_) async => ['김치찌개', '제육덮밥']);
+      await pumpScreen(tester, const MealWriteScreen(), recordsApi: api);
+
+      await tester.tap(find.text('김치찌개'));
+      await tester.pump();
+      expect(chipSelected(tester, '김치찌개'), isTrue);
+
+      await tester.enterText(find.byKey(const Key('meal-menu')), '김치');
+      await tester.pump();
+      expect(chipSelected(tester, '김치찌개'), isFalse);
+
+      await tester.enterText(find.byKey(const Key('meal-menu')), '제육덮밥');
+      await tester.pump();
+      expect(chipSelected(tester, '제육덮밥'), isTrue);
+    });
+
+    testWidgets('6개까지만 보여 준다', (tester) async {
+      when(() => api.favoriteMenus()).thenAnswer((_) async => [for (var i = 1; i <= 8; i++) '메뉴$i']);
+      await pumpScreen(tester, const MealWriteScreen(), recordsApi: api);
+
+      expect(find.text('메뉴6'), findsOneWidget);
+      expect(find.text('메뉴7'), findsNothing);
+    });
+
+    testWidgets('없거나 불러오지 못하면 칸을 보여 주지 않고, 저장은 그대로 된다', (tester) async {
+      when(() => api.favoriteMenus()).thenThrow(const NetworkException());
+      await pumpScreen(tester, const MealWriteScreen(), recordsApi: api);
+
+      expect(find.text('자주 먹는 메뉴'), findsNothing);
+      await tester.tap(find.byKey(const Key('save')));
+      await tester.pumpAndSettle();
+      verify(() => api.createMeal(any())).called(1);
+    });
+  });
+
+  testWidgets('별사탕 · 실험 · 약은 아직 보이지 않는다', (tester) async {
     await pumpScreen(tester, const MealWriteScreen(), recordsApi: api);
 
-    for (final hidden in ['별사탕', '실험', '자주 먹는', '약']) {
+    for (final hidden in ['별사탕', '실험', '약']) {
       expect(find.textContaining(hidden), findsNothing, reason: hidden);
     }
   });
