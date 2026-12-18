@@ -76,6 +76,11 @@ glucomate:
     post-meal-minutes: 120
   profile:
     default-timezone: Asia/Seoul
+  fasting:
+    # 의료 검토 대상 (설정값 표). 7시간 59분 제안 안 함 · 8시간 제안
+    min-hours-since-meal: 8
+    # 일별 공복 조회 기간 상한 (가정값, 설정값 표에 없음, docs/decisions.md)
+    query-max-days: 92
   pairing:
     before-window-minutes: 30
     after-min-minutes: 90

@@ -63,6 +63,15 @@ public class UserService {
 	}
 
 	/**
+	 * 공복 목표 범위 (mg/dL, 최소 · 최대 모두 있음).
+	 */
+	@Transactional(readOnly = true)
+	public FastingTargetView fastingTargetOf(long userId) {
+		var target = profileService.get(userId).fastingTarget();
+		return new FastingTargetView(target.min(), target.max());
+	}
+
+	/**
 	 * 식사 후 식후 측정 알림까지의 시간(분).
 	 */
 	@Transactional(readOnly = true)
@@ -79,6 +88,9 @@ public class UserService {
 	}
 
 	public record UserView(long id, String status) {
+	}
+
+	public record FastingTargetView(int min, int max) {
 	}
 
 }

@@ -16,6 +16,12 @@ public interface MealRecordRepository extends JpaRepository<MealRecord, Long> {
 	/** 그 사용자의 삭제되지 않은 기록. 남의 기록 · 삭제한 기록은 빈 값 (404) */
 	Optional<MealRecord> findByIdAndUserIdAndDeletedAtIsNull(Long id, Long userId);
 
+	/** 그 시각 또는 그 전의 삭제되지 않은 식사 중 가장 늦은 식사 시각. 없으면 null */
+	@Query("""
+			select max(r.eatenAt) from MealRecord r
+			where r.userId = :userId and r.deletedAt is null and r.eatenAt <= :at""")
+	Instant findLastEatenAtOnOrBefore(Long userId, Instant at);
+
 	/** 기간 [from, to)의 첫 페이지, (시각, ID) 내림차순 */
 	@Query("""
 			select r from MealRecord r
