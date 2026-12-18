@@ -30,10 +30,10 @@ GitHub 이슈로 하나씩 옮겨서 진행한다. 순서대로 하되, 각 이�
 ## 18. 인사이트 저장 · 재계산 (insight)
 - Flyway로 `insights` (ERD), `insight_recompute_requests` (사용자당 한 줄, 요청 시각)
 - record 이벤트(`GlucoseRecorded` · `MealRecorded` · `ExerciseRecorded` · `RecordUpdated` · `RecordDeleted` · `MealPaired`) → 재계산 요청 등록(사용자 단위 멱등)
-- 주기 작업(`insight.recompute-poll-seconds`, 10초)이 **첫 요청** 후 30초(`insight.recompute-debounce-seconds`)가 지난 사용자만 계산 (`FOR UPDATE SKIP LOCKED`로 서버가 여러 대여도 한 번). 요청 줄은 첫 요청 시각을 유지해서, 기록이 계속 들어와도 계산이 밀리지 않는다. 계산 중에 들어온 요청은 다음 차례에 다시 계산
+- 주기 작업(`insight.recompute-poll-seconds`, 10초)이 **첫 요청** 후 30초(`insight.recompute-debounce-seconds`)가 지난 사용자만 계산 (`FOR UPDATE SKIP LOCKED`로 서버가 여러 대여도 한 번). 요청 줄은 첫 요청 시각(`requested_at`)을 유지해서 기록이 계속 들어와도 계산이 밀리지 않고, 마지막 요청 시각(`last_requested_at`)은 요청마다 갱신한다. 계산을 마치면 계산을 시작할 때 읽은 `last_requested_at`과 지금 값이 같을 때만 줄을 지운다. 다르면(계산 중에 새 요청) 줄을 남기고 `requested_at`을 그 새 요청 시각으로 옮겨 다음 차례에 다시 계산
 - 하루 1회 전체 재계산(`insight.full-recompute-cron`, 사용자 시각과 무관하게 UTC 19:00 = 서울 04:00): 최근 30일 기록이 있는 사용자마다 요청 줄을 등록만 한다 (`ON CONFLICT DO NOTHING`). 서버가 여러 대라 여러 번 돌아도 요청은 사용자당 한 줄이라 계산은 한 번
 - 결과가 바뀐 것만 저장하고 `InsightUpdated` 발행, 조건이 깨진 인사이트는 비활성
-- **완료 기준**: 30초 안 두 번 요청 → 계산 1회, 기록을 지워 조건이 깨지면 인사이트가 사라짐
+- **완료 기준**: 30초 안 두 번 요청 → 계산 1회, 계산 중에 들어온 요청 → 다시 계산, 기록을 지워 조건이 깨지면 인사이트가 사라짐
 
 ## 19. 인사이트 API (insight)
 - `GET /insights`: 활성 인사이트 목록 (유형, 제목, 한 줄 요약, 표본 수, 기간, 새로 생김 여부)
