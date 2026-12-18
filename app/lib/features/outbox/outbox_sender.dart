@@ -61,10 +61,12 @@ class OutboxSender extends ChangeNotifier {
   /// 저장 화면용: 큐에 넣고 바로 보내 본다. 보내지면 서버 응답, 못 보내 큐에 남으면 null.
   /// 서버가 거절하면(4xx) 큐에서 빼고 오류를 던진다 (화면이 고쳐서 다시 저장)
   Future<Map<String, dynamic>?> submit(OutboxKind kind, Map<String, dynamic> body) async {
-    final item = await _add(kind, body);
-    final key = item.clientRequestId;
+    // 큐에 넣기 전에 지켜보기 시작한다: 이미 돌고 있는 전송이 먼저 보내도 결과를 놓치지 않게
+    final key = body['clientRequestId'] as String;
     _watched.add(key);
+    final OutboxItem item;
     try {
+      item = await _add(kind, body);
       await flush();
     } finally {
       _watched.remove(key);
@@ -167,25 +169,39 @@ class OutboxSender extends ChangeNotifier {
 
   /// 한 건을 보낸다. 보내지면 null, 아니면 실패 종류 (상태는 저장소에 반영)
   Future<SendFailure?> _send(OutboxItem item) async {
-    final SendFailure failure;
+    final Map<String, dynamic>? response;
     try {
-      final response = await _post(item.kind, item.body);
-      await _store.remove(item.id);
-      if (_watched.contains(item.clientRequestId)) _outcomes[item.clientRequestId] = _Sent(response);
-      _onSent?.call(item, response);
-      return null;
+      response = await _post(item.kind, item.body);
     } on ApiException catch (error) {
-      failure = outcomeOf(error);
+      final failure = outcomeOf(error);
       if (failure is Rejected && _watched.contains(item.clientRequestId)) {
         _outcomes[item.clientRequestId] = _Refused(error);
       }
+      return _failed(item, failure);
     } on Object {
       // 뜻밖의 오류(응답 해석 등)도 일시 실패로 보고 다시 시도한다 (큐가 멈추지 않게)
-      failure = const RetryLater();
+      return _failed(item, const RetryLater());
     }
+    return _sent(item, response);
+  }
+
+  Future<SendFailure> _failed(OutboxItem item, SendFailure failure) async {
     final next = afterFailure(item, failure, _clock());
     if (next != null) await _store.update(next);
     return failure;
+  }
+
+  /// 서버가 받은 뒤의 처리. 여기서 나는 오류는 전송 실패가 아니다 (다시 보내지 않는다)
+  Future<SendFailure?> _sent(OutboxItem item, Map<String, dynamic>? response) async {
+    await _store.remove(item.id);
+    if (_watched.contains(item.clientRequestId)) _outcomes[item.clientRequestId] = _Sent(response);
+    try {
+      _onSent?.call(item, response);
+    } on Object catch (error, stack) {
+      // 화면 새로 고침 같은 후속 처리일 뿐이라 큐를 멈추지 않는다
+      FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack, library: 'outbox'));
+    }
+    return null;
   }
 
   Future<void> _refresh(int? userId) async {
