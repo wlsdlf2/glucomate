@@ -10,6 +10,8 @@ import '../../core/widgets/gm_button.dart';
 import '../../core/widgets/mallang_room.dart';
 import '../insight/insight.dart';
 import '../insight/insight_api.dart';
+import '../outbox/outbox_providers.dart';
+import '../outbox/unsent_screen.dart';
 import '../records/timeline.dart';
 import '../records/timeline_api.dart';
 import '../records/timeline_rows.dart';
@@ -55,6 +57,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final timeline = ref.watch(timelineProvider(today));
     final fasting = timeline.value?.fasting;
     final nextInsight = nearestProgress(ref.watch(insightProgressProvider).value ?? const []);
+    ref.watch(outboxItemsProvider);
+    final hasStale = ref.watch(outboxSenderProvider).items.any((i) => i.isStale(now.toUtc()));
     return SafeArea(
       key: const Key('screen-today'),
       bottom: false,
@@ -74,6 +78,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                     const SizedBox(height: GmSpace.s4),
                     Text(homeDateLabel(today), style: GmText.titleXl.copyWith(color: c.ink)),
                     const SizedBox(height: GmSpace.s4),
+                    if (hasStale) ...[
+                      UnsentBanner(text: '30일 넘게 보내지 못한 기록이 있어요', onTap: () => context.push(unsentPath)),
+                      const SizedBox(height: GmSpace.s3),
+                    ],
                     MallangRoom(
                       key: const Key('mallang-room'),
                       line: mallangLine(now, fastingDone: fasting != null),

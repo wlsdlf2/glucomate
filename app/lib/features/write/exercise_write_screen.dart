@@ -94,13 +94,14 @@ class _ExerciseWriteScreenState extends ConsumerState<ExerciseWriteScreen> {
             );
       _form = form;
       _sentContent = form.content;
+      var queued = false;
       if (_editing) {
         await api.updateExercise(form);
       } else {
-        await api.createExercise(form);
+        queued = (await api.createExercise(form)).queued;
       }
       if (!mounted) return;
-      closeAfterSave(context, ref, _editing ? '고쳤어요' : '저장했어요');
+      closeAfterSave(context, ref, queued ? queuedMessage : (_editing ? '고쳤어요' : '저장했어요'));
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {

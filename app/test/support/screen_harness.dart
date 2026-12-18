@@ -1,13 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:glucomate/core/api/api_exception.dart';
 import 'package:glucomate/core/clock.dart';
 import 'package:glucomate/core/theme/app_theme.dart';
 import 'package:glucomate/core/theme/gm_colors.dart';
 import 'package:glucomate/features/insight/insight_api.dart';
+import 'package:glucomate/features/outbox/outbox_providers.dart';
+import 'package:glucomate/features/outbox/outbox_sender.dart';
 import 'package:glucomate/features/records/timeline_api.dart';
 import 'package:glucomate/features/write/records_api.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+
+import 'memory_outbox_store.dart';
 
 class MockTimelineApi extends Mock implements TimelineApi {}
 
@@ -19,6 +26,16 @@ class _EmptyInsightApi extends Mock implements InsightApi {
     when(progress).thenAnswer((_) async => []);
   }
 }
+
+/// 메모리 저장소를 쓰는 큐. 보내면 늘 연결 오류 (화면 테스트는 가짜 RecordsApi로 저장하므로 쓰이지 않음)
+OutboxSender memoryOutbox({MemoryOutboxStore? store}) => OutboxSender(
+  store: store ?? MemoryOutboxStore(),
+  clock: () => testNow.toUtc(),
+  currentUserId: () async => 7,
+  post: (kind, body) async => throw const NetworkException(),
+  // 다시 시도 예약은 하지 않는다 (테스트가 끝난 뒤 남는 타이머가 없게)
+  schedule: (delay, callback) => Timer(Duration.zero, () {})..cancel(),
+);
 
 /// 서울 2026-12-16(수) 15:00
 final testNow = DateTime(2026, 12, 16, 15);
@@ -35,6 +52,7 @@ Future<void> pumpScreen(
   TimelineApi? timelineApi,
   RecordsApi? recordsApi,
   InsightApi? insightApi,
+  OutboxSender? outbox,
   DateTime? now,
   DateTime Function()? clock,
   DateTime Function(DateTime utc)? toLocal,
@@ -47,6 +65,8 @@ Future<void> pumpScreen(
         recordsApiProvider.overrideWithValue(recordsApi ?? MockRecordsApi()),
         // 인사이트를 쓰지 않는 화면 테스트는 빈 목록 · 빈 진행도
         insightApiProvider.overrideWithValue(insightApi ?? _EmptyInsightApi()),
+        // 기기 DB 대신 메모리 큐 (보내기는 하지 않음)
+        outboxSenderProvider.overrideWithValue(outbox ?? memoryOutbox()),
         clockProvider.overrideWithValue(clock ?? () => now ?? testNow),
         localTimeProvider.overrideWithValue(toLocal ?? toSeoul),
       ],

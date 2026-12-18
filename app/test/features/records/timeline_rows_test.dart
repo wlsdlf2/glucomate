@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/features/records/timeline.dart';
 import 'package:glucomate/features/records/timeline_rows.dart';
 
+import 'package:glucomate/features/outbox/outbox.dart';
+
 import 'timeline_fixture.dart';
 
 /// 서울 시각으로 보여 준다 (UTC + 9)
@@ -300,6 +302,46 @@ void main() {
       expect((refOf('걷기 15분')! as ExerciseRef).exercise.id, 20);
       expect(refOf('혈당'), GlucoseRef(id: 30, measuredAt: DateTime.utc(2026, 12, 16, 12)));
       expect(rows.singleWhere((row) => row.kind == TimelineRowKind.waiting).ref, isNull);
+    });
+  });
+
+  group('아직 못 보낸 기록', () {
+    OutboxItem queued(int id, OutboxKind kind, Map<String, dynamic> body, {OutboxState state = OutboxState.pending}) =>
+        OutboxItem(
+          id: id,
+          userId: 7,
+          kind: kind,
+          clientRequestId: 'k$id',
+          body: body,
+          createdAt: DateTime.utc(2026, 12, 16),
+          attempts: 0,
+          nextAttemptAt: DateTime.utc(2026, 12, 16),
+          state: state,
+        );
+
+    test('그날 것만 시각순으로, 오른쪽에 "보내는 중" · "보내지 못함". 누를 수 없다', () {
+      final rows = queuedRows(
+        [
+          queued(1, OutboxKind.glucose, {'valueMgDl': 118, 'measuredAt': '2026-12-15T22:40:00Z', 'context': 'FASTING'}),
+          queued(2, OutboxKind.meal, {'mealType': 'BREAKFAST', 'eatenAt': '2026-12-15T23:10:00Z', 'menuText': '토스트'}),
+          queued(3, OutboxKind.exercise, {
+            'kind': 'WALK',
+            'startedAt': '2026-12-16T09:00:00Z',
+            'durationMin': 20,
+            'intensity': 'LIGHT',
+          }, state: OutboxState.failed),
+          queued(4, OutboxKind.glucose, {'valueMgDl': 99, 'measuredAt': '2026-12-16T15:30:00Z', 'context': 'OTHER'}),
+        ],
+        DateTime(2026, 12, 16),
+        toLocal: seoul,
+      );
+
+      expect(rows.map((r) => '${r.time} ${r.title} ${r.value ?? r.subtitle ?? ''} ${r.status}'), [
+        '07:40 공복 혈당 118 보내는 중',
+        '08:10 아침 식사 토스트 보내는 중',
+        '18:00 걷기 20분 가벼움 보내지 못함',
+      ]);
+      expect(rows.every((r) => r.ref == null), isTrue);
     });
   });
 }

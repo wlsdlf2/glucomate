@@ -10,10 +10,12 @@ import 'package:glucomate/features/records/timeline_api.dart';
 import 'package:glucomate/features/user/user_api.dart';
 import 'package:glucomate/features/write/record_forms.dart';
 import 'package:glucomate/features/write/records_api.dart';
+import 'package:glucomate/features/outbox/outbox_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'support/memory_token_store.dart';
+import 'support/screen_harness.dart' show memoryOutbox;
 
 class _MockAuthApi extends Mock implements AuthApi {}
 
@@ -62,6 +64,9 @@ void main() {
           userApiProvider.overrideWithValue(userApi),
           timelineApiProvider.overrideWithValue(timelineApi),
           recordsApiProvider.overrideWithValue(recordsApi),
+          // 기기 DB · 네트워크 상태 플러그인 대신
+          outboxSenderProvider.overrideWithValue(memoryOutbox()),
+          connectivityChangesProvider.overrideWithValue(const Stream.empty()),
           devLoginProvider.overrideWithValue(true),
         ],
         child: const GlucomateApp(),

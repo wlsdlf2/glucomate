@@ -151,4 +151,15 @@ void main() {
       expect(find.textContaining(hidden), findsNothing, reason: hidden);
     }
   });
+
+  testWidgets('연결이 없어 큐에 남으면 "연결되면 보낼게요"를 알리고 닫는다', (tester) async {
+    when(() => api.createMeal(any())).thenAnswer((_) async => const MealSaved(queued: true));
+    await pumpScreen(tester, const MealWriteScreen(), recordsApi: api, pushed: true);
+
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('opener')), findsOneWidget);
+    expect(find.text('연결되면 보낼게요'), findsOneWidget);
+  });
 }
