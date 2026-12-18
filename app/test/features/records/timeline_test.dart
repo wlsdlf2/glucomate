@@ -51,6 +51,22 @@ void main() {
       expect((day.items[1] as ExerciseItem).afterMeal, isFalse);
     });
 
+    test('끼니 · 운동 강도처럼 꼭 있어야 하는 값을 모르면 그 항목만 건너뛰고, 모르는 탄수 정도는 없는 것으로 본다 (PR #39 리뷰)', () {
+      final day = TimelineDay.fromJson(
+        dayJson(
+          items: [
+            mealJson(id: 1, mealType: 'BRUNCH'),
+            exerciseJson(id: 2, intensity: 'EXTREME'),
+            mealJson(id: 3, carbsLevel: 'VERY_HIGH'),
+            glucoseJson(id: 4),
+          ],
+        ),
+      );
+
+      expect(day.items.map((item) => item.id), [3, 4]);
+      expect((day.items.first as MealItem).carbsLevel, isNull);
+    });
+
     test('모르는 항목 종류는 건너뛴다 (서버가 먼저 새 종류를 보내도 앱이 멈추지 않게)', () {
       final day = TimelineDay.fromJson(
         dayJson(

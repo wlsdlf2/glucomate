@@ -138,6 +138,19 @@ void main() {
       expect(rows[1].kind, TimelineRowKind.waiting);
     });
 
+    test('식후 알림이 다음 날 새벽이면 대기 행에 "내일"을 붙인다 (PR #39 리뷰)', () {
+      final rows = rowsOf(
+        dayJson(
+          items: [
+            mealJson(mealType: 'SNACK', eatenAt: '2026-12-16T13:30:00Z', postMealAlarmAt: '2026-12-16T15:30:00Z'),
+          ],
+        ),
+      );
+
+      expect(rows[1].time, '00:30');
+      expect(rows[1].subtitle, '알림 예정 · 내일');
+    });
+
     test('식후 혈당을 이미 적었으면 알림 시각이 있어도 대기 행이 없다', () {
       final rows = rowsOf(
         dayJson(
@@ -240,6 +253,18 @@ void main() {
       );
 
       expect(alarmNote(rows), '식후 혈당은 14:00에 알려드려요');
+    });
+
+    test('가장 이른 알림이 다음 날이면 "내일"을 붙인다 (PR #39 리뷰)', () {
+      final rows = rowsOf(
+        dayJson(
+          items: [
+            mealJson(mealType: 'SNACK', eatenAt: '2026-12-16T13:30:00Z', postMealAlarmAt: '2026-12-16T15:30:00Z'),
+          ],
+        ),
+      );
+
+      expect(alarmNote(rows), '식후 혈당은 내일 00:30에 알려드려요');
     });
 
     test('대기 행이 없으면 안내 줄도 없다', () {

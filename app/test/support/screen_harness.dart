@@ -16,12 +16,18 @@ final testNow = DateTime(2026, 12, 16, 15);
 DateTime toSeoul(DateTime utc) => utc.toUtc().add(const Duration(hours: 9));
 
 /// 화면 하나를 테마 · 가짜 API · 고정 시각으로 띄운다
-Future<void> pumpScreen(WidgetTester tester, Widget screen, {required TimelineApi timelineApi, DateTime? now}) async {
+Future<void> pumpScreen(
+  WidgetTester tester,
+  Widget screen, {
+  required TimelineApi timelineApi,
+  DateTime? now,
+  DateTime Function()? clock,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         timelineApiProvider.overrideWithValue(timelineApi),
-        clockProvider.overrideWithValue(() => now ?? testNow),
+        clockProvider.overrideWithValue(clock ?? () => now ?? testNow),
         localTimeProvider.overrideWithValue(toSeoul),
       ],
       child: MaterialApp(

@@ -49,6 +49,23 @@ void main() {
     expect(find.text('좋은 아침!\n공복 혈당부터 적어 볼까?'), findsOneWidget);
   });
 
+  testWidgets('앱을 켜 둔 채 자정이 지나 다시 돌아오면 날짜 · 말풍선 · 조회 날짜를 새로 잡는다 (PR #39 리뷰)', (tester) async {
+    when(() => api.day(any())).thenAnswer((_) async => TimelineDay.fromJson(dayJson()));
+    var now = DateTime(2026, 12, 16, 23, 50);
+
+    await pumpScreen(tester, const TodayScreen(), timelineApi: api, clock: () => now);
+    expect(find.text('수요일, 12월 16일'), findsOneWidget);
+
+    now = DateTime(2026, 12, 17, 7, 10);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(find.text('목요일, 12월 17일'), findsOneWidget);
+    expect(find.text('좋은 아침!\n공복 혈당부터 적어 볼까?'), findsOneWidget);
+    verify(() => api.day(DateTime(2026, 12, 17))).called(1);
+  });
+
   testWidgets('별사탕 · 방 꾸미기 · 약 · 실험은 아직 보이지 않는다', (tester) async {
     when(() => api.day(any())).thenAnswer((_) async => TimelineDay.fromJson(dayJson()));
 
