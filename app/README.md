@@ -20,7 +20,8 @@
 | 포맷 | `dart format lib test` (한 줄 120자, CI가 확인) |
 
 - 서버 포트를 바꿨으면(`.env`의 `SERVER_PORT`) `API_BASE_URL`의 포트도 바꾼다. `10.0.2.2`는 에뮬레이터에서 본 PC 주소
-- `DEV_LOGIN=true`는 개발용 로그인 버튼을 보인다. 운영 빌드에서는 넣지 않는다
+- `DEV_LOGIN=true`는 개발용 로그인을 보인다(아이디를 넣으면 `fake-{아이디}`로 로그인, 서버 local · dev 프로필에서만 통과). 릴리스 빌드에서는 넣어도 꺼진다
+- 서버 API는 모두 `/api/v1` 아래라 `API_BASE_URL`도 `/api/v1`로 끝난다
 
 ## 폴더
 
