@@ -144,8 +144,8 @@ class MealGlucosePairingIntegrationTest {
 			glucose(160, at("14:00"), "OTHER");
 
 			mockMvc
-				.perform(get("/glucose-records").param("from", "2026-12-16")
-					.param("to", "2026-12-16")
+				.perform(get("/glucose-records").param("from", "2026-12-16T00:00:00+09:00")
+					.param("to", "2026-12-17T00:00:00+09:00")
 					.header(HttpHeaders.AUTHORIZATION, "Bearer " + access))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.items[0].pairedMealId").value(lunch));
