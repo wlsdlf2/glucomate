@@ -16,6 +16,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
@@ -85,17 +87,16 @@ class InsightApiIntegrationTest {
 			.andExpect(jsonPath("$.items[?(@.type == 'I-05')].sampleUnit").value(contains("READING")));
 	}
 
-	@Test
-	@DisplayName("처음 생기고 3일이 지나면 새로 생김이 아니다")
-	void notNewAfterThreeDays() throws Exception {
+	@ParameterizedTest(name = "처음 생기고 {0} 뒤 → 새로 생김 {1}")
+	@CsvSource({ "PT0S, true", "PT72H, true", "PT72H0.001S, false", "PT96H, false" })
+	@DisplayName("처음 생기고 insight.new-badge-days(3일) 정각까지는 새로 생김, 그 뒤로는 아니다")
+	void newBadgeUntilThreeDays(Duration elapsed, boolean isNew) throws Exception {
 		mealPairs();
 		recompute.recompute(userId);
-		clock.advance(Duration.ofDays(3));
+		clock.advance(elapsed);
 		access = users.loggedIn(socialToken);
 
-		perform("/insights").andExpect(jsonPath("$.items[?(@.type == 'I-02')].isNew").value(contains(true)));
-		clock.advance(Duration.ofSeconds(1));
-		perform("/insights").andExpect(jsonPath("$.items[?(@.type == 'I-02')].isNew").value(contains(false)));
+		perform("/insights").andExpect(jsonPath("$.items[?(@.type == 'I-02')].isNew").value(contains(isNew)));
 	}
 
 	@Test
