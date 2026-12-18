@@ -13,6 +13,9 @@ public enum QueryRule {
 	SIZE_OUT_OF_RANGE,
 
 	/** 커서 형식이 틀림 */
-	CURSOR_INVALID
+	CURSOR_INVALID,
+
+	/** 다음 날 00:00을 만들 수 없는 날짜 (표현할 수 있는 마지막 날짜) */
+	DATE_OUT_OF_RANGE
 
 }

@@ -1,6 +1,7 @@
 package com.glucomate.record.glucose;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,6 +16,9 @@ public interface GlucoseRecordRepository extends JpaRepository<GlucoseRecord, Lo
 
 	/** 그 사용자의 삭제되지 않은 기록. 남의 기록 · 삭제한 기록은 빈 값 (404) */
 	Optional<GlucoseRecord> findByIdAndUserIdAndDeletedAtIsNull(Long id, Long userId);
+
+	/** 그 사용자의 삭제되지 않은 기록 중 이 ID들 (타임라인의 자정을 넘는 짝) */
+	List<GlucoseRecord> findByIdInAndUserIdAndDeletedAtIsNull(Collection<Long> ids, Long userId);
 
 	/** 기간 [from, to)의 삭제되지 않은 공복 기록, (시각, ID) 오름차순 */
 	@Query("""
