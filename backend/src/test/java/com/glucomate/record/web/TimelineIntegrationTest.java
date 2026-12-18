@@ -149,6 +149,18 @@ class TimelineIntegrationTest {
 		}
 
 		@Test
+		@DisplayName("자정을 넘는 짝의 식후 혈당을 지우면 전날 저녁의 pair가 없어진다 (PR #26 리뷰)")
+		void deletedPairGlucoseAcrossMidnight() throws Exception {
+			long dinner = meal("DINNER", "2026-12-15T23:00:00+09:00", "치킨", "APP");
+			long glucose = glucose(170, "2026-12-16T01:00:00+09:00", "AFTER_MEAL");
+			mockMvc.perform(MockMvcRequestBuilders.delete("/glucose-records/" + glucose)
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + access)).andExpect(status().isNoContent());
+
+			timeline("2026-12-15").andExpect(jsonPath("$.items[0].id").value(dinner))
+				.andExpect(jsonPath("$.items[0].pair").value(nullValue()));
+		}
+
+		@Test
 		@DisplayName("기록이 없는 날은 공복 값이 null, 항목이 빈 목록")
 		void emptyDay() throws Exception {
 			timeline("2026-12-10").andExpect(status().isOk())
@@ -200,6 +212,14 @@ class TimelineIntegrationTest {
 		void dateTime() throws Exception {
 			timeline("2026-12-16T00:00:00+09:00").andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+		}
+
+		@Test
+		@DisplayName("표현할 수 있는 마지막 날짜면 500이 아니라 400이고 errors 항목은 date (PR #26 리뷰)")
+		void lastRepresentableDate() throws Exception {
+			timeline("+999999999-12-31").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+				.andExpect(jsonPath("$.errors[0].field").value("date"));
 		}
 
 		@Test

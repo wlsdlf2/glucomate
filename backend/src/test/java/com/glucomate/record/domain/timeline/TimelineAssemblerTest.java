@@ -17,6 +17,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.glucomate.record.domain.query.QueryRule;
+import com.glucomate.record.domain.query.QueryViolation;
+
 /**
  * 하루 타임라인 항목 고르기 · 정렬. 공복 값은 맨 위에 따로 보여 주므로 항목에 넣지 않고, 같은 날 식사의 짝에 쓰인 혈당도
  * 식사 안에서만 보여 준다.
@@ -58,6 +61,20 @@ class TimelineAssemblerTest {
 				.extracting(TimelineItem::id)
 				.containsExactly(1L);
 			assertThat(assembler.assemble(DEC_16, SEOUL, List.of(meal), List.of(), List.of(), NO_FASTING)).isEmpty();
+		}
+
+		// PR #26 리뷰: 다음 날 00:00을 만들 수 없어 500이 되던 날짜
+		@Test
+		@DisplayName("표현할 수 있는 마지막 날짜(+999999999-12-31)는 날짜 범위 위반 (항목 date)")
+		void lastRepresentableDate() {
+			assertThat(assembler.violations(LocalDate.MAX))
+				.containsExactly(new QueryViolation("date", QueryRule.DATE_OUT_OF_RANGE));
+		}
+
+		@Test
+		@DisplayName("보통 날짜는 위반이 없다")
+		void ordinaryDate() {
+			assertThat(assembler.violations(DEC_16)).isEmpty();
 		}
 
 		@Test

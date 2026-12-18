@@ -48,4 +48,12 @@ class FastingQueryPolicyTest {
 			.containsExactly(new QueryViolation("to", QueryRule.PERIOD_TOO_LONG));
 	}
 
+	// PR #26 리뷰: 다음 날 00:00을 만들 수 없어 500이 되던 날짜
+	@Test
+	@DisplayName("to가 표현할 수 있는 마지막 날짜(+999999999-12-31)면 날짜 범위 위반 (항목 to)")
+	void lastRepresentableDate() {
+		assertThat(policy.violations(LocalDate.MAX, LocalDate.MAX))
+			.containsExactly(new QueryViolation("to", QueryRule.DATE_OUT_OF_RANGE));
+	}
+
 }

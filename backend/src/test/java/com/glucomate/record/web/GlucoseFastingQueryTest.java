@@ -209,6 +209,14 @@ class GlucoseFastingQueryTest {
 				.andExpect(jsonPath("$.errors[0].field").value("to"));
 		}
 
+		@Test
+		@DisplayName("to가 표현할 수 있는 마지막 날짜면 500이 아니라 400이고 errors 항목은 to")
+		void lastRepresentableDate() throws Exception {
+			fasting(users.consented(), "+999999999-12-31", "+999999999-12-31").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+				.andExpect(jsonPath("$.errors[0].field").value("to"));
+		}
+
 	}
 
 	@Nested
