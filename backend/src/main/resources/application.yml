@@ -57,6 +57,9 @@ glucomate:
     memo-max-length: 200
     # 기기 시계 오차로 허용하는 미래 시각 (API 명세 '시각')
     future-tolerance: 5m
+    # 기록 목록 한 페이지 크기 (가정값, 설정값 표에 없음, docs/decisions.md)
+    page-default-size: 20
+    page-max-size: 100
   meal:
     # 가정값 (설정값 표에 없음, docs/decisions.md)
     menu-max-length: 100

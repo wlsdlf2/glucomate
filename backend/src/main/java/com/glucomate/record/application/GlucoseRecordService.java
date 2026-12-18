@@ -1,20 +1,26 @@
 package com.glucomate.record.application;
 
 import java.time.Clock;
+import java.time.Instant;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.glucomate.common.error.CommonErrorCode;
 import com.glucomate.common.error.GlucomateException;
 import com.glucomate.common.error.GlucomateException.FieldViolation;
 import com.glucomate.record.GlucoseRecorded;
+import com.glucomate.record.RecordDeleted;
 import com.glucomate.record.RecordErrorCode;
+import com.glucomate.record.RecordUpdated;
 import com.glucomate.record.domain.glucose.GlucoseInput;
 import com.glucomate.record.domain.glucose.GlucoseRecordPolicy;
 import com.glucomate.record.domain.glucose.GlucoseRule;
 import com.glucomate.record.domain.glucose.SafetyNoticePolicy;
+import com.glucomate.record.domain.query.RecordCursor;
+import com.glucomate.record.domain.query.RecordPage;
 import com.glucomate.record.glucose.GlucoseRecord;
 import com.glucomate.record.glucose.GlucoseRecordRepository;
 import com.glucomate.user.UserService;
@@ -24,6 +30,9 @@ public class GlucoseRecordService {
 
 	/** V5의 UNIQUE(user_id, client_request_id) 제약 이름 */
 	private static final String KEY_CONSTRAINT = "uq_glucose_records_client_request";
+
+	/** RecordUpdated · RecordDeleted의 기록 종류 */
+	private static final String RECORD_TYPE = "GLUCOSE";
 
 	private final GlucoseRecordRepository records;
 
@@ -39,9 +48,11 @@ public class GlucoseRecordService {
 
 	private final IdempotentCreator creator;
 
+	private final RecordPageReader pageReader;
+
 	GlucoseRecordService(GlucoseRecordRepository records, GlucoseRecordPolicy policy,
 			SafetyNoticePolicy safetyNoticePolicy, UserService userService, ApplicationEventPublisher events,
-			Clock clock, PlatformTransactionManager transactionManager) {
+			Clock clock, PlatformTransactionManager transactionManager, RecordPageReader pageReader) {
 		this.records = records;
 		this.policy = policy;
 		this.safetyNoticePolicy = safetyNoticePolicy;
@@ -49,6 +60,7 @@ public class GlucoseRecordService {
 		this.events = events;
 		this.clock = clock;
 		this.creator = new IdempotentCreator(transactionManager, KEY_CONSTRAINT);
+		this.pageReader = pageReader;
 	}
 
 	/**
@@ -62,20 +74,13 @@ public class GlucoseRecordService {
 	}
 
 	private CreateResult<GlucoseRecordView> createOnce(long userId, GlucoseCommand command) {
-		if (!userService.isHealthConsentActive(userId)) {
-			throw new GlucomateException(RecordErrorCode.HEALTH_CONSENT_REVOKED);
-		}
+		HealthConsent.require(userService, userId);
 		var now = clock.instant();
 		var input = new GlucoseInput(command.valueMgDl(), Micros.of(command.measuredAt()), command.context(),
 				command.memo(), Micros.of(command.recordedAt()));
-		var violations = policy.violations(input, now);
-		if (!violations.isEmpty()) {
-			throw new GlucomateException(CommonErrorCode.VALIDATION_FAILED, violations.stream()
-					.map(v -> new FieldViolation(v.field(), errorCodeOf(v.rule())))
-					.toList());
-		}
+		validate(input, now);
 		var replayed = IdempotentCreator.replay(records.findByUserIdAndClientRequestId(userId, command.clientRequestId()),
-				record -> record.sameContentAs(input), this::viewOf);
+				GlucoseRecord::isDeleted, record -> record.sameContentAs(input), this::viewOf);
 		if (replayed.isPresent()) {
 			return replayed.get();
 		}
@@ -86,6 +91,58 @@ public class GlucoseRecordService {
 		events.publishEvent(new GlucoseRecorded(record.getId(), userId, record.getMeasuredAt(),
 				record.getContext().name()));
 		return new CreateResult<>(viewOf(record), true);
+	}
+
+	/** 기간 안의 삭제되지 않은 기록, 측정 시각 최신순 */
+	@Transactional(readOnly = true)
+	public RecordPage<GlucoseRecordView> list(long userId, RecordQuery query) {
+		return pageReader
+			.read(query, (after, limit) -> after == null
+					? records.findPage(userId, query.from(), query.to(), limit)
+					: records.findPageAfter(userId, query.from(), query.to(), after.at(), after.id(), limit),
+					record -> new RecordCursor(record.getMeasuredAt(), record.getId()))
+			.map(this::viewOf);
+	}
+
+	/**
+	 * 민감정보 동의가 유효하고, 앱이 읽어 온 version이 지금과 같고, 입력 규칙에 맞으면 수정하고 RecordUpdated를
+	 * 발행한다. 바뀐 것이 없으면 저장 · 발행하지 않는다.
+	 */
+	@Transactional
+	public GlucoseRecordView update(long userId, long recordId, GlucoseUpdate update) {
+		// 남의 리소스는 동의 상태와 상관없이 404가 먼저 (CLAUDE.md)
+		var record = RecordEdits.found(records.findByIdAndUserIdAndDeletedAtIsNull(recordId, userId));
+		HealthConsent.require(userService, userId);
+		RecordEdits.requireVersion(record.getVersion(), update.version());
+		var now = clock.instant();
+		var input = new GlucoseInput(update.valueMgDl(), Micros.of(update.measuredAt()), update.context(),
+				update.memo(), null);
+		validate(input, now);
+		if (record.sameContentAs(input)) {
+			return viewOf(record);
+		}
+		record.update(input, Micros.of(now));
+		var saved = RecordEdits.flushed(() -> records.saveAndFlush(record));
+		events.publishEvent(new RecordUpdated(RECORD_TYPE, saved.getId(), userId));
+		return viewOf(saved);
+	}
+
+	/** 삭제(soft delete)하고 RecordDeleted를 발행한다. 남의 기록 · 이미 삭제한 기록은 404 */
+	@Transactional
+	public void delete(long userId, long recordId) {
+		var record = RecordEdits.found(records.findByIdAndUserIdAndDeletedAtIsNull(recordId, userId));
+		record.delete(Micros.of(clock.instant()));
+		RecordEdits.flushed(() -> records.saveAndFlush(record));
+		events.publishEvent(new RecordDeleted(RECORD_TYPE, record.getId(), userId));
+	}
+
+	private void validate(GlucoseInput input, Instant now) {
+		var violations = policy.violations(input, now);
+		if (!violations.isEmpty()) {
+			throw new GlucomateException(CommonErrorCode.VALIDATION_FAILED, violations.stream()
+					.map(v -> new FieldViolation(v.field(), errorCodeOf(v.rule())))
+					.toList());
+		}
 	}
 
 	/** 규칙을 추가하고 연결을 빠뜨리면 switch가 컴파일되지 않는다 */
@@ -101,7 +158,7 @@ public class GlucoseRecordService {
 	private GlucoseRecordView viewOf(GlucoseRecord record) {
 		return new GlucoseRecordView(record.getId(), record.getValueMgDl(), record.getMeasuredAt(),
 				record.getContext(), record.getMemo(), null,
-				safetyNoticePolicy.noticeFor(record.getValueMgDl()).orElse(null));
+				safetyNoticePolicy.noticeFor(record.getValueMgDl()).orElse(null), record.getVersion());
 	}
 
 }

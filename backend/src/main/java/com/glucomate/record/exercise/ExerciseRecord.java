@@ -93,6 +93,31 @@ public class ExerciseRecord {
 				&& (input.recordedAt() == null || recordedAt.equals(input.recordedAt()));
 	}
 
+	/**
+	 * 수정 가능한 항목(종류 · 시작 시각 · 운동 시간 · 강도)을 바꾼다. recordedAt은 그대로.
+	 */
+	public void update(ExerciseInput input, Instant now) {
+		kind = input.kind();
+		startedAt = input.startedAt();
+		durationMin = input.durationMin();
+		intensity = input.intensity();
+		updatedAt = now;
+	}
+
+	/** 삭제 (soft delete). 행은 남기고 조회 · 수정 대상에서 뺀다 */
+	public void delete(Instant now) {
+		deletedAt = now;
+		updatedAt = now;
+	}
+
+	public boolean isDeleted() {
+		return deletedAt != null;
+	}
+
+	public Long getVersion() {
+		return version;
+	}
+
 	public Long getId() {
 		return id;
 	}
