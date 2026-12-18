@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/core/clock.dart';
 import 'package:glucomate/core/theme/app_theme.dart';
+import 'package:glucomate/core/theme/gm_colors.dart';
 import 'package:glucomate/features/records/timeline_api.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -24,7 +25,7 @@ Future<void> pumpScreen(WidgetTester tester, Widget screen, {required TimelineAp
         localTimeProvider.overrideWithValue(toSeoul),
       ],
       child: MaterialApp(
-        theme: buildAppTheme(),
+        theme: buildAppTheme(GmThemeId.defaultTheme),
         home: Scaffold(body: screen),
       ),
     ),
