@@ -135,3 +135,8 @@
 | 2026-12-18 | 로컬 Docker 멈춤의 원인: Docker Desktop 창(Containers 화면)이 열려 있으면 5초마다 `docker stats --all --no-stream`을 실행함(창을 닫으면 0회). 테스트 중 요청과 겹치면 Windows 쪽 중계가 멈춤. 테스트할 때는 Docker Desktop 창을 닫고, 시작할 때 대시보드를 열지 않게 설정 | 2026-12-18 두 번째 멈춤 직전 API 요청 1,738건 대부분이 이 조회였고, Testcontainers 요청은 103건. 창을 닫은 상태로 전체 테스트를 돌려도 멈추지 않음 (#25 작업 중 확인) |
 | 2026-12-18 | 날짜로 조회하는 API(타임라인 `date`, 일별 공복 `to`)는 다음 날 00:00을 만들 수 없는 마지막 날짜(+999999999-12-31)를 400(`QueryRule.DATE_OUT_OF_RANGE`)으로 막음. 연도 범위 같은 기준값은 두지 않음 | 다음 날 계산에서 예외가 나 500이 됨 (PR #26 리뷰). 1900~2100년 같은 제한은 설정값 표에 없는 새 기준값이 필요 |
 | 2026-12-18 | 타임라인이 자정을 넘는 짝의 혈당을 읽을 때도 사용자 · 삭제되지 않음 조건을 검 | 짝은 그 사용자의 삭제되지 않은 혈당으로만 계산되지만, 그 보장이 다른 서비스(페어링)에 있어 이 조회에서도 직접 지킴 (PR #26 리뷰) |
+| 2026-12-18 | 식후 알림 예약 상태는 새 테이블 `post_meal_alarm_schedules`(식사 ID PK, 사용자 ID, 알림 시각 null 가능, 순번, 수정 시각)에 저장. ERD의 `notification_logs`는 실제 발송을 만들 때 추가 | 지금 필요한 것은 식사별 최종 예약 상태와 마지막 순번이고, 발송 기록(보냄 · 응답)은 발송 기능과 함께 정해짐 (#27) |
+| 2026-12-18 | `post_meal_alarm_schedules.meal_record_id`에는 외래 키를 걸지 않음 (`users`에만) | notification이 record 데이터의 삭제 · 정리 순서를 묶지 않게. 식사 ID는 참조 값으로만 (#27) |
+| 2026-12-18 | 같은 식사의 이벤트가 동시에 처리될 때: 행이 없으면 순번 0으로 만든 뒤(`ON CONFLICT DO NOTHING`) `SELECT … FOR UPDATE`로 잠그고 순수 규칙(`PostMealAlarmState`)으로 판단 | 규칙은 순수 클래스에 두고 동시성은 DB가 지킴. SQL 한 줄(`ON CONFLICT … WHERE 순번 <`)은 짧지만 규칙이 SQL로 들어가 도메인 테스트와 따로 놂 (#27) |
+| 2026-12-18 | `@EnableAsync`(common)로 `@ApplicationModuleListener`를 커밋 뒤 별도 스레드에서 처리. `spring.modulith.events.republish-outstanding-events-on-restart: true`로 재시작 때 완료 안 된 이벤트를 다시 처리 | 없으면 리스너가 기록 요청 스레드에서 돎. 같은 이벤트를 두 번 처리해도 순번 규칙으로 결과가 같음 (#27) |
+| 2026-12-18 | 탈퇴 시 예약 행 정리(`UserWithdrawn`)는 탈퇴 기능을 만들 때 함께 | 탈퇴 기능이 아직 없음 (Phase 1에서 미룸) (#27) |
