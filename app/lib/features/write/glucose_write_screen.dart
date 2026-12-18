@@ -42,6 +42,9 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
   bool _saving = false;
   String? _error;
 
+  /// 마지막으로 보낸 내용 (실패 뒤 다시 보낼 때 멱등 키를 바꿀지)
+  Map<String, Object?>? _sentContent;
+
   /// 낮거나 매우 높은 수치로 저장됨: 안내를 보여 준다
   GlucoseSaved? _saved;
 
@@ -82,7 +85,15 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
       _error = null;
     });
     try {
-      final saved = await ref.read(recordsApiProvider).createGlucose(_form);
+      final form = formToSend<GlucoseForm>(
+        _form,
+        _sentContent,
+        (f) => f.content,
+        (f) => f.withClientRequestId(const Uuid().v4()),
+      );
+      _form = form;
+      _sentContent = form.content;
+      final saved = await ref.read(recordsApiProvider).createGlucose(form);
       if (!mounted) return;
       if (saved.safetyNotice == null) {
         closeAfterSave(context, ref, '저장했어요');
@@ -110,7 +121,8 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
     setState(() {
       _saved = null;
       _suggested = false;
-      _form = GlucoseForm(clientRequestId: const Uuid().v4(), measuredAt: now);
+      _form = GlucoseForm(clientRequestId: const Uuid().v4(), measuredAt: now, context: _form.context);
+      _sentContent = null;
     });
   }
 

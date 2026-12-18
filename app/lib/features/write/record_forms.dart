@@ -30,6 +30,14 @@ class GlucoseForm {
     memo: memo ?? this.memo,
   );
 
+  /// 저장 요청 내용 (멱등 키 · 입력 시각 빼고). 실패 뒤 내용이 바뀌었는지 볼 때 쓴다
+  Map<String, Object?> get content =>
+      toRequest(recordedAt: DateTime.utc(0))..removeWhere((key, _) => key == 'clientRequestId' || key == 'recordedAt');
+
+  /// 같은 내용을 새 멱등 키로
+  GlucoseForm withClientRequestId(String id) =>
+      GlucoseForm(clientRequestId: id, context: context, valueText: valueText, measuredAt: measuredAt, memo: memo);
+
   Map<String, Object?> toRequest({required DateTime recordedAt}) => {
     'clientRequestId': clientRequestId,
     'valueMgDl': value,
@@ -73,6 +81,14 @@ class MealForm {
     eatenAt: eatenAt,
   );
 
+  /// 저장 요청 내용 (멱등 키 · 입력 시각 빼고). 실패 뒤 내용이 바뀌었는지 볼 때 쓴다
+  Map<String, Object?> get content =>
+      toRequest(recordedAt: DateTime.utc(0))..removeWhere((key, _) => key == 'clientRequestId' || key == 'recordedAt');
+
+  /// 같은 내용을 새 멱등 키로
+  MealForm withClientRequestId(String id) =>
+      MealForm(clientRequestId: id, mealType: mealType, menu: menu, carbs: carbs, eatenAt: eatenAt);
+
   Map<String, Object?> toRequest({required DateTime recordedAt}) => {
     'clientRequestId': clientRequestId,
     'mealType': mealType.code,
@@ -111,6 +127,19 @@ class ExerciseForm {
         startedAt: startedAt ?? this.startedAt,
       );
 
+  /// 저장 요청 내용 (멱등 키 · 입력 시각 빼고). 실패 뒤 내용이 바뀌었는지 볼 때 쓴다
+  Map<String, Object?> get content =>
+      toRequest(recordedAt: DateTime.utc(0))..removeWhere((key, _) => key == 'clientRequestId' || key == 'recordedAt');
+
+  /// 같은 내용을 새 멱등 키로
+  ExerciseForm withClientRequestId(String id) => ExerciseForm(
+    clientRequestId: id,
+    kind: kind,
+    durationMin: durationMin,
+    intensity: intensity,
+    startedAt: startedAt,
+  );
+
   Map<String, Object?> toRequest({required DateTime recordedAt}) => {
     'clientRequestId': clientRequestId,
     'kind': kind.code,
@@ -144,3 +173,12 @@ String recordTimeLabel(DateTime time, DateTime now) {
 String _utc(DateTime time) => time.toUtc().toIso8601String();
 
 String? _blankToNull(String text) => text.trim().isEmpty ? null : text.trim();
+
+/// 다시 보낼 때 쓸 입력. 보내지 못한 뒤 내용이 그대로면 같은 멱등 키(서버에 이미 저장됐어도 같은 기록),
+/// 내용을 고쳤으면 새 키 (같은 키 + 다른 내용은 서버가 409로 거절)
+T formToSend<T>(T form, Map<String, Object?>? lastSent, Map<String, Object?> Function(T) content, T Function(T) renew) {
+  if (lastSent == null) return form;
+  final now = content(form);
+  final same = now.length == lastSent.length && now.entries.every((e) => lastSent[e.key] == e.value);
+  return same ? form : renew(form);
+}

@@ -37,6 +37,9 @@ class _ExerciseWriteScreenState extends ConsumerState<ExerciseWriteScreen> {
   bool _saving = false;
   String? _error;
 
+  /// 마지막으로 보낸 내용 (실패 뒤 다시 보낼 때 멱등 키를 바꿀지)
+  Map<String, Object?>? _sentContent;
+
   @override
   void initState() {
     super.initState();
@@ -49,7 +52,15 @@ class _ExerciseWriteScreenState extends ConsumerState<ExerciseWriteScreen> {
       _error = null;
     });
     try {
-      await ref.read(recordsApiProvider).createExercise(_form);
+      final form = formToSend<ExerciseForm>(
+        _form,
+        _sentContent,
+        (f) => f.content,
+        (f) => f.withClientRequestId(const Uuid().v4()),
+      );
+      _form = form;
+      _sentContent = form.content;
+      await ref.read(recordsApiProvider).createExercise(form);
       if (!mounted) return;
       closeAfterSave(context, ref, '저장했어요');
     } on ApiException catch (e) {

@@ -26,6 +26,9 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
   bool _saving = false;
   String? _error;
 
+  /// 마지막으로 보낸 내용 (실패 뒤 다시 보낼 때 멱등 키를 바꿀지)
+  Map<String, Object?>? _sentContent;
+
   @override
   void initState() {
     super.initState();
@@ -45,7 +48,15 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
       _error = null;
     });
     try {
-      final saved = await ref.read(recordsApiProvider).createMeal(_form.copyWith(menu: _menu.text));
+      final form = formToSend<MealForm>(
+        _form.copyWith(menu: _menu.text),
+        _sentContent,
+        (f) => f.content,
+        (f) => f.withClientRequestId(const Uuid().v4()),
+      );
+      _form = form;
+      _sentContent = form.content;
+      final saved = await ref.read(recordsApiProvider).createMeal(form);
       if (!mounted) return;
       final alarmAt = saved.postMealAlarmAt;
       closeAfterSave(
