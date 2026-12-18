@@ -439,6 +439,20 @@ class RecordManagementIntegrationTest {
 
 		@ParameterizedTest(name = "{0}")
 		@EnumSource(Kind.class)
+		@DisplayName("남의 기록 · 없는 기록을 수정하면 403이 아니라 404 NOT_FOUND (남의 리소스는 항상 404)")
+		void othersStillNotFound(Kind kind) throws Exception {
+			long othersId = createdId(users.consented(), kind);
+			var access = users.consented();
+			revokeHealthConsent(access);
+
+			update(access, kind, othersId, kind.patchBody(0, AT, 1)).andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
+			update(access, kind, Long.MAX_VALUE, kind.patchBody(0, AT, 1)).andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
+		}
+
+		@ParameterizedTest(name = "{0}")
+		@EnumSource(Kind.class)
 		@DisplayName("조회와 삭제는 할 수 있다 (열람 · 삭제는 정보주체 권리)")
 		void listAndDeleteAllowed(Kind kind) throws Exception {
 			var access = users.consented();
