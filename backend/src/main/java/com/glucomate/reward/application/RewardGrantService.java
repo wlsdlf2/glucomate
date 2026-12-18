@@ -47,9 +47,9 @@ public class RewardGrantService {
 		if (alreadyGranted(userId, source.idempotencyKey())) {
 			return 0;
 		}
-		var localDate = action.actionAt().atZone(users.zoneOf(userId)).toLocalDate();
+		var localDate = action.effectiveAt().atZone(users.zoneOf(userId)).toLocalDate();
 		// 복약 시점 수는 복약 묶음(Phase 4 4-6)에서 채운다
-		var limits = new UserLimits(UserLimits.pairMealsFor(users.measureFrequencyOf(userId)), 0);
+		var limits = new UserLimits(UserLimits.pairMealsFor(users.measureFrequencyOf(userId).everyMeal()), 0);
 		int amount = policy.amountFor(action, grantsOn(userId, localDate), limits);
 		if (amount == 0) {
 			return 0;

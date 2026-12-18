@@ -89,11 +89,11 @@ public class UserService {
 	}
 
 	/**
-	 * 평소 측정 빈도 (LESS_THAN_DAILY / DAILY_1_2 / DAILY_3_PLUS / CGM). 측정 빈도 맞춤 · 짝 완성 별사탕 상한에 쓴다.
+	 * 평소 측정 빈도. 측정 빈도 맞춤 · 짝 완성 별사탕 상한에 쓴다.
 	 */
 	@Transactional(readOnly = true)
-	public String measureFrequencyOf(long userId) {
-		return profileService.measureFrequency(userId);
+	public MeasureFrequency measureFrequencyOf(long userId) {
+		return MeasureFrequency.valueOf(profileService.measureFrequency(userId));
 	}
 
 	/**
