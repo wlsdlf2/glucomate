@@ -8,6 +8,8 @@ import 'package:glucomate/features/consent/consent_form.dart';
 import 'package:glucomate/features/records/timeline.dart';
 import 'package:glucomate/features/records/timeline_api.dart';
 import 'package:glucomate/features/user/user_api.dart';
+import 'package:glucomate/features/write/record_forms.dart';
+import 'package:glucomate/features/write/records_api.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -19,6 +21,8 @@ class _MockUserApi extends Mock implements UserApi {}
 
 class _MockTimelineApi extends Mock implements TimelineApi {}
 
+class _MockRecordsApi extends Mock implements RecordsApi {}
+
 const _tokens = Tokens(accessToken: 'a', refreshToken: 'r');
 
 void main() {
@@ -26,10 +30,13 @@ void main() {
   late _MockAuthApi authApi;
   late _MockUserApi userApi;
   late _MockTimelineApi timelineApi;
+  late _MockRecordsApi recordsApi;
 
   setUpAll(() {
     registerFallbackValue(const ConsentForm());
     registerFallbackValue(DateTime(2000));
+    registerFallbackValue(GlucoseForm(clientRequestId: 'x', measuredAt: DateTime(2000)));
+    registerFallbackValue(MealForm(clientRequestId: 'x', mealType: MealType.lunch, eatenAt: DateTime(2000)));
   });
 
   setUp(() {
@@ -37,6 +44,8 @@ void main() {
     authApi = _MockAuthApi();
     userApi = _MockUserApi();
     timelineApi = _MockTimelineApi();
+    recordsApi = _MockRecordsApi();
+    when(() => recordsApi.fastingSuggested(any())).thenAnswer((_) async => false);
     when(() => timelineApi.day(any())).thenAnswer(
       (_) async => TimelineDay.fromJson({'date': '2026-12-16', 'timezone': 'Asia/Seoul', 'fasting': null, 'items': []}),
     );
@@ -52,6 +61,7 @@ void main() {
           authApiProvider.overrideWithValue(authApi),
           userApiProvider.overrideWithValue(userApi),
           timelineApiProvider.overrideWithValue(timelineApi),
+          recordsApiProvider.overrideWithValue(recordsApi),
           devLoginProvider.overrideWithValue(true),
         ],
         child: const GlucomateApp(),
@@ -87,6 +97,39 @@ void main() {
       await tester.tap(find.descendant(of: nav, matching: find.text('마이')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('screen-my')), findsOneWidget);
+    });
+
+    testWidgets('낮은 수치 안내에서 확인하면 오늘로 돌아오고, 다른 기록을 적고 닫아도 혈당 적기가 다시 나오지 않는다', (tester) async {
+      when(() => recordsApi.createGlucose(any())).thenAnswer(
+        (_) async =>
+            GlucoseSaved(valueMgDl: 62, measuredAt: DateTime.utc(2026, 12, 16), safetyNotice: SafetyNotice.low),
+      );
+      when(() => recordsApi.createMeal(any())).thenAnswer((_) async => const MealSaved());
+      // 휴대폰 화면 크기 (기본 800x600에서는 작성 화면 아래 버튼이 가려진다)
+      tester.view
+        ..physicalSize = const Size(1080, 2400)
+        ..devicePixelRatio = 2.625;
+      addTearDown(tester.view.reset);
+      await pumpApp(tester);
+
+      await tester.tap(find.text('혈당 적기'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('glucose-value')), '62');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('save')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('확인했어요'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('screen-today')), findsOneWidget);
+
+      await tester.tap(find.text('식사 적기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('save')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('screen-today')), findsOneWidget);
+      expect(find.text('혈당 적기'), findsOneWidget); // 홈의 버튼만 (작성 화면 제목이 아님)
+      expect(find.byKey(const Key('glucose-value')), findsNothing);
     });
 
     testWidgets('마이에서 로그아웃하면 로그인 화면으로 간다', (tester) async {
