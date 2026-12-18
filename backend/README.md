@@ -9,7 +9,7 @@ cp .env.example .env            # 레포 루트에서, DB_PASSWORD 채우기
 docker compose up -d --wait     # PostgreSQL 18
 cd backend
 ./gradlew bootRun --args='--spring.profiles.active=local'
-curl localhost:8080/actuator/health   # {"status":"UP"}
+curl localhost:8080/api/v1/actuator/health   # {"status":"UP"}, API는 모두 /api/v1 아래
 ```
 
 ## 모듈

@@ -1,3 +1,8 @@
+# API 명세의 Base URL. 상태 확인 · Swagger도 이 아래 (/api/v1/actuator/health)
+server:
+  servlet:
+    context-path: /api/v1
+
 spring:
   application:
     name: glucomate
