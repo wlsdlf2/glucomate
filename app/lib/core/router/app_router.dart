@@ -9,7 +9,11 @@ import '../../features/insight/insight_screen.dart';
 import '../../features/login/login_screen.dart';
 import '../../features/my/my_screen.dart';
 import '../../features/records/records_screen.dart';
+import '../../features/records/timeline.dart';
 import '../../features/records/write_routes.dart';
+import '../../features/write/exercise_write_screen.dart';
+import '../../features/write/glucose_write_screen.dart';
+import '../../features/write/meal_write_screen.dart';
 import '../../features/splash/splash_screen.dart';
 import '../widgets/gm_bottom_nav.dart';
 import 'redirect.dart';
@@ -36,16 +40,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.consent, builder: (context, state) => const ConsentScreen()),
       GoRoute(
         path: WriteRoutes.glucose,
-        builder: (context, state) => const WritePlaceholderScreen(title: '혈당 적기'),
+        builder: (context, state) => GlucoseWriteScreen(
+          initialContext: state.uri.queryParameters['context'] == GlucoseContext.fasting.code
+              ? GlucoseContext.fasting
+              : null,
+        ),
       ),
-      GoRoute(
-        path: WriteRoutes.meal,
-        builder: (context, state) => const WritePlaceholderScreen(title: '식사 적기'),
-      ),
-      GoRoute(
-        path: WriteRoutes.exercise,
-        builder: (context, state) => const WritePlaceholderScreen(title: '운동 적기'),
-      ),
+      GoRoute(path: WriteRoutes.meal, builder: (context, state) => const MealWriteScreen()),
+      GoRoute(path: WriteRoutes.exercise, builder: (context, state) => const ExerciseWriteScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => Scaffold(
           body: shell,
