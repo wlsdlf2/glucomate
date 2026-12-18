@@ -120,8 +120,9 @@ public class MealRecordService {
 	 */
 	@Transactional
 	public MealRecordView update(long userId, long recordId, MealUpdate update) {
-		HealthConsent.require(userService, userId);
+		// 남의 리소스는 동의 상태와 상관없이 404가 먼저 (CLAUDE.md)
 		var record = RecordEdits.found(records.findByIdAndUserIdAndDeletedAtIsNull(recordId, userId));
+		HealthConsent.require(userService, userId);
 		RecordEdits.requireVersion(record.getVersion(), update.version());
 		var now = clock.instant();
 		var input = new MealInput(update.mealType(), Micros.of(update.eatenAt()), update.menuText(), update.carbsG(),
