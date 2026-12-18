@@ -111,6 +111,12 @@ class RewardPolicyTest {
 		}
 
 		@Test
+		@DisplayName("끼니가 없는 지난 식사 이력이 있어도 계산이 실패하지 않는다")
+		void mealWithoutDetail() {
+			assertThat(amount(action(MEAL_RECORDED, "LUNCH"), grant(MEAL_RECORDED, null, 2))).isEqualTo(2);
+		}
+
+		@Test
 		@DisplayName("0개로 끝난 이력(몰아 적기 등)은 종류별 상한에 세지 않는다")
 		void zeroGrantsDoNotCount() {
 			assertThat(amount(action(FASTING_RECORDED), grant(FASTING_RECORDED, null, 0))).isEqualTo(2);
@@ -186,6 +192,16 @@ class RewardPolicyTest {
 	}
 
 	@Test
+	@DisplayName("행동 시각이 서버가 받은 시각보다 늦으면(미래) 받은 시각을 행동 시각으로 본다 (내일 몫을 미리 받지 않게)")
+	void futureActionUsesReceivedAt() {
+		var tomorrow = NOW.plus(Duration.ofDays(1));
+
+		assertThat(new RewardAction(FASTING_RECORDED, null, tomorrow, NOW, NOW).effectiveAt()).isEqualTo(NOW);
+		assertThat(new RewardAction(FASTING_RECORDED, null, NOW.minusSeconds(60), NOW, NOW).effectiveAt())
+			.isEqualTo(NOW.minusSeconds(60));
+	}
+
+	@Test
 	@DisplayName("보상 입력에는 혈당 수치가 없다 (수치에 따라 보상이 달라질 수 없게)")
 	void noGlucoseValueInInput() {
 		var names = Arrays.stream(RewardAction.class.getRecordComponents()).map(c -> c.getName().toLowerCase()).toList();
@@ -193,11 +209,11 @@ class RewardPolicyTest {
 		assertThat(names).noneMatch(n -> n.contains("value") || n.contains("mgdl") || n.contains("glucose"));
 	}
 
-	@ParameterizedTest(name = "{0} → 대상 끼니 {1}개")
-	@CsvSource({ "LESS_THAN_DAILY, 1", "DAILY_1_2, 1", "DAILY_3_PLUS, 3", "CGM, 3" })
-	@DisplayName("짝 완성 대상 끼니 수는 측정 빈도에서 정한다 (측정 빈도 맞춤)")
-	void pairMealsFromFrequency(String frequency, int expected) {
-		assertThat(UserLimits.pairMealsFor(frequency)).isEqualTo(expected);
+	@ParameterizedTest(name = "모든 끼니 대상 {0} → {1}끼니")
+	@CsvSource({ "false, 1", "true, 3" })
+	@DisplayName("짝 완성 대상 끼니 수: 고른 끼니 1개, 모든 끼니면 아침 · 점심 · 저녁 3개 (측정 빈도 맞춤 표, 간식 제외)")
+	void pairMeals(boolean everyMeal, int expected) {
+		assertThat(UserLimits.pairMealsFor(everyMeal)).isEqualTo(expected);
 	}
 
 	@Test

@@ -25,7 +25,17 @@ class WeeklyGoalTest {
 	@CsvSource({ "2, false", "3, true", "7, true" })
 	@DisplayName("한 주에 기록한 날이 3일(reward.weekly-goal-days) 이상이면 달성")
 	void reached(int recordedDays, boolean expected) {
-		assertThat(goal.reached(days(recordedDays))).isEqualTo(expected);
+		assertThat(goal.reached(WeeklyGoal.weekOf(LocalDate.of(2026, 12, 16)), days(recordedDays))).isEqualTo(expected);
+	}
+
+	@Test
+	@DisplayName("그 주 밖의 날은 세지 않는다")
+	void onlyDaysInWeek() {
+		var week = WeeklyGoal.weekOf(LocalDate.of(2026, 12, 16));
+		var days = Set.of(LocalDate.of(2026, 12, 13), LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 21),
+				LocalDate.of(2026, 12, 20));
+
+		assertThat(goal.reached(week, days)).isFalse();
 	}
 
 	@ParameterizedTest(name = "{0} → {1}")
