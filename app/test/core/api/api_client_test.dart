@@ -57,6 +57,22 @@ void main() {
 
     expect(session.status, SessionStatus.signedOut);
     expect(store.tokens, isNull);
+    expect(server.requests.where((r) => r.path == '/auth/refresh'), hasLength(1));
+  });
+
+  test('세션이 만들어지기 전에 갱신이 거절돼도(신호를 들을 곳이 없음) 세션은 시작할 때 로그아웃 상태가 된다', () async {
+    final server = FakeServer((request) async {
+      if (request.path == '/auth/refresh') return errorJson(401, 'REFRESH_TOKEN_INVALID');
+      return errorJson(401, 'AUTH_TOKEN_EXPIRED');
+    });
+    container = build(server);
+
+    await expectLater(container.read(dioProvider).get<void>('/timeline'), throwsA(isA<DioException>()));
+    final session = container.read(sessionProvider);
+    await pumpEventQueue();
+
+    expect(store.tokens, isNull);
+    expect(session.status, SessionStatus.signedOut);
   });
 
   test('서버가 동의 필요(403)를 주면 세션이 동의 화면 상태가 된다', () async {
