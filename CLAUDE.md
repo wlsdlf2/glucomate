@@ -60,5 +60,7 @@
 - 앱 실행: `cd backend && ./gradlew bootRun --args='--spring.profiles.active=local'` (`.env`를 자동으로 읽음)
 - 상태 확인: `curl localhost:8080/actuator/health`, Swagger UI는 `/swagger-ui/index.html` (local · dev만)
 - 전체 테스트: `cd backend && ./gradlew test` (Docker 실행 중이어야 함: Testcontainers)
+  - 시작 전에 Docker가 15초 안에 응답하는지 확인하고, 응답이 없으면 바로 실패한다. 로컬 Docker Desktop이 멈췄으면 종료 → `wsl --shutdown` → 다시 시작
+  - Docker가 필요 없는 순수 도메인 테스트만: `./gradlew test -PskipDockerCheck --tests 'com.glucomate.record.domain.*'`
 - 모듈 의존 그림: 테스트 후 `backend/build/spring-modulith-docs/` (PlantUML)
 - 빌드: `cd backend && ./gradlew build`
