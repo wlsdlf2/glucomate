@@ -101,12 +101,7 @@ public class TimelineService {
 				glucose.values().stream().map(g -> new GlucoseEntry(g.getId(), g.getMeasuredAt())).toList(),
 				fasting.map(GlucoseReading::id));
 		var now = clock.instant();
-		// 자정 직후 운동은 전날 밤 식사 뒤일 수 있어, 식후 운동 판단용 식사는 그날 시작 전 창만큼 더 읽는다
-		var mealTimesForExercise = mealRecords
-			.findInRange(userId, day.from().minus(exerciseAfterMeal.window()), day.until())
-			.stream()
-			.map(MealRecord::getEatenAt)
-			.toList();
+		var mealTimesForExercise = mealTimesForExercise(userId, day.from(), meals.values(), !exercises.isEmpty());
 		var pairedMealIds = pairing.pairedMealIds(items.stream()
 			.filter(item -> item.type() == TimelineItemType.GLUCOSE)
 			.map(TimelineItem::id)
@@ -134,6 +129,22 @@ public class TimelineService {
 			.toList();
 		glucoseRecords.findByIdInAndUserIdAndDeletedAtIsNull(missing, userId).forEach(record -> found.put(record.getId(), record));
 		return found;
+	}
+
+	/**
+	 * 식후 운동 판단에 쓸 식사 시각. 자정 직후 운동은 전날 밤 식사 뒤일 수 있어, 그날 식사에 그날 시작 전 창만큼의 식사를 더한다. 운동이
+	 * 없는 날은 더 읽지 않는다.
+	 */
+	private List<Instant> mealTimesForExercise(long userId, Instant dayStart, Collection<MealRecord> dayMeals,
+			boolean hasExercise) {
+		if (!hasExercise) {
+			return List.of();
+		}
+		return Stream
+			.concat(mealRecords.findInRange(userId, dayStart.minus(exerciseAfterMeal.window()), dayStart).stream(),
+					dayMeals.stream())
+			.map(MealRecord::getEatenAt)
+			.toList();
 	}
 
 	private static List<GlucoseReading> fastingReadings(Collection<GlucoseRecord> records) {
