@@ -208,9 +208,12 @@ class PostMealAlarmScheduleIntegrationTest {
 			long meal = unknownMealId();
 			long user = userId();
 
+			// 리스너는 커밋 뒤에 돌므로 두 이벤트를 한 트랜잭션에서 보낸다
 			scenario.stimulate((tx, events) -> {
-				events.publishEvent(new PostMealAlarmChanged(meal, user, null, 2));
-				events.publishEvent(new PostMealAlarmChanged(meal, user, at("10:30").toInstant(), 1));
+				tx.executeWithoutResult(status -> {
+					events.publishEvent(new PostMealAlarmChanged(meal, user, null, 2));
+					events.publishEvent(new PostMealAlarmChanged(meal, user, at("10:30").toInstant(), 1));
+				});
 			})
 				.andWaitForStateChange(() -> processed(meal, 1) && processed(meal, 2) ? Boolean.TRUE : null)
 				.andVerify(processed -> {
