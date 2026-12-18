@@ -153,13 +153,14 @@ public class InsightEngine {
 				window.lastDay(), List.copyOf(groups)));
 	}
 
-	// I-06: 최근 7일 공복 평균 vs 그 전 7일, 각 기간 최소 표본
+	// I-06: 최근 n일 공복 평균 vs 그 전 n일, 각 기간 최소 표본
 	private Calc fastingTrend(InsightData data) {
 		var today = data.today();
-		var recent = data.fastingDays().stream().filter(d -> between(d.date(), today.minusDays(6), today)).toList();
+		int n = settings.fastingPeriodDays();
+		var recent = data.fastingDays().stream().filter(d -> between(d.date(), today.minusDays(n - 1L), today)).toList();
 		var previous = data.fastingDays()
 			.stream()
-			.filter(d -> between(d.date(), today.minusDays(13), today.minusDays(7)))
+			.filter(d -> between(d.date(), today.minusDays(2L * n - 1), today.minusDays(n)))
 			.toList();
 		int min = settings.minFastingPeriod();
 		var progress = InsightProgress.of(InsightType.I06, deficit(recent.size(), min) + deficit(previous.size(), min));
@@ -173,13 +174,16 @@ public class InsightEngine {
 			.filter(d -> d.valueMgDl() >= targets.fastingMin() && d.valueMgDl() <= targets.fastingMax())
 			.count();
 		int diff = recentAvg - previousAvg;
-		String headline = diff < 0 ? "최근 7일 공복 평균은 그 전 7일보다 " + (-diff) + " 낮아요"
-				: diff > 0 ? "최근 7일 공복 평균은 그 전 7일보다 " + diff + " 높아요" : "최근 7일 공복 평균은 그 전 7일과 같아요";
+		String recentLabel = "최근 " + n + "일";
+		String previousLabel = "그 전 " + n + "일";
+		String headline = diff < 0 ? recentLabel + " 공복 평균은 " + previousLabel + "보다 " + (-diff) + " 낮아요"
+				: diff > 0 ? recentLabel + " 공복 평균은 " + previousLabel + "보다 " + diff + " 높아요"
+						: recentLabel + " 공복 평균은 " + previousLabel + "과 같아요";
 		return Calc.of(new InsightResult(InsightType.I06, "FASTING_TREND", headline, recent.size() + previous.size(),
-				today.minusDays(13), today,
-				List.of(new InsightGroup("RECENT", "최근 7일", recentAvg, recent.size()),
-						new InsightGroup("PREVIOUS", "그 전 7일", previousAvg, previous.size()),
-						new InsightGroup("RECENT_IN_RANGE_PERCENT", "최근 7일 목표 범위 안",
+				today.minusDays(2L * n - 1), today,
+				List.of(new InsightGroup("RECENT", recentLabel, recentAvg, recent.size()),
+						new InsightGroup("PREVIOUS", previousLabel, previousAvg, previous.size()),
+						new InsightGroup("RECENT_IN_RANGE_PERCENT", recentLabel + " 목표 범위 안",
 								Math.round(inRange * 100f / recent.size()), recent.size()))));
 	}
 
@@ -277,7 +281,7 @@ public class InsightEngine {
 
 	/** 공복 · 식전 측정은 공복 목표, 나머지는 식후 목표 (docs/decisions.md) */
 	private static boolean outOfRange(GlucoseSample reading, TargetRanges targets) {
-		boolean fastingTarget = "FASTING".equals(reading.context()) || "BEFORE_MEAL".equals(reading.context());
+		boolean fastingTarget = reading.context().usesFastingTarget();
 		int min = fastingTarget ? targets.fastingMin() : targets.postMealMin();
 		int max = fastingTarget ? targets.fastingMax() : targets.postMealMax();
 		return reading.valueMgDl() < min || reading.valueMgDl() > max;
