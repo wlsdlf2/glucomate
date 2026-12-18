@@ -61,6 +61,9 @@ class AuthInterceptor extends Interceptor {
       fresh = _sentAccessToken(err.requestOptions) != current.accessToken
           ? current
           : await (_refreshing ??= _refreshOnce(current.refreshToken));
+    } on CancelledException {
+      // 세션이 끝난 뒤의 요청: 화면에 오류로 보이지 않게 취소로 끝낸다
+      return handler.next(DioException(requestOptions: err.requestOptions, type: DioExceptionType.cancel));
     } on ApiException {
       return handler.next(err);
     }
@@ -79,6 +82,8 @@ class AuthInterceptor extends Interceptor {
   Future<Tokens> _refreshOnce(String refreshToken) async {
     try {
       final tokens = await _refresh(refreshToken);
+      // 갱신을 기다리는 사이 로그아웃했거나 토큰이 바뀌었으면 결과를 버린다 (지운 토큰이 되살아나지 않게)
+      if ((await _store.read())?.refreshToken != refreshToken) throw const CancelledException();
       await _store.save(tokens);
       return tokens;
     } on ServerException catch (e) {
