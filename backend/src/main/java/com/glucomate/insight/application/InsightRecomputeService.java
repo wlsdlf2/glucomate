@@ -2,11 +2,10 @@ package com.glucomate.insight.application;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,23 +17,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.glucomate.insight.InsightUpdated;
 import com.glucomate.insight.config.InsightProperties;
-import com.glucomate.insight.domain.CarbsLevel;
-import com.glucomate.insight.domain.FastingSample;
-import com.glucomate.insight.domain.GlucoseSample;
-import com.glucomate.insight.domain.InsightData;
-import com.glucomate.insight.domain.InsightEngine;
 import com.glucomate.insight.domain.InsightOutcome;
 import com.glucomate.insight.domain.InsightSettings;
-import com.glucomate.insight.domain.MealKind;
-import com.glucomate.insight.domain.MealSample;
-import com.glucomate.insight.domain.ReadingContext;
-import com.glucomate.insight.domain.TargetRanges;
 import com.glucomate.insight.store.InsightStore;
 import com.glucomate.insight.store.RecomputeRequests;
 import com.glucomate.insight.store.RecomputeRequests.Claim;
 import com.glucomate.record.RecordReadService;
-import com.glucomate.record.RecordReadService.InsightInput;
-import com.glucomate.user.UserService;
 
 /**
  * 인사이트 재계산 (18번). 기록 이벤트가 요청을 남기고, 주기 작업이 첫 요청 뒤 일정 시간이 지난 사용자만 계산한다. 결과가
@@ -51,9 +39,7 @@ public class InsightRecomputeService {
 
 	private final RecordReadService records;
 
-	private final UserService users;
-
-	private final InsightEngine engine;
+	private final InsightCalculation calculation;
 
 	private final InsightSettings settings;
 
@@ -66,13 +52,12 @@ public class InsightRecomputeService {
 	private final TransactionTemplate transaction;
 
 	InsightRecomputeService(RecomputeRequests requests, InsightStore store, RecordReadService records,
-			UserService users, InsightEngine engine, InsightSettings settings, InsightProperties properties,
+			InsightCalculation calculation, InsightSettings settings, InsightProperties properties,
 			ApplicationEventPublisher events, Clock clock, PlatformTransactionManager transactionManager) {
 		this.requests = requests;
 		this.store = store;
 		this.records = records;
-		this.users = users;
-		this.engine = engine;
+		this.calculation = calculation;
 		this.settings = settings;
 		this.properties = properties;
 		this.events = events;
@@ -149,15 +134,10 @@ public class InsightRecomputeService {
 	@Transactional
 	public void recompute(long userId) {
 		var now = clock.instant();
-		var zone = users.zoneOf(userId);
-		var today = now.atZone(zone).toLocalDate();
-		var window = settings.windowFor(today, zone);
-		var input = records.insightInput(userId, window.from(), window.to());
-		var outcome = engine.calculate(dataOf(input, userId, zone, today));
-		save(userId, outcome, now);
+		save(userId, calculation.outcomeFor(userId, now), now);
 	}
 
-	private void save(long userId, InsightOutcome outcome, java.time.Instant now) {
+	private void save(long userId, InsightOutcome outcome, Instant now) {
 		var active = new HashMap<String, InsightStore.StoredInsight>();
 		store.findActive(userId).forEach(s -> active.put(s.type() + "|" + s.subjectKey(), s));
 		for (var result : outcome.results()) {
@@ -177,28 +157,6 @@ public class InsightRecomputeService {
 		}
 		// 조건이 깨진 인사이트
 		active.values().forEach(gone -> store.deactivate(gone.id()));
-	}
-
-	private InsightData dataOf(InsightInput input, long userId, java.time.ZoneId zone, java.time.LocalDate today) {
-		var pairs = input.pairs().stream().collect(Collectors.toMap(InsightInput.Pair::mealId, Function.identity()));
-		var meals = input.meals().stream().map(m -> {
-			var pair = pairs.get(m.id());
-			return new MealSample(MealKind.valueOf(m.mealType()), m.eatenAt(),
-					m.carbsLevel() == null ? null : CarbsLevel.valueOf(m.carbsLevel()), m.carbsG(), m.favoriteMenuId(),
-					m.favoriteMenuName(), pair == null ? null : pair.riseMgDl(),
-					pair == null ? null : pair.afterMgDl(), pair != null && pair.exerciseAfterMeal());
-		}).toList();
-		var readings = input.readings()
-			.stream()
-			.map(r -> new GlucoseSample(r.measuredAt(), r.valueMgDl(), ReadingContext.valueOf(r.context())))
-			.toList();
-		var fasting = input.fastingDays().stream().map(d -> new FastingSample(d.date(), d.valueMgDl())).toList();
-		var fastingTarget = users.fastingTargetOf(userId);
-		var postMeal = users.postMealTargetOf(userId);
-		// 식후 목표의 최소를 정하지 않았으면 공복 목표의 최소를 아래 기준으로 쓴다 (docs/decisions.md)
-		var targets = new TargetRanges(fastingTarget.min(), fastingTarget.max(),
-				postMeal.min() != null ? postMeal.min() : fastingTarget.min(), postMeal.max());
-		return new InsightData(meals, readings, fasting, targets, zone, today);
 	}
 
 }
