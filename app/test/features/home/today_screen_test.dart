@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/screen_harness.dart';
+import '../insight/insight_fixture.dart';
 import '../records/timeline_fixture.dart';
+
+import 'package:glucomate/features/insight/insight.dart';
 
 void main() {
   late MockTimelineApi api;
@@ -83,5 +86,31 @@ void main() {
     for (final hidden in ['별사탕', '방 꾸미기', '약', '실험']) {
       expect(find.textContaining(hidden), findsNothing, reason: hidden);
     }
+  });
+
+  testWidgets('열리기 가장 가까운 인사이트 진행도를 보여 준다', (tester) async {
+    when(() => api.day(any())).thenAnswer((_) async => TimelineDay.fromJson(dayJson()));
+    final insightApi = MockInsightApi();
+    when(insightApi.list).thenAnswer((_) async => []);
+    when(insightApi.progress).thenAnswer(
+      (_) async => [
+        InsightProgress.fromJson(
+          progressJson(type: 'I-05', title: '목표 범위 밖 시간대', remaining: 7, menuName: null, menuCount: 0),
+        ),
+        InsightProgress.fromJson(progressJson(remaining: 1)),
+      ],
+    );
+
+    await pumpScreen(tester, const TodayScreen(), timelineApi: api, insightApi: insightApi);
+
+    expect(find.text('자주 먹는 메뉴 반응까지 1번 남았어요'), findsOneWidget);
+  });
+
+  testWidgets('열릴 인사이트가 없으면 진행도 카드도 없다', (tester) async {
+    when(() => api.day(any())).thenAnswer((_) async => TimelineDay.fromJson(dayJson()));
+
+    await pumpScreen(tester, const TodayScreen(), timelineApi: api);
+
+    expect(find.byKey(const Key('insight-progress')), findsNothing);
   });
 }

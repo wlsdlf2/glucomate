@@ -3,10 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/clock.dart';
+import '../../core/router/app_router.dart';
 import '../../core/theme/gm_colors.dart';
 import '../../core/theme/gm_tokens.dart';
 import '../../core/widgets/gm_button.dart';
 import '../../core/widgets/mallang_room.dart';
+import '../insight/insight.dart';
+import '../insight/insight_api.dart';
 import '../records/timeline.dart';
 import '../records/timeline_api.dart';
 import '../records/timeline_rows.dart';
@@ -32,6 +35,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     _lifecycle = AppLifecycleListener(
       onResume: () {
         ref.invalidate(timelineProvider);
+        ref.invalidate(insightProgressProvider);
         setState(() {});
       },
     );
@@ -50,6 +54,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final today = dateOnly(now);
     final timeline = ref.watch(timelineProvider(today));
     final fasting = timeline.value?.fasting;
+    final nextInsight = nearestProgress(ref.watch(insightProgressProvider).value ?? const []);
     return SafeArea(
       key: const Key('screen-today'),
       bottom: false,
@@ -60,7 +65,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           children: [
             Expanded(
               child: RefreshIndicator(
-                onRefresh: () => ref.refresh(timelineProvider(today).future),
+                onRefresh: () {
+                  ref.invalidate(insightProgressProvider);
+                  return ref.refresh(timelineProvider(today).future);
+                },
                 child: ListView(
                   children: [
                     const SizedBox(height: GmSpace.s4),
@@ -79,6 +87,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       failed: timeline.hasError && !timeline.hasValue,
                       onRetry: () => ref.invalidate(timelineProvider(today)),
                     ),
+                    if (nextInsight != null) ...[
+                      const SizedBox(height: GmSpace.s2),
+                      _InsightProgressTile(progress: nextInsight),
+                    ],
                     const SizedBox(height: GmSpace.s4),
                   ],
                 ),
@@ -144,6 +156,38 @@ class _FastingTile extends ConsumerWidget {
               ),
               const SizedBox(height: GmSpace.s2),
               Text(detail, style: GmText.bodySm.copyWith(color: c.inkSoft)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 열리기 가장 가까운 인사이트까지 남은 기록 수. 누르면 인사이트 탭으로
+class _InsightProgressTile extends StatelessWidget {
+  const _InsightProgressTile({required this.progress});
+
+  final InsightProgress progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      key: const Key('insight-progress'),
+      color: c.surface,
+      borderRadius: BorderRadius.circular(GmRadius.md),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(GmRadius.md),
+        onTap: () => context.go(Routes.insight),
+        child: Padding(
+          padding: const EdgeInsets.all(GmSpace.s4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('다음 인사이트', style: GmText.cardTitle.copyWith(color: c.ink)),
+              const SizedBox(height: GmSpace.s2),
+              Text(progress.homeLine, style: GmText.bodySm.copyWith(color: c.inkSoft)),
             ],
           ),
         ),
