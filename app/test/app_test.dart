@@ -132,6 +132,40 @@ void main() {
       expect(find.byKey(const Key('glucose-value')), findsNothing);
     });
 
+    testWidgets('기록 탭에서 식사 행을 누르면 식사 고치기가 열린다', (tester) async {
+      when(() => timelineApi.day(any())).thenAnswer(
+        (_) async => TimelineDay.fromJson({
+          'date': '2026-12-16',
+          'timezone': 'Asia/Seoul',
+          'fasting': null,
+          'items': [
+            {
+              'type': 'MEAL',
+              'id': 10,
+              'mealType': 'LUNCH',
+              'eatenAt': DateTime.now().toUtc().toIso8601String(),
+              'menuText': '비빔밥',
+              'carbsG': null,
+              'carbsLevel': null,
+              'source': 'APP',
+              'needsMenu': false,
+              'pair': null,
+              'version': 0,
+            },
+          ],
+        }),
+      );
+      await pumpApp(tester);
+      await tester.tap(find.descendant(of: find.byKey(const Key('bottom-nav')), matching: find.text('기록')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('점심 식사'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('식사 고치기'), findsOneWidget);
+      expect(find.text('비빔밥'), findsOneWidget);
+    });
+
     testWidgets('마이에서 로그아웃하면 로그인 화면으로 간다', (tester) async {
       await pumpApp(tester);
       await tester.tap(find.descendant(of: find.byKey(const Key('bottom-nav')), matching: find.text('마이')));
