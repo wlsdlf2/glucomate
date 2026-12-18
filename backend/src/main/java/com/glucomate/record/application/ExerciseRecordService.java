@@ -68,9 +68,7 @@ public class ExerciseRecordService {
 	}
 
 	private CreateResult<ExerciseRecordView> createOnce(long userId, ExerciseCommand command) {
-		if (!userService.isHealthConsentActive(userId)) {
-			throw new GlucomateException(RecordErrorCode.HEALTH_CONSENT_REVOKED);
-		}
+		HealthConsent.require(userService, userId);
 		var now = clock.instant();
 		var input = new ExerciseInput(command.kind(), Micros.of(command.startedAt()), command.durationMin(),
 				command.intensity(), Micros.of(command.recordedAt()));
@@ -106,9 +104,7 @@ public class ExerciseRecordService {
 	 */
 	@Transactional
 	public ExerciseRecordView update(long userId, long recordId, ExerciseUpdate update) {
-		if (!userService.isHealthConsentActive(userId)) {
-			throw new GlucomateException(RecordErrorCode.HEALTH_CONSENT_REVOKED);
-		}
+		HealthConsent.require(userService, userId);
 		var record = RecordEdits.found(records.findByIdAndUserIdAndDeletedAtIsNull(recordId, userId));
 		RecordEdits.requireVersion(record.getVersion(), update.version());
 		var now = clock.instant();

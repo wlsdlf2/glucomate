@@ -74,9 +74,7 @@ public class GlucoseRecordService {
 	}
 
 	private CreateResult<GlucoseRecordView> createOnce(long userId, GlucoseCommand command) {
-		if (!userService.isHealthConsentActive(userId)) {
-			throw new GlucomateException(RecordErrorCode.HEALTH_CONSENT_REVOKED);
-		}
+		HealthConsent.require(userService, userId);
 		var now = clock.instant();
 		var input = new GlucoseInput(command.valueMgDl(), Micros.of(command.measuredAt()), command.context(),
 				command.memo(), Micros.of(command.recordedAt()));
@@ -112,9 +110,7 @@ public class GlucoseRecordService {
 	 */
 	@Transactional
 	public GlucoseRecordView update(long userId, long recordId, GlucoseUpdate update) {
-		if (!userService.isHealthConsentActive(userId)) {
-			throw new GlucomateException(RecordErrorCode.HEALTH_CONSENT_REVOKED);
-		}
+		HealthConsent.require(userService, userId);
 		var record = RecordEdits.found(records.findByIdAndUserIdAndDeletedAtIsNull(recordId, userId));
 		RecordEdits.requireVersion(record.getVersion(), update.version());
 		var now = clock.instant();

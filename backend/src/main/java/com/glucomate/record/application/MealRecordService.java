@@ -77,9 +77,7 @@ public class MealRecordService {
 	}
 
 	private CreateResult<MealRecordView> createOnce(long userId, MealCommand command) {
-		if (!userService.isHealthConsentActive(userId)) {
-			throw new GlucomateException(RecordErrorCode.HEALTH_CONSENT_REVOKED);
-		}
+		HealthConsent.require(userService, userId);
 		var now = clock.instant();
 		var input = new MealInput(command.mealType(), Micros.of(command.eatenAt()), command.menuText(), command.carbsG(),
 				command.carbsLevel(), command.source(), Micros.of(command.recordedAt()));
@@ -122,9 +120,7 @@ public class MealRecordService {
 	 */
 	@Transactional
 	public MealRecordView update(long userId, long recordId, MealUpdate update) {
-		if (!userService.isHealthConsentActive(userId)) {
-			throw new GlucomateException(RecordErrorCode.HEALTH_CONSENT_REVOKED);
-		}
+		HealthConsent.require(userService, userId);
 		var record = RecordEdits.found(records.findByIdAndUserIdAndDeletedAtIsNull(recordId, userId));
 		RecordEdits.requireVersion(record.getVersion(), update.version());
 		var now = clock.instant();
