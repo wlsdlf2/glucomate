@@ -108,6 +108,23 @@ void main() {
       expect(form.menu, '제육덮밥');
     });
 
+    testWidgets('메뉴 칸 글자와 같은 칩만 선택돼 보인다 (직접 입력 · 지우기 포함)', (tester) async {
+      when(() => api.favoriteMenus()).thenAnswer((_) async => ['김치찌개', '제육덮밥']);
+      await pumpScreen(tester, const MealWriteScreen(), recordsApi: api);
+
+      await tester.tap(find.text('김치찌개'));
+      await tester.pump();
+      expect(chipSelected(tester, '김치찌개'), isTrue);
+
+      await tester.enterText(find.byKey(const Key('meal-menu')), '김치');
+      await tester.pump();
+      expect(chipSelected(tester, '김치찌개'), isFalse);
+
+      await tester.enterText(find.byKey(const Key('meal-menu')), '제육덮밥');
+      await tester.pump();
+      expect(chipSelected(tester, '제육덮밥'), isTrue);
+    });
+
     testWidgets('6개까지만 보여 준다', (tester) async {
       when(() => api.favoriteMenus()).thenAnswer((_) async => [for (var i = 1; i <= 8; i++) '메뉴$i']);
       await pumpScreen(tester, const MealWriteScreen(), recordsApi: api);
