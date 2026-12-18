@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/auth/auth_providers.dart';
 import '../../features/consent/consent_screen.dart';
 import '../../features/home/today_screen.dart';
+import '../../features/insight/insight_detail_screen.dart';
 import '../../features/insight/insight_screen.dart';
 import '../../features/login/login_screen.dart';
 import '../../features/my/my_screen.dart';
@@ -39,6 +40,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.splash, builder: (context, state) => const SplashScreen()),
       GoRoute(path: Routes.login, builder: (context, state) => const LoginScreen()),
       GoRoute(path: Routes.consent, builder: (context, state) => const ConsentScreen()),
+      GoRoute(
+        path: '/insights/:id',
+        builder: (context, state) => InsightDetailScreen(id: int.parse(state.pathParameters['id']!)),
+      ),
       GoRoute(
         path: WriteRoutes.glucose,
         builder: (context, state) => GlucoseWriteScreen(
