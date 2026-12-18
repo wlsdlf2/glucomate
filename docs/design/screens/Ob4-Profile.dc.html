@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>기본 정보</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif}
+a{color:#1B2A4A}a:hover{color:#0E1A33}
+input::placeholder{color:#9FB3D6}
+input:focus{outline:2px solid #2F6BED;outline-offset:1px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #E6F0FF; color: #1B2A4A; display: flex; flex-direction: column; padding: 22px 20px 20px; font-family: 'Noto Sans KR',sans-serif">
+
+<div style="display: flex; align-items: center; gap: 10px; min-height: 44px"><a href="Ob3-Consent.dc.html" aria-label="뒤로" style="width: 44px; height: 44px; flex: none; border-radius: 22px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a><h1 style="margin: 0; font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 24px; line-height: 1.2; flex: 1"></h1><span style="font-size: 13px; font-weight: 700; color: #4A5878">2 / 6</span></div>
+<h2 style="margin: 14px 0 0; font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 26px; line-height: 1.3">나에 대해 조금만<br>알려주세요</h2>
+<div style="margin-top: 18px; font-size: 12px; font-weight: 700; color: #4A5878">해당하는 것 (선택)</div>
+<div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{types}}" as="c" hint-placeholder-count="5"><button aria-pressed="{{c.pressed}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button></sc-for></div>
+<div style="margin-top: 20px; font-size: 12px; font-weight: 700; color: #4A5878">목표 혈당 범위 (mg/dL)</div>
+<div style="margin-top: 8px; background: #FFFFFF; border-radius: 22px; padding: 4px 16px"><a href="#" style="min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #E6F0FF; color: #1B2A4A; text-decoration: none"><span style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 500">공복</span><span style="font-size: 12px; color: #4A5878">아침 첫 측정</span></span><span style="display: flex; align-items: center; gap: 6px"><span style="font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 20px">80 – 130</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A5878" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></span></a><a href="#" style="min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #1B2A4A; text-decoration: none"><span style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 500">식후 2시간</span><span style="font-size: 12px; color: #4A5878">식사 시작 후</span></span><span style="display: flex; align-items: center; gap: 6px"><span style="font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 20px">~ 180</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A5878" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></span></a></div>
+<div style="margin-top: 10px; font-size: 12px; color: #4A5878; line-height: 1.6">의료진이 알려준 범위가 있으면 그 값으로 바꿔주세요. 지금 값은 일반적으로 알려진 기준이에요.</div>
+<div style="flex: 1"></div>
+<div style="display: flex; gap: 10px"><a href="Ob5-Routine.dc.html" style="flex: 1; height: 52px; border-radius: 26px; background: #2F6BED; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 19px; text-decoration: none">다음</a></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+mk(key, labels, def, multi, h, w) {
+  const s = this.state || {};
+  const cur = s[key] ?? def;
+  const base = 'height: ' + h + 'px; padding: 0 14px; box-sizing: border-box; border-radius: 999px; font: 500 14px Noto Sans KR, sans-serif; cursor: pointer' + (w ? '; width: 100%' : '');
+  const on = base + '; border: 1.5px solid #1B2A4A; background: #1B2A4A; color: #F3F7FF';
+  const off = base + '; border: 1.5px solid #C4D6F2; background: #FFFFFF; color: #1B2A4A';
+  return labels.map((l) => {
+    const sel = multi ? !!cur[l] : cur === l;
+    return { label: l, style: sel ? on : off, pressed: sel ? 'true' : 'false', pick: () => this.setState({ [key]: multi ? { ...cur, [l]: !cur[l] } : l }) };
+  });
+}
+renderVals() {
+return { types: this.mk('types', ["1형", "2형", "당뇨 전단계", "기타", "말하지 않을래요"], "2형", false, 40, false) };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>인사이트 상세</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif}
+a{color:#1B2A4A}a:hover{color:#0E1A33}
+input::placeholder{color:#9FB3D6}
+input:focus{outline:2px solid #2F6BED;outline-offset:1px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #E6F0FF; color: #1B2A4A; display: flex; flex-direction: column; padding: 22px 20px 20px; font-family: 'Noto Sans KR',sans-serif">
+
+<div style="display: flex; align-items: center; gap: 10px; min-height: 44px"><a href="Insight-List.dc.html" aria-label="뒤로" style="width: 44px; height: 44px; flex: none; border-radius: 22px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a><h1 style="margin: 0; font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 20px; line-height: 1.2; flex: 1">끼니별 반응</h1></div>
+<h2 style="margin: 16px 0 0; font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 24px; line-height: 1.3">지난 기록에서는 저녁 뒤 혈당이<br>가장 많이 올랐어요</h2>
+<div style="margin-top: 16px; font-size: 12px; font-weight: 700; color: #4A5878">식후 평균 상승폭 · mg/dL</div>
+<div style="margin-top: 8px; background: #FFFFFF; border-radius: 22px; padding: 4px 16px"><div style="padding: 12px 0; border-bottom: 1px solid #E6F0FF;"><div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 15px">아침 <span style="font-size: 12px; color: #4A5878">· 6건</span></span><span style="font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 22px">+38</span></div><div style="margin-top: 8px; height: 12px; background: #DCE8FF; border-radius: 6px"><div style="width: 46%; height: 12px; border-radius: 6px; background: #9FB3D6"></div></div></div><div style="padding: 12px 0; border-bottom: 1px solid #E6F0FF;"><div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 15px">점심 <span style="font-size: 12px; color: #4A5878">· 5건</span></span><span style="font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 22px">+44</span></div><div style="margin-top: 8px; height: 12px; background: #DCE8FF; border-radius: 6px"><div style="width: 53%; height: 12px; border-radius: 6px; background: #9FB3D6"></div></div></div><div style="padding: 12px 0;"><div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 15px">저녁 <span style="font-size: 12px; color: #4A5878">· 8건</span></span><span style="font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 22px">+62</span></div><div style="margin-top: 8px; height: 12px; background: #DCE8FF; border-radius: 6px"><div style="width: 75%; height: 12px; border-radius: 6px; background: #2F6BED"></div></div></div></div>
+<div style="margin-top: 12px; font-size: 12px; color: #4A5878; line-height: 1.6">식전·식후 혈당이 모두 있는 식사 19건 기준이에요. 기록이 더 쌓이면 달라질 수 있어요.</div>
+<div style="margin-top: 4px; font-size: 12px; color: #4A5878; line-height: 1.6">참고용 정보이며 의료진의 진단이나 지시를 대신하지 않습니다.</div>
+<div style="flex: 1"></div>
+<a href="Mission-Suggest.dc.html" style="background: #1B2A4A; color: #F3F7FF; border-radius: 22px; padding: 16px 18px; text-decoration: none; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<div><div style="font-size: 12px; font-weight: 700; color: #A9C8FF">이걸로 실험해볼까요?</div><div style="margin-top: 4px; font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 18px; line-height: 1.4">저녁 밥을 반 공기로 줄여보기</div></div>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A9C8FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg>
+</a>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

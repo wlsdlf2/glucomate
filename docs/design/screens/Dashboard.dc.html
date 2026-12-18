@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>주간 대시보드</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif}
+a{color:#1B2A4A}a:hover{color:#0E1A33}
+input::placeholder{color:#9FB3D6}
+input:focus{outline:2px solid #2F6BED;outline-offset:1px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #E6F0FF; color: #1B2A4A; display: flex; flex-direction: column; padding: 22px 20px 20px; font-family: 'Noto Sans KR',sans-serif">
+
+<div style="display: flex; align-items: center; gap: 10px; min-height: 44px"><a href="Main.dc.html" aria-label="뒤로" style="width: 44px; height: 44px; flex: none; border-radius: 22px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a><h1 style="margin: 0; font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 24px; line-height: 1.2; flex: 1">이번 주</h1><span style="font-size: 13px; color: #4A5878">12.10 – 12.16</span></div>
+<div style="margin-top: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><sc-for list="{{per}}" as="c" hint-placeholder-count="2"><button aria-pressed="{{c.pressed}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button></sc-for></div>
+<div style="margin-top: 14px; background: #FFFFFF; border-radius: 22px; padding: 14px 12px">
+<div style="font-size: 12px; font-weight: 700; color: #4A5878; padding-left: 4px">공복 혈당 · mg/dL</div>
+<svg role="img" aria-label="최근 7일 공복 혈당: 124, 121, 119, 122, 117, 115, 112. 목표 범위 80에서 130" width="318" height="152" viewBox="0 0 342 152" style="display: block; margin-top: 8px; width: 100%"><rect x="0" y="42" width="342" height="90" fill="#DCE8FF" rx="6"></rect><text x="6" y="56" font-size="11" fill="#4A5878">목표 범위 80–130</text><polyline points="24,54 73,60 122,64 171,58 220,68 269,72 318,78" fill="none" stroke="#1B2A4A" stroke-width="2.5" stroke-linejoin="round"></polyline><circle cx="24" cy="54" r="4" fill="#1B2A4A"></circle><circle cx="73" cy="60" r="4" fill="#1B2A4A"></circle><circle cx="122" cy="64" r="4" fill="#1B2A4A"></circle><circle cx="171" cy="58" r="4" fill="#1B2A4A"></circle><circle cx="220" cy="68" r="4" fill="#1B2A4A"></circle><circle cx="269" cy="72" r="4" fill="#1B2A4A"></circle><circle cx="318" cy="78" r="6" fill="#2F6BED"></circle><text x="318" y="100" font-size="12" font-weight="700" fill="#1B2A4A" text-anchor="middle">112</text><text x="24" y="146" font-size="11" fill="#4A5878" text-anchor="middle">목</text><text x="73" y="146" font-size="11" fill="#4A5878" text-anchor="middle">금</text><text x="122" y="146" font-size="11" fill="#4A5878" text-anchor="middle">토</text><text x="171" y="146" font-size="11" fill="#4A5878" text-anchor="middle">일</text><text x="220" y="146" font-size="11" fill="#4A5878" text-anchor="middle">월</text><text x="269" y="146" font-size="11" fill="#4A5878" text-anchor="middle">화</text><text x="318" y="146" font-size="11" fill="#4A5878" text-anchor="middle">수</text></svg>
+</div>
+<div style="margin-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><div style="background: #FFFFFF; border-radius: 18px; padding: 12px"><div style="font-size: 12px; color: #4A5878">공복 평균</div><div style="font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 26px; margin-top: 2px">118</div></div><div style="background: #FFFFFF; border-radius: 18px; padding: 12px"><div style="font-size: 12px; color: #4A5878">식후 범위 안</div><div style="font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 26px; margin-top: 2px">9/12</div></div><div style="background: #FFFFFF; border-radius: 18px; padding: 12px"><div style="font-size: 12px; color: #4A5878">복약</div><div style="font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 26px; margin-top: 2px">12/14</div></div></div>
+<div style="margin-top: 12px; font-size: 12px; color: #4A5878; line-height: 1.6">이번 주는 7일 중 6일 기록했어요. 공복이 지난주보다 평균 5 낮아요.</div>
+<div style="margin-top: 10px; display: flex; align-items: center; gap: 8px; font-size: 13px"><span style="display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 12px; background: #FFF0C7; color: #8A5A00; font-size: 12px; font-weight: 700; white-space: nowrap"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="#FFC14D" stroke="#B07A00" stroke-width="1.6" stroke-linejoin="round" style="flex: none"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"></path></svg>+5</span> 이번 주 목표(3번 기록)를 채웠어요</div>
+<div style="flex: 1"></div>
+<div style="display: flex; gap: 10px"><a href="#" style="flex: 1; height: 52px; border-radius: 26px; background: #FFFFFF; color: #1B2A4A; display: flex; align-items: center; justify-content: center; font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 19px; text-decoration: none">진료 때 보여줄 기록 내보내기</a></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+mk(key, labels, def, multi, h, w) {
+  const s = this.state || {};
+  const cur = s[key] ?? def;
+  const base = 'height: ' + h + 'px; padding: 0 14px; box-sizing: border-box; border-radius: 999px; font: 500 14px Noto Sans KR, sans-serif; cursor: pointer' + (w ? '; width: 100%' : '');
+  const on = base + '; border: 1.5px solid #1B2A4A; background: #1B2A4A; color: #F3F7FF';
+  const off = base + '; border: 1.5px solid #C4D6F2; background: #FFFFFF; color: #1B2A4A';
+  return labels.map((l) => {
+    const sel = multi ? !!cur[l] : cur === l;
+    return { label: l, style: sel ? on : off, pressed: sel ? 'true' : 'false', pick: () => this.setState({ [key]: multi ? { ...cur, [l]: !cur[l] } : l }) };
+  });
+}
+renderVals() {
+return { per: this.mk('per', ["주간", "월간"], "주간", false, 40, true) };
+}
+}
+</script>
+</body>
+</html>
