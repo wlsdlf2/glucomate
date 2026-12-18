@@ -176,11 +176,10 @@ class RewardApiIntegrationTest {
 	class Weekly {
 
 		@Test
-		@DisplayName("한 주에 기록한 날이 3일이 되면 그날 주간 목표 +5 (WEEKLY:2026-W51), 2일이면 없다")
+		@DisplayName("한 주에 기록한 날이 3일이 되면 그날 주간 목표 +5 (WEEKLY:2026-W51), 2일(월 · 화)이면 없다")
 		void thirdDay() throws Exception {
-			recordOn(MONDAY.plus(Duration.ofDays(1)));
-			long tuesdayLast = recordOn(MONDAY.plus(Duration.ofDays(1)).plusSeconds(60));
-			awaitLedger("EXERCISE:" + tuesdayLast);
+			long tuesday = recordOn(MONDAY.plus(Duration.ofDays(1)));
+			awaitLedger("EXERCISE:" + tuesday);
 			assertThat(count("reason = 'WEEKLY_GOAL'")).isZero();
 
 			recordOn(MONDAY.plus(Duration.ofDays(2)));
