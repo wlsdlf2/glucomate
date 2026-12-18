@@ -44,4 +44,8 @@ public interface MealRecordRepository extends JpaRepository<MealRecord, Long> {
 			order by r.eatenAt desc, r.id desc""")
 	List<MealRecord> findPageAfter(Long userId, Instant from, Instant to, Instant cursorAt, Long cursorId, Limit limit);
 
+
+	@Query("select distinct r.userId from MealRecord r where r.deletedAt is null and r.eatenAt >= :since")
+	List<Long> findUserIdsEatenSince(Instant since);
+
 }

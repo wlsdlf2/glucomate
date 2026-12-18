@@ -137,6 +137,20 @@ class RecordReadServiceTest {
 		assertThat(input.readings()).extracting(InsightInput.Reading::valueMgDl).containsExactly(150);
 	}
 
+	@Test
+	@DisplayName("그 시각 이후(포함) 지워지지 않은 기록이 있는 사용자를 준다 (전체 재계산 대상)")
+	void usersWithRecordsSince() throws Exception {
+		long removed = glucose("2026-12-15T09:00:00+09:00", 110, "OTHER");
+		var since = Instant.parse("2026-12-15T00:00:00Z");
+		assertThat(service.usersWithRecordsSince(since)).contains(userId);
+
+		remove("/glucose-records/" + removed);
+		assertThat(service.usersWithRecordsSince(since)).doesNotContain(userId);
+		exercise("2026-12-15T09:00:00+09:00");
+		assertThat(service.usersWithRecordsSince(since)).contains(userId);
+		assertThat(service.usersWithRecordsSince(Instant.parse("2026-12-15T00:00:01Z"))).doesNotContain(userId);
+	}
+
 	long me() throws Exception {
 		var body = mockMvc.perform(get("/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + access))
 			.andExpect(status().isOk())

@@ -44,4 +44,8 @@ public interface ExerciseRecordRepository extends JpaRepository<ExerciseRecord, 
 			order by r.startedAt desc, r.id desc""")
 	List<ExerciseRecord> findPageAfter(Long userId, Instant from, Instant to, Instant cursorAt, Long cursorId, Limit limit);
 
+
+	@Query("select distinct r.userId from ExerciseRecord r where r.deletedAt is null and r.startedAt >= :since")
+	List<Long> findUserIdsStartedSince(Instant since);
+
 }

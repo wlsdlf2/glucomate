@@ -1,4 +1,6 @@
 # 테스트 전용 값. 운영 비밀키가 아니다
 glucomate:
+  scheduling:
+    enabled: false
   auth:
     jwt-secret: test-only-jwt-secret-0123456789abcdef
