@@ -42,6 +42,27 @@ class MemoryOutboxStore implements OutboxStore {
 
   @override
   Future<void> removeOtherUsers(int userId) async => items.removeWhere((e) => e.userId != userId);
+
+  @override
+  Future<void> adoptUnowned(int userId) async {
+    for (var i = 0; i < items.length; i++) {
+      final e = items[i];
+      if (e.userId == OutboxItem.unowned) {
+        items[i] = OutboxItem(
+          id: e.id,
+          userId: userId,
+          kind: e.kind,
+          clientRequestId: e.clientRequestId,
+          body: e.body,
+          createdAt: e.createdAt,
+          attempts: e.attempts,
+          nextAttemptAt: e.nextAttemptAt,
+          state: e.state,
+          failureCode: e.failureCode,
+        );
+      }
+    }
+  }
 }
 
 ServerException server(int status, String code) => ServerException(statusCode: status, code: code, message: 'm');
@@ -186,6 +207,17 @@ void main() {
 
     expect(store.items.map((i) => i.clientRequestId), ['mine']);
     expect(posted, ['mine']);
+  });
+
+  test('로그아웃 상태에서 넣은 기록은 마지막으로 로그인했던 사용자 것으로 둔다', () async {
+    failures['first'] = const NetworkException();
+    final s = sender();
+    await enqueue(s, 'first');
+    await s.idle;
+    userId = null;
+    await enqueue(s, 'while-signed-out');
+
+    expect(store.items.map((i) => i.userId), [7, 7]);
   });
 
   test('보내지 못한 건을 다시 보내거나 지울 수 있다', () async {
