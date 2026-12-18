@@ -50,6 +50,62 @@ void main() {
     sent = [];
   });
 
+  test('보낸 뒤 결과 알림이 실패해도 그 기록을 실패로 보지 않고 뒤 기록도 이어서 보낸다 (서버는 이미 받음)', () async {
+    final s = OutboxSender(
+      store: store,
+      clock: () => now,
+      currentUserId: () async => userId,
+      post: (kind, body) async {
+        posted.add(body['clientRequestId'] as String);
+        return {'id': posted.length};
+      },
+      schedule: (delay, callback) {
+        timers.add((delay, callback));
+        return Timer(const Duration(days: 365), () {});
+      },
+      onSent: (item, response) {
+        if (item.clientRequestId == 'a') throw StateError('알림 실패');
+      },
+    );
+    userId = null; // 로그인 전에 넣어 두고
+    await enqueue(s, 'a');
+    await enqueue(s, 'c');
+    userId = 7;
+
+    await s.flush();
+
+    expect(posted, ['a', 'c']);
+    expect(store.items, isEmpty);
+    expect(timers, isEmpty);
+  });
+
+  test('이미 돌고 있는 전송이 저장 화면의 기록을 먼저 보내도 그 결과를 저장 화면에 돌려준다', () async {
+    late OutboxSender s;
+    Future<Map<String, dynamic>?>? submitted;
+    s = OutboxSender(
+      store: store,
+      clock: () => now,
+      currentUserId: () async => userId,
+      post: (kind, body) async {
+        final key = body['clientRequestId'] as String;
+        posted.add(key);
+        if (key == 'a') {
+          // a를 보내는 사이에 다른 전송 요청(연결 복구 등)과 저장 화면의 b가 들어온다
+          unawaited(s.flush());
+          submitted = s.submit(OutboxKind.glucose, {'clientRequestId': 'b', 'valueMgDl': 100});
+        }
+        return {'id': posted.length};
+      },
+      schedule: (delay, callback) => Timer(const Duration(days: 365), () {}),
+    );
+
+    await enqueue(s, 'a');
+    await s.idle;
+
+    expect(posted, ['a', 'b']);
+    expect(await submitted, {'id': 2});
+  });
+
   test('넣으면 곧바로 보내고, 받았다고 하면 큐에서 지우고 결과를 알린다', () async {
     final s = sender();
     await enqueue(s, 'a');
