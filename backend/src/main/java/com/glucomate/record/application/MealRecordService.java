@@ -52,9 +52,12 @@ public class MealRecordService {
 
 	private final RecordWriteLock writeLock;
 
+	private final FavoriteMenuService favoriteMenus;
+
 	MealRecordService(MealRecordRepository records, MealRecordPolicy policy, UserService userService,
 			ApplicationEventPublisher events, Clock clock, PlatformTransactionManager transactionManager,
-			RecordPageReader pageReader, MealPairingService pairing, RecordWriteLock writeLock) {
+			RecordPageReader pageReader, MealPairingService pairing, RecordWriteLock writeLock,
+			FavoriteMenuService favoriteMenus) {
 		this.records = records;
 		this.policy = policy;
 		this.userService = userService;
@@ -64,6 +67,7 @@ public class MealRecordService {
 		this.pageReader = pageReader;
 		this.pairing = pairing;
 		this.writeLock = writeLock;
+		this.favoriteMenus = favoriteMenus;
 	}
 
 	/**
@@ -90,8 +94,9 @@ public class MealRecordService {
 		}
 		var recordedAt = input.recordedAt() != null ? input.recordedAt() : Micros.of(now);
 		// 유니크 제약 위반을 이벤트 발행 전에 알 수 있게 바로 반영한다
-		var record = records
-			.saveAndFlush(MealRecord.create(userId, command.clientRequestId(), input, recordedAt, Micros.of(now)));
+		var created = MealRecord.create(userId, command.clientRequestId(), input, recordedAt, Micros.of(now));
+		favoriteMenus.link(created, Micros.of(now));
+		var record = records.saveAndFlush(created);
 		events.publishEvent(new MealRecorded(record.getId(), userId, record.getMealType().name(), record.getEatenAt(),
 				record.getSource().name()));
 		// 다시 보낸 요청은 저장된 알림 시각을 돌려주므로, 새로 저장할 때만 계산한다
@@ -135,6 +140,7 @@ public class MealRecordService {
 			changes.eatenAtChanged(record.getId());
 		}
 		record.update(input, Micros.of(now));
+		favoriteMenus.link(record, Micros.of(now));
 		var saved = RecordEdits.flushed(() -> records.saveAndFlush(record));
 		events.publishEvent(new RecordUpdated(RECORD_TYPE, saved.getId(), userId));
 		pairing.recalculate(userId, changes);
