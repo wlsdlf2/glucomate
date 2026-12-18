@@ -117,6 +117,9 @@ glucomate:
     # I-07 저녁 시각 기준 (이 시각 전 · 이후)
     dinner-fasting:
       cutoff-hour: 20
+    # I-06 비교 기간 (최근 n일 vs 그 전 n일, 가정값)
+    fasting-trend:
+      period-days: 7
     # 같은 사용자의 재계산 요청을 첫 요청부터 이 시간 동안 묶는다 (설정값 표 2절)
     recompute-debounce-seconds: 30
     # 재계산 요청을 확인하는 주기 (가정값)

@@ -17,7 +17,7 @@ import jakarta.validation.constraints.Size;
 @ConfigurationProperties("glucomate.insight")
 public record InsightProperties(@Min(1) int windowDays, @Valid @NotNull MinSamples minSamples,
 		@Valid @NotNull CarbBucket carbBucket, @Valid @NotNull OutOfRange outOfRange,
-		@Valid @NotNull DinnerFasting dinnerFasting, @Min(0) int recomputeDebounceSeconds,
+		@Valid @NotNull DinnerFasting dinnerFasting, @Valid @NotNull FastingTrend fastingTrend, @Min(0) int recomputeDebounceSeconds,
 		@Min(1) int recomputePollSeconds, @NotBlank String fullRecomputeCron, @Min(0) int newBadgeDays) {
 
 	public record MinSamples(@Min(1) int carbBucket, @Min(1) int mealType, @Min(1) int exerciseGroup,
@@ -31,6 +31,9 @@ public record InsightProperties(@Min(1) int windowDays, @Valid @NotNull MinSampl
 	}
 
 	public record DinnerFasting(@Min(0) @Max(23) int cutoffHour) {
+	}
+
+	public record FastingTrend(@Min(1) int periodDays) {
 	}
 
 }

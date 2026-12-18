@@ -24,6 +24,7 @@ import com.glucomate.insight.domain.InsightOutcome;
 import com.glucomate.insight.domain.InsightSettings;
 import com.glucomate.insight.domain.MealKind;
 import com.glucomate.insight.domain.MealSample;
+import com.glucomate.insight.domain.ReadingContext;
 import com.glucomate.insight.domain.TargetRanges;
 import com.glucomate.insight.store.InsightStore;
 import com.glucomate.insight.store.RecomputeRequests;
@@ -159,7 +160,7 @@ public class InsightRecomputeService {
 		}).toList();
 		var readings = input.readings()
 			.stream()
-			.map(r -> new GlucoseSample(r.measuredAt(), r.valueMgDl(), r.context()))
+			.map(r -> new GlucoseSample(r.measuredAt(), r.valueMgDl(), ReadingContext.valueOf(r.context())))
 			.toList();
 		var fasting = input.fastingDays().stream().map(d -> new FastingSample(d.date(), d.valueMgDl())).toList();
 		var fastingTarget = users.fastingTargetOf(userId);
