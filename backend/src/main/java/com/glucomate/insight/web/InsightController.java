@@ -37,14 +37,23 @@ class InsightController {
 		var detail = insights.detail(userId, id);
 		var s = detail.summary();
 		return new DetailResponse(s.id(), s.type(), s.subjectKey(), s.title(), s.headline(), s.sampleSize(),
-				s.sampleUnit(), s.periodStart(), s.periodEnd(), s.isNew(), detail.groups());
+				s.sampleUnit(), s.periodStart(), s.periodEnd(), s.isNew(), detail.groups().stream().map(GroupResponse::of).toList());
 	}
 
 	record ItemsResponse<T>(List<T> items) {
 	}
 
 	record DetailResponse(long id, String type, String subjectKey, String title, String headline, int sampleSize,
-			String sampleUnit, LocalDate periodStart, LocalDate periodEnd, boolean isNew, List<InsightGroup> groups) {
+			String sampleUnit, LocalDate periodStart, LocalDate periodEnd, boolean isNew, List<GroupResponse> groups) {
+	}
+
+	/** 비교 그룹 하나 (차트 막대). 도메인 타입을 응답에 그대로 내보내지 않는다 */
+	record GroupResponse(String key, String label, int value, int count) {
+
+		static GroupResponse of(InsightGroup group) {
+			return new GroupResponse(group.key(), group.label(), group.value(), group.count());
+		}
+
 	}
 
 }
