@@ -213,7 +213,8 @@ class GlucoseRecordIntegrationTest {
 		void noGlucoseValue() {
 			var fields = Arrays.stream(GlucoseRecorded.class.getRecordComponents()).map(c -> c.getName()).toList();
 
-			assertThat(fields).containsExactlyInAnyOrder("recordId", "userId", "measuredAt", "context");
+			assertThat(fields).containsExactlyInAnyOrder("recordId", "userId", "measuredAt", "context", "recordedAt",
+					"receivedAt");
 		}
 
 	}

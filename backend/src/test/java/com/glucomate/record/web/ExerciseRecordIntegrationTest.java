@@ -187,7 +187,8 @@ class ExerciseRecordIntegrationTest {
 		void fields() {
 			var fields = Arrays.stream(ExerciseRecorded.class.getRecordComponents()).map(c -> c.getName()).toList();
 
-			assertThat(fields).containsExactlyInAnyOrder("recordId", "userId", "startedAt", "durationMin");
+			assertThat(fields).containsExactlyInAnyOrder("recordId", "userId", "startedAt", "durationMin", "recordedAt",
+					"receivedAt");
 		}
 
 	}
