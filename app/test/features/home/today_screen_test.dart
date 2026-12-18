@@ -7,6 +7,7 @@ import 'package:mocktail/mocktail.dart';
 import '../../support/screen_harness.dart';
 import '../insight/insight_fixture.dart';
 import '../records/timeline_fixture.dart';
+
 import 'package:glucomate/features/insight/insight.dart';
 
 void main() {
@@ -93,7 +94,9 @@ void main() {
     when(insightApi.list).thenAnswer((_) async => []);
     when(insightApi.progress).thenAnswer(
       (_) async => [
-        InsightProgress.fromJson(progressJson(type: 'I-05', title: '목표 범위 밖 시간대', remaining: 7, menuName: null, menuCount: 0)),
+        InsightProgress.fromJson(
+          progressJson(type: 'I-05', title: '목표 범위 밖 시간대', remaining: 7, menuName: null, menuCount: 0),
+        ),
         InsightProgress.fromJson(progressJson(remaining: 1)),
       ],
     );

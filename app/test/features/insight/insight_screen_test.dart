@@ -3,7 +3,6 @@ import 'package:glucomate/core/api/api_exception.dart';
 import 'package:glucomate/features/insight/insight.dart';
 import 'package:glucomate/features/insight/insight_detail_screen.dart';
 import 'package:glucomate/features/insight/insight_screen.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/screen_harness.dart';
@@ -37,7 +36,9 @@ void main() {
     });
 
     testWidgets('아직 인사이트가 없으면 안내와 진행도만', (tester) async {
-      stub(progress: [progressJson(type: 'I-05', title: '목표 범위 밖 시간대', remaining: 7, menuName: null, menuCount: 0)]);
+      stub(
+        progress: [progressJson(type: 'I-05', title: '목표 범위 밖 시간대', remaining: 7, menuName: null, menuCount: 0)],
+      );
 
       await pumpScreen(tester, const InsightScreen(), insightApi: api);
 
@@ -77,9 +78,8 @@ void main() {
     });
 
     testWidgets('없어진 인사이트(404)면 안내', (tester) async {
-      when(() => api.detail(1)).thenThrow(
-        const ServerException(statusCode: 404, code: 'NOT_FOUND', message: '요청한 정보를 찾을 수 없어요.'),
-      );
+      when(() => api.detail(1))
+          .thenThrow(const ServerException(statusCode: 404, code: 'NOT_FOUND', message: '요청한 정보를 찾을 수 없어요.'));
 
       await pumpScreen(tester, const InsightDetailScreen(id: 1), insightApi: api);
 

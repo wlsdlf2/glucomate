@@ -22,9 +22,16 @@ void main() {
       final detail = InsightDetail.fromJson(detailJson());
       expect(detail.chartCaption, '식후 평균 상승폭 · mg/dL');
       expect(detail.bars.map((b) => b.valueLabel), ['+38', '+44', '+62']);
-      expect(InsightDetail.fromJson(detailJson(groups: [
-        {'key': 'A', 'label': '많이', 'value': -3, 'count': 5},
-      ])).bars.single.valueLabel, '-3');
+      expect(
+        InsightDetail.fromJson(
+          detailJson(
+            groups: [
+              {'key': 'A', 'label': '많이', 'value': -3, 'count': 5},
+            ],
+          ),
+        ).bars.single.valueLabel,
+        '-3',
+      );
     });
 
     test('가장 큰 막대만 강조하고, 길이는 가장 큰 값을 75%로 맞춘다', () {
@@ -35,50 +42,72 @@ void main() {
     });
 
     test('값이 0 이하인 막대도 보이게 최소 길이를 둔다', () {
-      final bars = InsightDetail.fromJson(detailJson(groups: [
-        {'key': 'A', 'label': '안 걸은 날', 'value': 0, 'count': 4},
-        {'key': 'B', 'label': '걸은 날', 'value': -5, 'count': 4},
-      ])).bars;
+      final bars = InsightDetail.fromJson(
+        detailJson(
+          groups: [
+            {'key': 'A', 'label': '안 걸은 날', 'value': 0, 'count': 4},
+            {'key': 'B', 'label': '걸은 날', 'value': -5, 'count': 4},
+          ],
+        ),
+      ).bars;
       expect(bars.every((b) => b.fraction >= 0.04), isTrue);
     });
 
     test('범위 밖 시간대(I-05)는 비율 %', () {
-      final detail = InsightDetail.fromJson(detailJson(subjectKey: 'TIME_SLOT', groups: [
-        {'key': 'DAWN', 'label': '새벽', 'value': 10, 'count': 5},
-        {'key': 'EVENING', 'label': '저녁', 'value': 45, 'count': 11},
-      ]));
+      final detail = InsightDetail.fromJson(
+        detailJson(
+          subjectKey: 'TIME_SLOT',
+          groups: [
+            {'key': 'DAWN', 'label': '새벽', 'value': 10, 'count': 5},
+            {'key': 'EVENING', 'label': '저녁', 'value': 45, 'count': 11},
+          ],
+        ),
+      );
       expect(detail.chartCaption, '목표 범위 밖 비율 · %');
       expect(detail.bars.map((b) => b.valueLabel), ['10%', '45%']);
     });
 
     test('공복 추이(I-06)는 평균 막대 두 개와, 목표 범위 안 비율은 따로 한 줄', () {
-      final detail = InsightDetail.fromJson(detailJson(subjectKey: 'FASTING_TREND', groups: [
-        {'key': 'RECENT', 'label': '최근 7일', 'value': 104, 'count': 6},
-        {'key': 'PREVIOUS', 'label': '그 전 7일', 'value': 109, 'count': 5},
-        {'key': 'RECENT_IN_RANGE_PERCENT', 'label': '최근 7일 목표 범위 안', 'value': 83, 'count': 6},
-      ]));
+      final detail = InsightDetail.fromJson(
+        detailJson(
+          subjectKey: 'FASTING_TREND',
+          groups: [
+            {'key': 'RECENT', 'label': '최근 7일', 'value': 104, 'count': 6},
+            {'key': 'PREVIOUS', 'label': '그 전 7일', 'value': 109, 'count': 5},
+            {'key': 'RECENT_IN_RANGE_PERCENT', 'label': '최근 7일 목표 범위 안', 'value': 83, 'count': 6},
+          ],
+        ),
+      );
       expect(detail.chartCaption, '공복 평균 · mg/dL');
       expect(detail.bars.map((b) => '${b.label} ${b.valueLabel}'), ['최근 7일 104', '그 전 7일 109']);
       expect(detail.extraLine, '최근 7일 목표 범위 안 83%');
     });
 
     test('전날 저녁(I-07)은 다음 날 공복 평균', () {
-      final detail = InsightDetail.fromJson(detailJson(subjectKey: 'DINNER_TIME', groups: [
-        {'key': 'BEFORE_CUTOFF', 'label': '20시 전', 'value': 101, 'count': 6},
-        {'key': 'AFTER_CUTOFF', 'label': '20시 이후', 'value': 110, 'count': 6},
-      ]));
+      final detail = InsightDetail.fromJson(
+        detailJson(
+          subjectKey: 'DINNER_TIME',
+          groups: [
+            {'key': 'BEFORE_CUTOFF', 'label': '20시 전', 'value': 101, 'count': 6},
+            {'key': 'AFTER_CUTOFF', 'label': '20시 이후', 'value': 110, 'count': 6},
+          ],
+        ),
+      );
       expect(detail.chartCaption, '다음 날 공복 평균 · mg/dL');
       expect(detail.bars.map((b) => b.valueLabel), ['101', '110']);
       expect(detail.extraLine, isNull);
     });
 
     test('기준 설명은 표본 단위에 맞춰', () {
-      expect(InsightDetail.fromJson(detailJson()).basisLine,
-          '식전·식후 혈당이 모두 있는 식사 19건 기준이에요. 기록이 더 쌓이면 달라질 수 있어요.');
-      expect(InsightDetail.fromJson({...detailJson(), 'sampleUnit': 'READING', 'sampleSize': 24}).basisLine,
-          '혈당 측정 24건 기준이에요. 기록이 더 쌓이면 달라질 수 있어요.');
-      expect(InsightDetail.fromJson({...detailJson(), 'sampleUnit': 'FASTING', 'sampleSize': 12}).basisLine,
-          '공복 혈당 12건 기준이에요. 기록이 더 쌓이면 달라질 수 있어요.');
+      expect(InsightDetail.fromJson(detailJson()).basisLine, '식전·식후 혈당이 모두 있는 식사 19건 기준이에요. 기록이 더 쌓이면 달라질 수 있어요.');
+      expect(
+        InsightDetail.fromJson({...detailJson(), 'sampleUnit': 'READING', 'sampleSize': 24}).basisLine,
+        '혈당 측정 24건 기준이에요. 기록이 더 쌓이면 달라질 수 있어요.',
+      );
+      expect(
+        InsightDetail.fromJson({...detailJson(), 'sampleUnit': 'FASTING', 'sampleSize': 12}).basisLine,
+        '공복 혈당 12건 기준이에요. 기록이 더 쌓이면 달라질 수 있어요.',
+      );
     });
   });
 
@@ -110,7 +139,9 @@ void main() {
 
     test('홈에는 가장 가까운 것 하나: "제목까지 n건(번) 남았어요"', () {
       final list = [
-        InsightProgress.fromJson(progressJson(type: 'I-05', title: '목표 범위 밖 시간대', remaining: 7, menuName: null, menuCount: 0)),
+        InsightProgress.fromJson(
+          progressJson(type: 'I-05', title: '목표 범위 밖 시간대', remaining: 7, menuName: null, menuCount: 0),
+        ),
         InsightProgress.fromJson(progressJson(remaining: 1)),
       ];
       expect(nearestProgress(list)!.homeLine, '자주 먹는 메뉴 반응까지 1번 남았어요');
