@@ -16,25 +16,30 @@ class RecordRewardListener {
 
 	private final RewardGrantService grants;
 
-	RecordRewardListener(RewardGrantService grants) {
+	private final RecordDayService days;
+
+	RecordRewardListener(RewardGrantService grants, RecordDayService days) {
 		this.grants = grants;
+		this.days = days;
 	}
 
 	@ApplicationModuleListener
 	void on(GlucoseRecorded event) {
-		if (!"FASTING".equals(event.context())) {
-			return;
+		var action = new RewardAction(RewardReason.FASTING_RECORDED, null, event.measuredAt(), event.recordedAt(),
+				event.receivedAt());
+		if ("FASTING".equals(event.context())) {
+			grants.grant(event.userId(), action,
+					new RewardSource("GLUCOSE", event.recordId(), "FASTING:" + event.recordId()));
 		}
-		grants.grant(event.userId(), new RewardAction(RewardReason.FASTING_RECORDED, null, event.measuredAt(),
-				event.recordedAt(), event.receivedAt()),
-				new RewardSource("GLUCOSE", event.recordId(), "FASTING:" + event.recordId()));
+		days.recorded(event.userId(), action);
 	}
 
 	@ApplicationModuleListener
 	void on(MealRecorded event) {
-		grants.grant(event.userId(), new RewardAction(RewardReason.MEAL_RECORDED, event.mealType(), event.eatenAt(),
-				event.recordedAt(), event.receivedAt()),
-				new RewardSource("MEAL", event.recordId(), "MEAL:" + event.recordId()));
+		var action = new RewardAction(RewardReason.MEAL_RECORDED, event.mealType(), event.eatenAt(),
+				event.recordedAt(), event.receivedAt());
+		grants.grant(event.userId(), action, new RewardSource("MEAL", event.recordId(), "MEAL:" + event.recordId()));
+		days.recorded(event.userId(), action);
 	}
 
 	@ApplicationModuleListener
@@ -46,9 +51,11 @@ class RecordRewardListener {
 
 	@ApplicationModuleListener
 	void on(ExerciseRecorded event) {
-		grants.grant(event.userId(), new RewardAction(RewardReason.EXERCISE_RECORDED, null, event.startedAt(),
-				event.recordedAt(), event.receivedAt()),
+		var action = new RewardAction(RewardReason.EXERCISE_RECORDED, null, event.startedAt(), event.recordedAt(),
+				event.receivedAt());
+		grants.grant(event.userId(), action,
 				new RewardSource("EXERCISE", event.recordId(), "EXERCISE:" + event.recordId()));
+		days.recorded(event.userId(), action);
 	}
 
 }
