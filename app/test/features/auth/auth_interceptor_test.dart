@@ -149,16 +149,18 @@ void main() {
 
     test('갱신하는 사이 로그아웃해 토큰이 지워졌으면 갱신 결과를 저장하지 않는다', () async {
       server = acceptsOnlyNewToken();
+      final refreshStarted = Completer<void>();
       final gate = Completer<void>();
       final dio = build(
         refresh: (_) async {
+          refreshStarted.complete();
           await gate.future;
           return _new;
         },
       );
 
       final request = dio.get('/data');
-      await Future<void>.delayed(Duration.zero);
+      await refreshStarted.future;
       await store.clear(); // 갱신 응답을 기다리는 사이 로그아웃
       gate.complete();
 
