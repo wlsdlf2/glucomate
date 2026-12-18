@@ -75,7 +75,7 @@ void main() {
     await tester.tap(find.text('지우기'));
     await tester.pumpAndSettle();
     expect(find.text('이 기록을 지울까요?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, '지우기'));
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('지우기')));
     await tester.pumpAndSettle();
     expect(store.items.map((i) => i.id), [1]);
     expect(find.text('보내지 못한 기록이 없어요'), findsOneWidget);

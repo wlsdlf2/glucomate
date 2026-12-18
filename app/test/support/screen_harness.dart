@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/core/api/api_exception.dart';
@@ -30,6 +32,8 @@ OutboxSender memoryOutbox({MemoryOutboxStore? store}) => OutboxSender(
   clock: () => testNow.toUtc(),
   currentUserId: () async => 7,
   post: (kind, body) async => throw const NetworkException(),
+  // 다시 시도 예약은 하지 않는다 (테스트가 끝난 뒤 남는 타이머가 없게)
+  schedule: (delay, callback) => Timer(Duration.zero, () {})..cancel(),
 );
 
 /// 서울 2026-12-16(수) 15:00
