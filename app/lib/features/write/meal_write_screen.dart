@@ -12,9 +12,11 @@ import 'record_forms.dart';
 import 'records_api.dart';
 import 'write_widgets.dart';
 
-/// S07 식사 적기. 끼니는 시간대로 기본값, 메뉴 · 탄수 정도는 고르지 않아도 된다
+/// S07 식사 적기. 끼니는 시간대로 기본값, 메뉴 · 탄수 정도는 고르지 않아도 된다. [edit]가 있으면 고치기 · 지우기
 class MealWriteScreen extends ConsumerStatefulWidget {
-  const MealWriteScreen({super.key});
+  const MealWriteScreen({super.key, this.edit});
+
+  final MealItem? edit;
 
   @override
   ConsumerState<MealWriteScreen> createState() => _MealWriteScreenState();
@@ -33,7 +35,31 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
   void initState() {
     super.initState();
     final now = ref.read(clockProvider)();
-    _form = MealForm(clientRequestId: const Uuid().v4(), mealType: mealTypeFor(now), eatenAt: now);
+    final edit = widget.edit;
+    _form = edit != null
+        ? MealForm.edit(edit)
+        : MealForm(clientRequestId: const Uuid().v4(), mealType: mealTypeFor(now), eatenAt: now);
+    _menu.text = _form.menu;
+  }
+
+  bool get _editing => widget.edit != null;
+
+  Future<void> _delete() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref.read(recordsApiProvider).deleteRecord(RecordKind.meal, _form.recordId!);
+      if (!mounted) return;
+      closeAfterSave(context, ref, '지웠어요');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = saveErrorMessage(e);
+      });
+    }
   }
 
   @override
@@ -48,21 +74,27 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
       _error = null;
     });
     try {
-      final form = formToSend<MealForm>(
-        _form.copyWith(menu: _menu.text),
-        _sentContent,
-        (f) => f.content,
-        (f) => f.withClientRequestId(const Uuid().v4()),
-      );
+      final api = ref.read(recordsApiProvider);
+      // 고치기(PATCH)는 version으로 겹침을 막아 멱등 키가 없다
+      final form = _editing
+          ? _form.copyWith(menu: _menu.text)
+          : formToSend<MealForm>(
+              _form.copyWith(menu: _menu.text),
+              _sentContent,
+              (f) => f.content,
+              (f) => f.withClientRequestId(const Uuid().v4()),
+            );
       _form = form;
       _sentContent = form.content;
-      final saved = await ref.read(recordsApiProvider).createMeal(form);
+      final saved = _editing ? await api.updateMeal(form) : await api.createMeal(form);
       if (!mounted) return;
       final alarmAt = saved.postMealAlarmAt;
       closeAfterSave(
         context,
         ref,
-        alarmAt == null ? '저장했어요' : '${formatTime(ref.read(localTimeProvider)(alarmAt))}에 식후 혈당을 알려드릴게요',
+        alarmAt == null
+            ? (_editing ? '고쳤어요' : '저장했어요')
+            : '${formatTime(ref.read(localTimeProvider)(alarmAt))}에 식후 혈당을 알려드릴게요',
       );
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -76,8 +108,11 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
   @override
   Widget build(BuildContext context) {
     final now = ref.watch(clockProvider)();
+    final shown = shownTime(_form.eatenAt, ref.watch(localTimeProvider));
+    final carbsG = _form.carbsG;
     return WriteScaffold(
-      title: '식사 적기',
+      title: _editing ? '식사 고치기' : '식사 적기',
+      onDelete: _editing ? _delete : null,
       saving: _saving,
       error: _error,
       onSave: _save,
@@ -105,13 +140,18 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
               ),
           ],
         ),
+        if (carbsG != null && _form.carbs == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text('탄수 ${carbsG}g로 적었어요. 정도를 고르면 바뀌어요.', style: Theme.of(context).textTheme.bodySmall),
+          ),
         SettingsCard(
           rows: [
             SettingsRow(
               label: '먹은 시각',
-              value: recordTimeLabel(_form.eatenAt, now),
+              value: recordTimeLabel(shown, now),
               onTap: () async {
-                final picked = await pickRecordTime(context, initial: _form.eatenAt, now: now);
+                final picked = await pickRecordTime(context, initial: shown, now: now);
                 if (picked != null) setState(() => _form = _form.copyWith(eatenAt: picked));
               },
             ),

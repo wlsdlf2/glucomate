@@ -25,7 +25,10 @@ const _presetMinutes = [10, 15, 30];
 
 /// S08 운동 적기. '식후 운동' 여부는 서버가 정하므로 저장 전에 안내하지 않는다
 class ExerciseWriteScreen extends ConsumerStatefulWidget {
-  const ExerciseWriteScreen({super.key});
+  const ExerciseWriteScreen({super.key, this.edit});
+
+  /// 있으면 고치기 · 지우기
+  final ExerciseItem? edit;
 
   @override
   ConsumerState<ExerciseWriteScreen> createState() => _ExerciseWriteScreenState();
@@ -43,7 +46,31 @@ class _ExerciseWriteScreenState extends ConsumerState<ExerciseWriteScreen> {
   @override
   void initState() {
     super.initState();
-    _form = ExerciseForm(clientRequestId: const Uuid().v4(), startedAt: ref.read(clockProvider)());
+    final edit = widget.edit;
+    _form = edit != null
+        ? ExerciseForm.edit(edit)
+        : ExerciseForm(clientRequestId: const Uuid().v4(), startedAt: ref.read(clockProvider)());
+    _custom = !_presetMinutes.contains(_form.durationMin);
+  }
+
+  bool get _editing => widget.edit != null;
+
+  Future<void> _delete() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref.read(recordsApiProvider).deleteRecord(RecordKind.exercise, _form.recordId!);
+      if (!mounted) return;
+      closeAfterSave(context, ref, '지웠어요');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = saveErrorMessage(e);
+      });
+    }
   }
 
   Future<void> _save() async {
@@ -52,17 +79,25 @@ class _ExerciseWriteScreenState extends ConsumerState<ExerciseWriteScreen> {
       _error = null;
     });
     try {
-      final form = formToSend<ExerciseForm>(
-        _form,
-        _sentContent,
-        (f) => f.content,
-        (f) => f.withClientRequestId(const Uuid().v4()),
-      );
+      final api = ref.read(recordsApiProvider);
+      // 고치기(PATCH)는 version으로 겹침을 막아 멱등 키가 없다
+      final form = _editing
+          ? _form
+          : formToSend<ExerciseForm>(
+              _form,
+              _sentContent,
+              (f) => f.content,
+              (f) => f.withClientRequestId(const Uuid().v4()),
+            );
       _form = form;
       _sentContent = form.content;
-      await ref.read(recordsApiProvider).createExercise(form);
+      if (_editing) {
+        await api.updateExercise(form);
+      } else {
+        await api.createExercise(form);
+      }
       if (!mounted) return;
-      closeAfterSave(context, ref, '저장했어요');
+      closeAfterSave(context, ref, _editing ? '고쳤어요' : '저장했어요');
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -106,6 +141,7 @@ class _ExerciseWriteScreenState extends ConsumerState<ExerciseWriteScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final now = ref.watch(clockProvider)();
+    final shown = shownTime(_form.startedAt, ref.watch(localTimeProvider));
     final kinds = _kindChips.entries.toList();
     Widget kindChip(MapEntry<ExerciseKind, String> entry) => GmChoiceChip(
       label: entry.value,
@@ -113,7 +149,8 @@ class _ExerciseWriteScreenState extends ConsumerState<ExerciseWriteScreen> {
       onTap: () => setState(() => _form = _form.copyWith(kind: entry.key)),
     );
     return WriteScaffold(
-      title: '운동 적기',
+      title: _editing ? '운동 고치기' : '운동 적기',
+      onDelete: _editing ? _delete : null,
       saving: _saving,
       error: _error,
       onSave: _form.canSave ? _save : null,
@@ -164,9 +201,9 @@ class _ExerciseWriteScreenState extends ConsumerState<ExerciseWriteScreen> {
             ),
             SettingsRow(
               label: '시작 시각',
-              value: recordTimeLabel(_form.startedAt, now),
+              value: recordTimeLabel(shown, now),
               onTap: () async {
-                final picked = await pickRecordTime(context, initial: _form.startedAt, now: now);
+                final picked = await pickRecordTime(context, initial: shown, now: now);
                 if (picked != null) setState(() => _form = _form.copyWith(startedAt: picked));
               },
             ),

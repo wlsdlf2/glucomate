@@ -10,6 +10,7 @@ import '../../core/theme/gm_tokens.dart';
 import '../../core/widgets/gm_choice_chip.dart';
 import '../records/timeline.dart';
 import '../records/timeline_api.dart';
+import '../records/timeline_rows.dart';
 import 'record_forms.dart';
 import 'records_api.dart';
 import 'safety_notice_screen.dart';
@@ -24,11 +25,13 @@ const _contextChips = {
   GlucoseContext.other: '기타',
 };
 
-/// S06 혈당 적기. 측정 구분 기본값은 서버의 공복 제안으로 정한다 (홈 공복 타일에서 열면 공복)
+/// S06 혈당 적기. 측정 구분 기본값은 서버의 공복 제안으로 정한다 (홈 공복 타일에서 열면 공복).
+/// [edit]가 있으면 그 기록을 불러와 고치기 · 지우기
 class GlucoseWriteScreen extends ConsumerStatefulWidget {
-  const GlucoseWriteScreen({super.key, this.initialContext});
+  const GlucoseWriteScreen({super.key, this.initialContext, this.edit});
 
   final GlucoseContext? initialContext;
+  final GlucoseRef? edit;
 
   @override
   ConsumerState<GlucoseWriteScreen> createState() => _GlucoseWriteScreenState();
@@ -48,6 +51,13 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
   /// 낮거나 매우 높은 수치로 저장됨: 안내를 보여 준다
   GlucoseSaved? _saved;
 
+  /// 고칠 기록을 불러오는 중 · 못 불러옴
+  bool _loading = false;
+  String? _loadError;
+  bool _loadRetryable = false;
+
+  bool get _editing => widget.edit != null;
+
   @override
   void initState() {
     super.initState();
@@ -57,7 +67,58 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
       measuredAt: now,
       context: widget.initialContext ?? GlucoseContext.other,
     );
-    if (widget.initialContext == null) _askFastingSuggestion(now);
+    if (_editing) {
+      _load();
+    } else if (widget.initialContext == null) {
+      _askFastingSuggestion(now);
+    }
+  }
+
+  Future<void> _load() async {
+    final edit = widget.edit!;
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    try {
+      final record = await ref.read(recordsApiProvider).findGlucose(edit.id, edit.measuredAt);
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        if (record == null) {
+          _loadError = '기록을 찾지 못했어요. 이미 지워졌을 수 있어요.';
+          _loadRetryable = false;
+        } else {
+          _form = GlucoseForm.edit(record);
+          _value.text = _form.valueText;
+        }
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = e.message;
+        _loadRetryable = true;
+      });
+    }
+  }
+
+  Future<void> _delete() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref.read(recordsApiProvider).deleteRecord(RecordKind.glucose, _form.recordId!);
+      if (!mounted) return;
+      closeAfterSave(context, ref, '지웠어요');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = saveErrorMessage(e);
+      });
+    }
   }
 
   @override
@@ -85,18 +146,22 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
       _error = null;
     });
     try {
-      final form = formToSend<GlucoseForm>(
-        _form,
-        _sentContent,
-        (f) => f.content,
-        (f) => f.withClientRequestId(const Uuid().v4()),
-      );
+      final api = ref.read(recordsApiProvider);
+      // 고치기(PATCH)는 version으로 겹침을 막아 멱등 키가 없다
+      final form = _editing
+          ? _form
+          : formToSend<GlucoseForm>(
+              _form,
+              _sentContent,
+              (f) => f.content,
+              (f) => f.withClientRequestId(const Uuid().v4()),
+            );
       _form = form;
       _sentContent = form.content;
-      final saved = await ref.read(recordsApiProvider).createGlucose(form);
+      final saved = _editing ? await api.updateGlucose(form) : await api.createGlucose(form);
       if (!mounted) return;
       if (saved.safetyNotice == null) {
-        closeAfterSave(context, ref, '저장했어요');
+        closeAfterSave(context, ref, _editing ? '고쳤어요' : '저장했어요');
         return;
       }
       // 안내는 이 화면 안에서 보여 준다. 새 경로로 바꾸면 go_router가 관리하는 이 화면이 스택에 남는다
@@ -130,7 +195,11 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final now = ref.watch(clockProvider)();
+    final toLocal = ref.watch(localTimeProvider);
     final saved = _saved;
+    if (_loading || _loadError != null) {
+      return LoadingOrMessage(title: '혈당 고치기', message: _loadError, onRetry: _loadRetryable ? _load : null);
+    }
     if (saved != null) {
       return SafetyNoticeScreen(
         notice: saved.safetyNotice!,
@@ -139,8 +208,10 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
         onDone: () => Navigator.of(context).pop(),
       );
     }
+    final shown = shownTime(_form.measuredAt, toLocal);
     return WriteScaffold(
-      title: '혈당 적기',
+      title: _editing ? '혈당 고치기' : '혈당 적기',
+      onDelete: _editing ? _delete : null,
       saving: _saving,
       error: _error,
       onSave: _form.canSave ? _save : null,
@@ -210,9 +281,9 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
           rows: [
             SettingsRow(
               label: '측정 시각',
-              value: recordTimeLabel(_form.measuredAt, now),
+              value: recordTimeLabel(shown, now),
               onTap: () async {
-                final picked = await pickRecordTime(context, initial: _form.measuredAt, now: now);
+                final picked = await pickRecordTime(context, initial: shown, now: now);
                 if (picked != null) setState(() => _form = _form.copyWith(measuredAt: picked));
               },
             ),

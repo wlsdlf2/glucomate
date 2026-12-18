@@ -10,6 +10,7 @@ import '../../features/login/login_screen.dart';
 import '../../features/my/my_screen.dart';
 import '../../features/records/records_screen.dart';
 import '../../features/records/timeline.dart';
+import '../../features/records/timeline_rows.dart';
 import '../../features/records/write_routes.dart';
 import '../../features/write/exercise_write_screen.dart';
 import '../../features/write/glucose_write_screen.dart';
@@ -44,10 +45,18 @@ final routerProvider = Provider<GoRouter>((ref) {
           initialContext: state.uri.queryParameters['context'] == GlucoseContext.fasting.code
               ? GlucoseContext.fasting
               : null,
+          edit: state.extra is GlucoseRef ? state.extra! as GlucoseRef : null,
         ),
       ),
-      GoRoute(path: WriteRoutes.meal, builder: (context, state) => const MealWriteScreen()),
-      GoRoute(path: WriteRoutes.exercise, builder: (context, state) => const ExerciseWriteScreen()),
+      GoRoute(
+        path: WriteRoutes.meal,
+        builder: (context, state) => MealWriteScreen(edit: state.extra is MealItem ? state.extra! as MealItem : null),
+      ),
+      GoRoute(
+        path: WriteRoutes.exercise,
+        builder: (context, state) =>
+            ExerciseWriteScreen(edit: state.extra is ExerciseItem ? state.extra! as ExerciseItem : null),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => Scaffold(
           body: shell,
