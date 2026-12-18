@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/features/home/today_screen.dart';
+import 'package:glucomate/core/api/api_exception.dart';
 import 'package:glucomate/features/records/timeline.dart';
+import 'package:glucomate/features/reward/wallet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -28,6 +30,27 @@ void main() {
     expect(find.text('혈당 적기'), findsOneWidget);
     expect(find.text('식사 적기'), findsOneWidget);
     verify(() => api.day(DateTime(2026, 12, 16))).called(1);
+  });
+
+  testWidgets('방 위에 별사탕 잔액을 보여 준다', (tester) async {
+    when(() => api.day(any())).thenAnswer((_) async => TimelineDay.fromJson(dayJson()));
+    final wallets = MockWalletApi();
+    when(wallets.wallet).thenAnswer((_) async => const Wallet(balance: 24, earnedToday: 4, dailyCap: 15, recent: []));
+
+    await pumpScreen(tester, const TodayScreen(), timelineApi: api, walletApi: wallets);
+
+    expect(find.descendant(of: find.byKey(const Key('star-balance')), matching: find.text('24')), findsOneWidget);
+  });
+
+  testWidgets('잔액을 못 불러오면 잔액 표시를 숨긴다', (tester) async {
+    when(() => api.day(any())).thenAnswer((_) async => TimelineDay.fromJson(dayJson()));
+    final wallets = MockWalletApi();
+    when(wallets.wallet).thenAnswer((_) async => throw const NetworkException());
+
+    await pumpScreen(tester, const TodayScreen(), timelineApi: api, walletApi: wallets);
+
+    expect(find.byKey(const Key('star-balance')), findsNothing);
+    expect(find.byKey(const Key('mallang-room')), findsOneWidget);
   });
 
   testWidgets('공복 혈당을 적었으면 타일에 완료와 시각 · 수치', (tester) async {

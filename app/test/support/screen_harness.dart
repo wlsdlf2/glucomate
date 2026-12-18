@@ -10,6 +10,8 @@ import 'package:glucomate/features/insight/insight_api.dart';
 import 'package:glucomate/features/outbox/outbox_providers.dart';
 import 'package:glucomate/features/outbox/outbox_sender.dart';
 import 'package:glucomate/features/records/timeline_api.dart';
+import 'package:glucomate/features/reward/wallet.dart';
+import 'package:glucomate/features/reward/wallet_api.dart';
 import 'package:glucomate/features/write/records_api.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -19,6 +21,15 @@ import 'memory_outbox_store.dart';
 class MockTimelineApi extends Mock implements TimelineApi {}
 
 class MockRecordsApi extends Mock implements RecordsApi {}
+
+class MockWalletApi extends Mock implements WalletApi {}
+
+/// 별사탕을 쓰지 않는 화면 테스트: 잔액 10, 지급 없음 (늘 같은 지갑이라 저장 뒤 안내도 없음)
+class _QuietWalletApi extends Mock implements WalletApi {
+  _QuietWalletApi() {
+    when(wallet).thenAnswer((_) async => const Wallet(balance: 10, earnedToday: 0, dailyCap: 15, recent: []));
+  }
+}
 
 class _EmptyInsightApi extends Mock implements InsightApi {
   _EmptyInsightApi() {
@@ -52,6 +63,7 @@ Future<void> pumpScreen(
   TimelineApi? timelineApi,
   RecordsApi? recordsApi,
   InsightApi? insightApi,
+  WalletApi? walletApi,
   OutboxSender? outbox,
   DateTime? now,
   DateTime Function()? clock,
@@ -65,6 +77,7 @@ Future<void> pumpScreen(
         recordsApiProvider.overrideWithValue(recordsApi ?? MockRecordsApi()),
         // 인사이트를 쓰지 않는 화면 테스트는 빈 목록 · 빈 진행도
         insightApiProvider.overrideWithValue(insightApi ?? _EmptyInsightApi()),
+        walletApiProvider.overrideWithValue(walletApi ?? _QuietWalletApi()),
         // 기기 DB 대신 메모리 큐 (보내기는 하지 않음)
         outboxSenderProvider.overrideWithValue(outbox ?? memoryOutbox()),
         clockProvider.overrideWithValue(clock ?? () => now ?? testNow),
