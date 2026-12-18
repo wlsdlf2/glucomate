@@ -15,8 +15,10 @@ public class WeeklyGoal {
 		this.settings = settings;
 	}
 
-	public boolean reached(Set<LocalDate> recordedDays) {
-		return recordedDays.size() >= settings.weeklyGoalDays();
+	/** 그 주(월 ~ 일) 안에 기록한 날만 센다 */
+	public boolean reached(Week week, Set<LocalDate> recordedDays) {
+		long inWeek = recordedDays.stream().filter(week::contains).count();
+		return inWeek >= settings.weeklyGoalDays();
 	}
 
 	/** 멱등 키용 ISO 주 (예: 2026-W51) */
@@ -30,6 +32,11 @@ public class WeeklyGoal {
 	}
 
 	public record Week(LocalDate first, LocalDate last) {
+
+		public boolean contains(LocalDate date) {
+			return !date.isBefore(first) && !date.isAfter(last);
+		}
+
 	}
 
 }

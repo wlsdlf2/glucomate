@@ -1,7 +1,5 @@
 package com.glucomate.reward.domain;
 
-import java.util.Set;
-
 /**
  * 사용자마다 다른 종류별 상한.
  *
@@ -10,11 +8,17 @@ import java.util.Set;
  */
 public record UserLimits(int pairMeals, int medicationTimes) {
 
-	private static final Set<String> ALL_MEALS = Set.of("DAILY_3_PLUS", "CGM");
+	/** 측정 빈도 맞춤 표의 '고른 끼니 1개' */
+	static final int CHOSEN_MEAL = 1;
 
-	/** 측정 빈도 맞춤 표: '하루 3회 이상' · 'CGM'은 기록한 모든 끼니(3), 나머지는 고른 끼니 1개 */
-	public static int pairMealsFor(String measureFrequency) {
-		return ALL_MEALS.contains(measureFrequency) ? 3 : 1;
+	/** 측정 빈도 맞춤 표의 '기록한 모든 끼니': 아침 · 점심 · 저녁 (간식은 짝 보상 대상 아님) */
+	static final int EVERY_MEAL = 3;
+
+	/**
+	 * @param everyMeal 측정 빈도가 '하루 3회 이상' · 'CGM'이라 모든 끼니가 대상인지 (빈도 값은 user 모듈이 정한다)
+	 */
+	public static int pairMealsFor(boolean everyMeal) {
+		return everyMeal ? EVERY_MEAL : CHOSEN_MEAL;
 	}
 
 }

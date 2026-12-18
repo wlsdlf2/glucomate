@@ -12,4 +12,10 @@ import java.time.Instant;
  */
 public record RewardAction(RewardReason reason, String detail, Instant actionAt, Instant recordedAt,
 		Instant receivedAt) {
+
+	/** 하루 · 몰아 적기를 따지는 행동 시각. 서버가 받은 시각보다 늦으면(미래) 받은 시각으로 본다 (내일 몫을 미리 받지 않게) */
+	public Instant effectiveAt() {
+		return actionAt.isAfter(receivedAt) ? receivedAt : actionAt;
+	}
+
 }

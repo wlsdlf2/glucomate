@@ -1,6 +1,7 @@
 package com.glucomate.reward.domain;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 별사탕 지급량 (기능 명세 F-11 '지급 표 · 지급 규칙'). 상한까지 남은 만큼만 주고, 못 주면 0.
@@ -33,7 +34,7 @@ public class RewardPolicy {
 
 	/** 몰아 적기 · 기기 시계 조작: 기록은 저장하되 보상 없음 */
 	private boolean backfilled(RewardAction action) {
-		return action.actionAt().isBefore(action.recordedAt().minus(settings.backfillCutoff()))
+		return action.effectiveAt().isBefore(action.recordedAt().minus(settings.backfillCutoff()))
 				|| action.recordedAt().isBefore(action.receivedAt().minus(settings.clockSkewLimit()));
 	}
 
@@ -44,7 +45,7 @@ public class RewardPolicy {
 		}
 		long given = today.stream()
 			.filter(g -> g.reason() == reason && g.amount() > 0)
-			.filter(g -> reason != RewardReason.MEAL_RECORDED || g.detail().equals(action.detail()))
+			.filter(g -> reason != RewardReason.MEAL_RECORDED || Objects.equals(g.detail(), action.detail()))
 			.count();
 		return switch (reason) {
 			case FASTING_RECORDED, MEAL_RECORDED, EXERCISE_RECORDED, MISSION_DAY -> given >= 1;
