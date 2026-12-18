@@ -26,11 +26,13 @@ CREATE UNIQUE INDEX uq_insights_active ON insights (user_id, type, subject_key) 
 
 -- 재계산 요청: 사용자당 한 줄. 첫 요청 시각을 유지해 기록이 계속 와도 계산이 밀리지 않고,
 -- 계산 시작 때 읽은 last_requested_at이 그대로일 때만 지워 계산 중에 들어온 요청을 잃지 않는다 (docs/decisions.md)
+-- 계산이 실패하면 failures를 늘리고 requested_at을 뒤로 미뤄 다른 사용자를 막지 않는다
 CREATE TABLE insight_recompute_requests
 (
     user_id           BIGINT PRIMARY KEY REFERENCES users (id),
     requested_at      TIMESTAMP WITH TIME ZONE NOT NULL,
-    last_requested_at TIMESTAMP WITH TIME ZONE NOT NULL
+    last_requested_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    failures          INT                      NOT NULL DEFAULT 0
 );
 
 CREATE INDEX idx_insight_recompute_requests_due ON insight_recompute_requests (requested_at);

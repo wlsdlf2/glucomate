@@ -18,7 +18,8 @@ import jakarta.validation.constraints.Size;
 public record InsightProperties(@Min(1) int windowDays, @Valid @NotNull MinSamples minSamples,
 		@Valid @NotNull CarbBucket carbBucket, @Valid @NotNull OutOfRange outOfRange,
 		@Valid @NotNull DinnerFasting dinnerFasting, @Valid @NotNull FastingTrend fastingTrend, @Min(0) int recomputeDebounceSeconds,
-		@Min(1) int recomputePollSeconds, @NotBlank String fullRecomputeCron, @Min(0) int newBadgeDays) {
+		@Min(1) int recomputePollSeconds, @Min(1) int recomputeBatchSize, @Min(1) int recomputeFailureMaxDelayMinutes,
+		@NotBlank String fullRecomputeCron, @Min(0) int newBadgeDays) {
 
 	public record MinSamples(@Min(1) int carbBucket, @Min(1) int mealType, @Min(1) int exerciseGroup,
 			@Min(1) int menu, @Min(1) int outOfRange, @Min(1) int fastingPeriod, @Min(1) int dinnerFasting) {

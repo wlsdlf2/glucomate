@@ -4,9 +4,12 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.TreeSet;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -28,6 +31,7 @@ import com.glucomate.insight.domain.ReadingContext;
 import com.glucomate.insight.domain.TargetRanges;
 import com.glucomate.insight.store.InsightStore;
 import com.glucomate.insight.store.RecomputeRequests;
+import com.glucomate.insight.store.RecomputeRequests.Claim;
 import com.glucomate.record.RecordReadService;
 import com.glucomate.record.RecordReadService.InsightInput;
 import com.glucomate.user.UserService;
@@ -39,8 +43,7 @@ import com.glucomate.user.UserService;
 @Service
 public class InsightRecomputeService {
 
-	/** 한 번 돌 때 계산하는 최대 사용자 수 (다음 주기에 이어서) */
-	static final int MAX_PER_RUN = 100;
+	private static final Logger log = LoggerFactory.getLogger(InsightRecomputeService.class);
 
 	private final RecomputeRequests requests;
 
@@ -83,24 +86,50 @@ public class InsightRecomputeService {
 	}
 
 	/**
-	 * 첫 요청 뒤 묶는 시간이 지난 요청을 하나씩 잠가 계산한다. 계산한 사용자 수를 돌려준다. 사용자마다 트랜잭션을 나눠, 한
-	 * 사용자의 실패가 다른 사용자를 막지 않는다.
+	 * 첫 요청 뒤 묶는 시간이 지난 요청을 하나씩 잠가 계산한다. 계산한 사용자 수를 돌려준다. 사용자마다 트랜잭션을 나누고,
+	 * 계산이 실패한 사용자는 요청을 뒤로 미뤄(30초 · 60초 … 최대 설정값) 다른 사용자를 막지 않는다.
 	 */
 	public int runDue() {
 		int computed = 0;
-		while (computed < MAX_PER_RUN) {
-			var cutoff = clock.instant().minus(Duration.ofSeconds(properties.recomputeDebounceSeconds()));
-			Boolean done = transaction.execute(status -> requests.claimDue(cutoff).map(claim -> {
-				recompute(claim.userId());
-				requests.finish(claim);
-				return true;
-			}).orElse(false));
-			if (!Boolean.TRUE.equals(done)) {
-				break;
+		for (int handled = 0; handled < properties.recomputeBatchSize(); handled++) {
+			var now = clock.instant();
+			var debounce = Duration.ofSeconds(properties.recomputeDebounceSeconds());
+			var current = new AtomicReference<Claim>();
+			try {
+				Boolean done = transaction.execute(status -> requests.claimDue(now.minus(debounce)).map(claim -> {
+					current.set(claim);
+					recompute(claim.userId());
+					requests.finish(claim);
+					return true;
+				}).orElse(false));
+				if (!Boolean.TRUE.equals(done)) {
+					break;
+				}
+				computed++;
 			}
-			computed++;
+			catch (RuntimeException e) {
+				var claim = current.get();
+				if (claim == null) {
+					throw e;
+				}
+				// 메시지에 기록 내용이 들어갈 수 있어 종류만 남긴다
+				log.warn("인사이트 재계산 실패 userId={} failures={} error={}", claim.userId(), claim.failures() + 1,
+						e.getClass().getSimpleName());
+				var delay = failureDelay(claim.failures(), debounce);
+				transaction.executeWithoutResult(status -> requests.postpone(claim, now.plus(delay).minus(debounce)));
+			}
 		}
 		return computed;
+	}
+
+	/** n번 실패한 뒤 다시 계산하기까지: 묶는 시간 × 2^n, 최대 설정값 */
+	private Duration failureDelay(int failures, Duration debounce) {
+		var max = Duration.ofMinutes(properties.recomputeFailureMaxDelayMinutes());
+		if (failures >= 20) {
+			return max;
+		}
+		var delay = debounce.multipliedBy(1L << failures);
+		return delay.compareTo(max) > 0 ? max : delay;
 	}
 
 	/**
@@ -109,6 +138,7 @@ public class InsightRecomputeService {
 	 */
 	public void enqueueAll() {
 		var now = clock.instant();
+		// 계산 기간은 사용자 타임존의 날짜 기준이라, UTC로는 하루 앞까지 넓게 본다
 		var since = now.minus(Duration.ofDays(settings.windowDays() + 1L));
 		var userIds = new TreeSet<Long>(records.usersWithRecordsSince(since));
 		userIds.addAll(store.usersWithActiveInsights());

@@ -49,9 +49,10 @@ public class RecomputeRequests {
 	@Transactional(propagation = Propagation.REQUIRED)
 	public Optional<Claim> claimDue(Instant cutoff) {
 		return jdbc.query("""
-				select user_id, last_requested_at from insight_recompute_requests
+				select user_id, last_requested_at, failures from insight_recompute_requests
 				where requested_at <= ? order by requested_at, user_id limit 1 for update skip locked""",
-				(rs, row) -> new Claim(rs.getLong(1), rs.getTimestamp(2).toInstant()), Timestamp.from(cutoff))
+				(rs, row) -> new Claim(rs.getLong(1), rs.getTimestamp(2).toInstant(), rs.getInt(3)),
+				Timestamp.from(cutoff))
 			.stream()
 			.findFirst();
 	}
@@ -67,12 +68,21 @@ public class RecomputeRequests {
 		if (deleted == 1) {
 			return true;
 		}
-		jdbc.update("update insight_recompute_requests set requested_at = last_requested_at where user_id = ?",
+		jdbc.update(
+				"update insight_recompute_requests set requested_at = last_requested_at, failures = 0 where user_id = ?",
 				claim.userId());
 		return false;
 	}
 
-	public record Claim(long userId, Instant lastRequestedAt) {
+	/** 계산이 실패했다. 실패 횟수를 늘리고 첫 요청 시각을 [requestedAt]으로 미룬다 (줄은 남김) */
+	@Transactional(propagation = Propagation.REQUIRED)
+	public void postpone(Claim claim, Instant requestedAt) {
+		jdbc.update("update insight_recompute_requests set requested_at = ?, failures = failures + 1 where user_id = ?",
+				Timestamp.from(requestedAt), claim.userId());
+	}
+
+	/** @param failures 지금까지 연달아 실패한 횟수 */
+	public record Claim(long userId, Instant lastRequestedAt, int failures) {
 	}
 
 }
