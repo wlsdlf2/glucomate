@@ -60,6 +60,12 @@ class RecordsApi {
     return response.data!['suggested'] as bool;
   });
 
+  /// 자주 먹는 메뉴 이름, 많이 먹은 순 (`GET /favorite-menus`)
+  Future<List<String>> favoriteMenus() => callApi(() async {
+    final response = await _dio.get<Map<String, dynamic>>('/favorite-menus');
+    return [for (final item in response.data!['items'] as List) (item as Map<String, dynamic>)['name'] as String];
+  });
+
   Future<GlucoseSaved> createGlucose(GlucoseForm form) => callApi(() async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/glucose-records',
@@ -122,3 +128,9 @@ MealSaved _mealSaved(Map<String, dynamic> body) {
 }
 
 final recordsApiProvider = Provider<RecordsApi>((ref) => RecordsApi(ref.watch(dioProvider), ref.watch(clockProvider)));
+
+/// 식사 적기의 자주 먹는 메뉴. 실패하면 칸을 숨기고 다시 시도하지 않는다
+final favoriteMenusProvider = FutureProvider.autoDispose<List<String>>(
+  (ref) => ref.watch(recordsApiProvider).favoriteMenus(),
+  retry: (retryCount, error) => null,
+);
