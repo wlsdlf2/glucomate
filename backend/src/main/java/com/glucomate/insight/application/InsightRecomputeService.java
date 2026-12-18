@@ -110,6 +110,7 @@ public class InsightRecomputeService {
 	/** n번 실패한 뒤 다시 계산하기까지: 묶는 시간 × 2^n, 최대 설정값 */
 	private Duration failureDelay(int failures, Duration debounce) {
 		var max = Duration.ofMinutes(properties.recomputeFailureMaxDelayMinutes());
+		// 2^n 계산이 넘치지 않게 막는 값 (기준값이 아님): 20번이면 이미 최대 간격을 넘는다
 		if (failures >= 20) {
 			return max;
 		}
