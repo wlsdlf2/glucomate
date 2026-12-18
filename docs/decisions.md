@@ -142,3 +142,14 @@
 | 2026-12-18 | 탈퇴 시 예약 행 정리(`UserWithdrawn`)는 탈퇴 기능을 만들 때 함께 | 탈퇴 기능이 아직 없음 (Phase 1에서 미룸) (#27) |
 | 2026-12-18 | 로드맵 표에 없던 MVP 작업 배정: 복약 체크 · 알림 발송 묶음은 Phase 4, Phase 1에서 미룬 것(탈퇴 · 약관 재동의 · 로그인 시도 제한 · 실제 소셜 검증)은 Phase 5, 데이터 내보내기(P2)는 출시 후. `docs/roadmap.md`에 정리 | PRD MVP(P0)에 있으나 노션 로드맵 단계에 배정되지 않았음. 복약은 별사탕 보상, 알림 발송은 미션 · 복약 리마인드와 묶임 |
 | 2026-12-18 | Flutter 앱 작업은 Phase 2 완료 시점부터 시작하고, 이후 기능 단위로 서버와 화면을 번갈아 진행 | 백엔드를 다 끝낸 뒤면 앱 시작이 약 3개월 뒤. API가 앱에서 쓰기 편한지 일찍 확인하고, 동작하는 앱을 빨리 보여 주기 위해 |
+| 2026-12-18 | Flutter 3.50.3 stable (Dart 3.14.3). Windows 개발 PC라 Android(에뮬레이터)부터 확인하고 iOS 빌드는 Mac · CI가 생길 때 | 설치 시점 최신 안정판. iOS는 Windows에서 빌드 불가 |
+| 2026-12-18 | 앱 라이브러리: 상태 관리 `flutter_riverpod` 3.5, HTTP `dio` 5.11, 라우터 `go_router` 18.2, 테스트 대역 `mocktail` 1.0, `material_ui` 1.14 | Riverpod은 테스트에서 가짜 구현으로 바꿔 끼우기 쉬움. dio는 토큰 갱신 같은 공통 처리를 인터셉터 한 곳에. Flutter 3.47부터 `package:flutter/material.dart`가 deprecated라 `material_ui` 패키지를 씀 |
+| 2026-12-18 | API 요청 · 응답 클래스는 직접 작성. OpenAPI 클라이언트 자동 생성은 API가 많아지는 Phase 3~4에 다시 검토 | 엔드포인트가 아직 적고, 생성 코드는 길고 읽기 어려움 |
+| 2026-12-18 | 앱 폴더는 기능별: `lib/core/`(api · config · router · theme · widgets), `lib/features/`(home · records · insight · my …) | 화면과 그 화면의 상태 · API 호출을 한곳에 |
+| 2026-12-18 | 서버 에러는 `ApiException`(`ServerException` · `NetworkException` · `CancelledException`)으로 바꿔 화면에 전달. 예외 문자열과 로그에 요청 · 응답 본문을 넣지 않고, 본문 로그 인터셉터도 쓰지 않음 | 건강정보 로그 금지 규칙. 에러 형식이 아닌 응답(게이트웨이 HTML 등)은 5xx `INTERNAL_ERROR`, 4xx `UNKNOWN` |
+| 2026-12-18 | 오프라인 전송 큐(암호화 로컬 DB · 재시도)는 Phase 4 알림 발송 전에 따로 한 묶음으로. 첫 묶음은 온라인 전용이되 `clientRequestId`를 저장 시 한 번 만들고 재시도에 같은 값을 쓰며, 기록 저장은 화면이 아니라 저장소(repository)를 거침 | 사용자 결정. 큐가 꼭 필요한 건 앱을 열지 않는 알림 입력. 나중에 저장소 안쪽만 바꾸면 됨 |
+| 2026-12-18 | 디자인 토큰(`docs/design/tokens.json`)을 `GmColors` `ThemeExtension`으로 옮기고, 테스트가 tokens.json을 직접 읽어 24개 색 · 테마 5종이 같은지와 글자 대비 4.5:1 이상을 확인 | 디자인을 고치면 앱 색이 어긋난 곳을 테스트가 알려 줌 |
+| 2026-12-18 | 글꼴 Do Hyeon · Noto Sans KR(Regular · Bold) 파일을 앱에 포함 (OFL, 라이선스 화면에 등록). Material `error` 색은 `ink` | 실행 중 내려받으면 오프라인에서 글꼴이 바뀜. 경고 신호등 색을 쓰지 않는 디자인 원칙 |
+| 2026-12-18 | 선택 칩은 디자인의 40px 대신 최소 터치 영역 44px | 디자인 시스템의 '터치 영역 최소 44px' 규칙을 우선 |
+| 2026-12-18 | 서버 주소(`API_BASE_URL`)와 개발용 로그인(`DEV_LOGIN`)은 `--dart-define`으로. 개발 빌드의 기본 서버 주소는 에뮬레이터에서 본 PC(`10.0.2.2:8080`). 릴리스 빌드는 서버 주소가 없거나 https가 아니면 시작하지 않고(`AppConfig.check`), 개발용 로그인은 값과 상관없이 꺼짐. Android 릴리스 매니페스트에 `INTERNET` 권한 추가 | 빌드 값을 빠뜨린 운영 빌드가 건강정보를 평문으로 보내거나 개발용 로그인을 보이지 않게 (PR #31 리뷰) |
+| 2026-12-18 | CI `app-ci`: 모든 PR · main push에서 `dart format` 확인(한 줄 120자) · `flutter analyze` · `flutter test`. 경로 필터 없음 | 백엔드 CI와 같은 이유(경로 필터를 걸면 필수 체크가 뜨지 않아 머지가 막힘) |
