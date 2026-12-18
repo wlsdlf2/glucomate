@@ -5,6 +5,8 @@ import 'package:glucomate/features/auth/auth_api.dart';
 import 'package:glucomate/features/auth/auth_providers.dart';
 import 'package:glucomate/features/auth/token_store.dart';
 import 'package:glucomate/features/consent/consent_form.dart';
+import 'package:glucomate/features/records/timeline.dart';
+import 'package:glucomate/features/records/timeline_api.dart';
 import 'package:glucomate/features/user/user_api.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -15,19 +17,29 @@ class _MockAuthApi extends Mock implements AuthApi {}
 
 class _MockUserApi extends Mock implements UserApi {}
 
+class _MockTimelineApi extends Mock implements TimelineApi {}
+
 const _tokens = Tokens(accessToken: 'a', refreshToken: 'r');
 
 void main() {
   late MemoryTokenStore store;
   late _MockAuthApi authApi;
   late _MockUserApi userApi;
+  late _MockTimelineApi timelineApi;
 
-  setUpAll(() => registerFallbackValue(const ConsentForm()));
+  setUpAll(() {
+    registerFallbackValue(const ConsentForm());
+    registerFallbackValue(DateTime(2000));
+  });
 
   setUp(() {
     store = MemoryTokenStore();
     authApi = _MockAuthApi();
     userApi = _MockUserApi();
+    timelineApi = _MockTimelineApi();
+    when(() => timelineApi.day(any())).thenAnswer(
+      (_) async => TimelineDay.fromJson({'date': '2026-12-16', 'timezone': 'Asia/Seoul', 'fasting': null, 'items': []}),
+    );
     when(() => userApi.timezone()).thenAnswer((_) async => 'Asia/Seoul');
     when(() => authApi.logout(any())).thenAnswer((_) async {});
   });
@@ -39,6 +51,7 @@ void main() {
           tokenStoreProvider.overrideWithValue(store),
           authApiProvider.overrideWithValue(authApi),
           userApiProvider.overrideWithValue(userApi),
+          timelineApiProvider.overrideWithValue(timelineApi),
           devLoginProvider.overrideWithValue(true),
         ],
         child: const GlucomateApp(),
