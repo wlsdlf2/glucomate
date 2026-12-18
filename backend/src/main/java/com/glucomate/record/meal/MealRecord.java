@@ -59,6 +59,10 @@ public class MealRecord {
 	@Column(nullable = false)
 	private MealSource source;
 
+	/** 메뉴를 정규화한 즐겨찾기 (메뉴가 없으면 없음). 메뉴에서 정해지므로 version과 상관없다 */
+	@OptimisticLock(excluded = true)
+	private Long favoriteMenuId;
+
 	// 식후 알림은 다른 기록(혈당 · 운동)의 요청에서도 바뀐다. 사용자가 고친 내용이 아니므로 version을 올리지 않는다
 	// (혈당을 기록한 뒤 미리 읽어 둔 식사를 고쳐도 409가 되지 않게, docs/decisions.md)
 	@OptimisticLock(excluded = true)
@@ -148,6 +152,14 @@ public class MealRecord {
 	public void delete(Instant now) {
 		deletedAt = now;
 		updatedAt = now;
+	}
+
+	public void linkFavoriteMenu(Long favoriteMenuId) {
+		this.favoriteMenuId = favoriteMenuId;
+	}
+
+	public Long getFavoriteMenuId() {
+		return favoriteMenuId;
 	}
 
 	public boolean isDeleted() {
