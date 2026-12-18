@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 릴리스 빌드에서도 서버를 호출 (템플릿은 debug · profile 매니페스트에만 넣음) -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="glucomate"
         android:name="${applicationName}"
