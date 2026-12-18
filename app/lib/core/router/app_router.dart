@@ -9,6 +9,7 @@ import '../../features/insight/insight_screen.dart';
 import '../../features/login/login_screen.dart';
 import '../../features/my/my_screen.dart';
 import '../../features/records/records_screen.dart';
+import '../../features/records/write_routes.dart';
 import '../../features/splash/splash_screen.dart';
 import '../widgets/gm_bottom_nav.dart';
 import 'redirect.dart';
@@ -33,6 +34,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.splash, builder: (context, state) => const SplashScreen()),
       GoRoute(path: Routes.login, builder: (context, state) => const LoginScreen()),
       GoRoute(path: Routes.consent, builder: (context, state) => const ConsentScreen()),
+      GoRoute(
+        path: WriteRoutes.glucose,
+        builder: (context, state) => const WritePlaceholderScreen(title: '혈당 적기'),
+      ),
+      GoRoute(
+        path: WriteRoutes.meal,
+        builder: (context, state) => const WritePlaceholderScreen(title: '식사 적기'),
+      ),
+      GoRoute(
+        path: WriteRoutes.exercise,
+        builder: (context, state) => const WritePlaceholderScreen(title: '운동 적기'),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => Scaffold(
           body: shell,

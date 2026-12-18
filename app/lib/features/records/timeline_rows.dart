@@ -1,0 +1,143 @@
+import 'timeline.dart';
+
+enum TimelineRowKind { glucose, meal, exercise, waiting }
+
+/// 기록 탭의 한 줄. 시각은 화면에 보일 시각(사용자 타임존)
+class TimelineRow {
+  const TimelineRow({
+    required this.at,
+    required this.kind,
+    required this.title,
+    this.subtitle,
+    this.value,
+    this.status,
+  });
+
+  final DateTime at;
+  final TimelineRowKind kind;
+  final String title;
+  final String? subtitle;
+
+  /// 오른쪽 큰 숫자 (혈당 수치)
+  final String? value;
+
+  /// 오른쪽 작은 글자 (예: 대기)
+  final String? status;
+
+  String get time => formatTime(at);
+}
+
+String formatTime(DateTime time) => '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+
+/// 타임라인 응답을 시각순 행으로 편다.
+///
+/// - 공복 값은 맨 위가 아니라 잰 시각에 둔다 (디자인)
+/// - 식사의 짝 혈당(식전 · 식후)은 서버가 항목에서 빼므로 그날 잰 것만 행으로 편다. 공복 값과 같은 기록은 한 번만
+/// - 식후 혈당이 아직 없고 알림이 예약돼 있으면 알림 시각에 '대기' 행
+/// - 같은 시각이면 혈당 → 식사 → 운동
+List<TimelineRow> timelineRows(TimelineDay day, {required DateTime Function(DateTime utc) toLocal}) {
+  final rows = <TimelineRow>[];
+  bool sameDay(DateTime utc) {
+    final local = toLocal(utc);
+    return local.year == day.date.year && local.month == day.date.month && local.day == day.date.day;
+  }
+
+  final fasting = day.fasting;
+  if (fasting != null) {
+    rows.add(_glucoseRow(toLocal(fasting.measuredAt), GlucoseContext.fasting.label, fasting.valueMgDl));
+  }
+
+  for (final item in day.items) {
+    switch (item) {
+      case MealItem():
+        final meal = item.mealType;
+        rows.add(
+          TimelineRow(
+            at: toLocal(item.eatenAt),
+            kind: TimelineRowKind.meal,
+            title: meal == MealType.snack ? meal.label : '${meal.label} 식사',
+            subtitle: _mealSubtitle(item),
+          ),
+        );
+        final before = item.pair?.before;
+        if (before != null && before.id != fasting?.recordId && sameDay(before.measuredAt)) {
+          rows.add(_glucoseRow(toLocal(before.measuredAt), '${meal.label} 식전 혈당', before.valueMgDl));
+        }
+        final after = item.pair?.after;
+        if (after != null && sameDay(after.measuredAt)) {
+          rows.add(
+            _glucoseRow(
+              toLocal(after.measuredAt),
+              '${meal.label} 식후 혈당',
+              after.valueMgDl,
+              subtitle: '식사 ${_elapsed(after.measuredAt.difference(item.eatenAt))} 뒤',
+            ),
+          );
+        }
+        final alarmAt = item.postMealAlarmAt;
+        if (after == null && alarmAt != null) {
+          rows.add(
+            TimelineRow(
+              at: toLocal(alarmAt),
+              kind: TimelineRowKind.waiting,
+              title: '${meal.label} 식후 혈당',
+              subtitle: '알림 예정',
+              status: '대기',
+            ),
+          );
+        }
+      case ExerciseItem():
+        rows.add(
+          TimelineRow(
+            at: toLocal(item.startedAt),
+            kind: TimelineRowKind.exercise,
+            title: '${item.kind.label} ${item.durationMin}분',
+            subtitle: [if (item.afterMeal) '식후 운동', item.intensity.label].join(' · '),
+          ),
+        );
+      case GlucoseItem():
+        final crossMidnight = item.pairedMealId != null;
+        rows.add(
+          _glucoseRow(
+            toLocal(item.measuredAt),
+            crossMidnight ? GlucoseContext.afterMeal.label : item.context.label,
+            item.valueMgDl,
+            subtitle: crossMidnight ? '어젯밤 식사 뒤' : null,
+          ),
+        );
+    }
+  }
+
+  // 같은 시각이면 혈당 → 식사 → 운동 (대기 행은 맨 뒤). sort는 안정 정렬이 아니라서 처음 순서를 함께 비교한다
+  final indexed = rows.indexed.toList()
+    ..sort((a, b) {
+      final byTime = a.$2.at.compareTo(b.$2.at);
+      if (byTime != 0) return byTime;
+      final byKind = a.$2.kind.index.compareTo(b.$2.kind.index);
+      return byKind != 0 ? byKind : a.$1.compareTo(b.$1);
+    });
+  return [for (final (_, row) in indexed) row];
+}
+
+/// 대기 행 중 가장 이른 알림 시각 안내. 없으면 null
+String? alarmNote(List<TimelineRow> rows) {
+  final waiting = rows.where((row) => row.kind == TimelineRowKind.waiting);
+  return waiting.isEmpty ? null : '식후 혈당은 ${waiting.first.time}에 알려드려요';
+}
+
+TimelineRow _glucoseRow(DateTime at, String title, int value, {String? subtitle}) =>
+    TimelineRow(at: at, kind: TimelineRowKind.glucose, title: title, subtitle: subtitle, value: '$value');
+
+String _mealSubtitle(MealItem meal) => [
+  if (meal.fromNotification) '알림에서 기록',
+  if (meal.needsMenu) '메뉴 추가하기' else meal.menuText!.trim(),
+  if (meal.carbsLevel != null) meal.carbsLevel!.label,
+  if (meal.carbsG != null) '탄수 ${meal.carbsG}g',
+].join(' · ');
+
+String _elapsed(Duration duration) {
+  final hours = duration.inHours;
+  final minutes = duration.inMinutes % 60;
+  if (hours == 0) return '$minutes분';
+  return minutes == 0 ? '$hours시간' : '$hours시간 $minutes분';
+}
