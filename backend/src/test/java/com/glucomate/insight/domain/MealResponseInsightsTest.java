@@ -23,7 +23,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 @DisplayName("식사 반응 인사이트 (I-01 ~ I-04)")
 class MealResponseInsightsTest {
 
-	final InsightEngine engine = new InsightEngine(InsightSettings.defaults());
+	final InsightEngine engine = new InsightEngine(Samples.SETTINGS);
 
 	List<InsightResult> results(InsightData data, InsightType type) {
 		return engine.calculate(data).results().stream().filter(r -> r.type() == type).toList();
@@ -37,7 +37,7 @@ class MealResponseInsightsTest {
 		@CsvSource({ "0, LOW", "44, LOW", "45, MEDIUM", "74, MEDIUM", "75, HIGH", "200, HIGH" })
 		@DisplayName("그램으로만 적은 식사는 45g · 75g을 기준으로 구간을 정한다")
 		void gramBuckets(int grams, CarbsLevel bucket) {
-			assertThat(InsightSettings.defaults().carbBucketOf(null, grams)).contains(bucket);
+			assertThat(Samples.SETTINGS.carbBucketOf(null, grams)).contains(bucket);
 		}
 
 		@Test

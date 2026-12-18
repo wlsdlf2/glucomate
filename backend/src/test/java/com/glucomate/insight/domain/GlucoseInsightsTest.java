@@ -21,13 +21,13 @@ import org.junit.jupiter.params.provider.CsvSource;
 @DisplayName("혈당 · 공복 인사이트 (I-05 ~ I-07)")
 class GlucoseInsightsTest {
 
-	final InsightEngine engine = new InsightEngine(InsightSettings.defaults());
+	final InsightEngine engine = new InsightEngine(Samples.SETTINGS);
 
 	List<InsightResult> results(InsightData data, InsightType type) {
 		return engine.calculate(data).results().stream().filter(r -> r.type() == type).toList();
 	}
 
-	static List<GlucoseSample> many(int count, int hour, int value, String context) {
+	static List<GlucoseSample> many(int count, int hour, int value, ReadingContext context) {
 		return IntStream.range(0, count)
 			.mapToObj(i -> new GlucoseSample(at(TODAY.minusDays(i % 20), hour, 0), value, context))
 			.toList();
@@ -41,10 +41,10 @@ class GlucoseInsightsTest {
 		@DisplayName("총 19건이면 만들지 않고 20건이면 만든다, 범위 밖 비율이 가장 높은 시간대를 제목으로")
 		void minSamples() {
 			var nineteen = new ArrayList<GlucoseSample>();
-			nineteen.addAll(many(10, 8, 100, "FASTING")); // 오전, 공복 목표 안
-			nineteen.addAll(many(9, 14, 200, "AFTER_MEAL")); // 오후, 식후 목표(180) 밖
+			nineteen.addAll(many(10, 8, 100, ReadingContext.FASTING)); // 오전, 공복 목표 안
+			nineteen.addAll(many(9, 14, 200, ReadingContext.AFTER_MEAL)); // 오후, 식후 목표(180) 밖
 			var twenty = new ArrayList<>(nineteen);
-			twenty.add(new GlucoseSample(at(TODAY, 14, 30), 150, "AFTER_MEAL"));
+			twenty.add(new GlucoseSample(at(TODAY, 14, 30), 150, ReadingContext.AFTER_MEAL));
 
 			assertThat(results(readings(nineteen), InsightType.I05)).isEmpty();
 			assertThat(results(readings(twenty), InsightType.I05)).singleElement().satisfies(r -> {
@@ -63,8 +63,8 @@ class GlucoseInsightsTest {
 				"18, 0, EVENING", "23, 59, EVENING", "0, 0, DAWN" })
 		@DisplayName("시간대는 사용자 시각 0 · 6 · 12 · 18시에 나뉜다")
 		void slots(int hour, int minute, String slot) {
-			var list = new ArrayList<>(many(19, 9, 100, "FASTING"));
-			list.add(new GlucoseSample(at(TODAY, hour, minute), 50, "OTHER"));
+			var list = new ArrayList<>(many(19, 9, 100, ReadingContext.FASTING));
+			list.add(new GlucoseSample(at(TODAY, hour, minute), 50, ReadingContext.OTHER));
 
 			assertThat(results(readings(list), InsightType.I05)).singleElement().satisfies(r -> assertThat(r.groups())
 				.filteredOn(g -> g.key().equals(slot))
@@ -76,8 +76,8 @@ class GlucoseInsightsTest {
 		@CsvSource({ "FASTING, 131, true", "FASTING, 130, false", "BEFORE_MEAL, 131, true", "AFTER_MEAL, 131, false",
 				"AFTER_MEAL, 181, true", "BEDTIME, 181, true", "OTHER, 79, true", "EXERCISE, 80, false" })
 		@DisplayName("공복 · 식전은 공복 목표, 나머지는 식후 목표로 본다")
-		void targets(String context, int value, boolean out) {
-			var list = new ArrayList<>(many(19, 9, 100, "FASTING"));
+		void targets(ReadingContext context, int value, boolean out) {
+			var list = new ArrayList<>(many(19, 9, 100, ReadingContext.FASTING));
 			list.add(new GlucoseSample(at(TODAY, 20, 0), value, context));
 
 			var evening = results(readings(list), InsightType.I05).getFirst()
@@ -92,7 +92,7 @@ class GlucoseInsightsTest {
 		@Test
 		@DisplayName("범위 밖 측정이 없으면 그렇게 적는다")
 		void allInRange() {
-			assertThat(results(readings(many(20, 9, 100, "FASTING")), InsightType.I05)).singleElement()
+			assertThat(results(readings(many(20, 9, 100, ReadingContext.FASTING)), InsightType.I05)).singleElement()
 				.satisfies(r -> assertThat(r.headline()).isEqualTo("최근 측정값이 모두 목표 범위 안이었어요"));
 		}
 
@@ -134,6 +134,23 @@ class GlucoseInsightsTest {
 			var list = Samples.concat(days(0, 3, 120), days(7, 9, 110), List.of(new FastingSample(TODAY.minusDays(14), 90)));
 
 			assertThat(results(fasting(list, List.of()), InsightType.I06)).isEmpty();
+		}
+
+		@Test
+		@DisplayName("비교 기간 길이는 설정을 따르고 문구도 맞춘다")
+		void periodFromSettings() {
+			var s = Samples.SETTINGS;
+			var threeDays = new InsightEngine(new InsightSettings(s.windowDays(), s.minCarbBucket(), s.minMealType(),
+					s.minExerciseGroup(), s.minMenu(), s.minOutOfRange(), 2, s.minDinnerFasting(), s.carbLowMaxG(),
+					s.carbMediumMaxG(), s.slotStartHours(), s.dinnerCutoffHour(), 3));
+			var list = Samples.concat(days(0, 2, 100), days(3, 5, 104), List.of(new FastingSample(TODAY.minusDays(6), 300)));
+
+			assertThat(threeDays.calculate(fasting(list, List.of())).results()).filteredOn(r -> r.type() == InsightType.I06)
+				.singleElement()
+				.satisfies(r -> {
+					assertThat(r.headline()).isEqualTo("최근 3일 공복 평균은 그 전 3일보다 4 낮아요");
+					assertThat(r.periodStart()).isEqualTo(TODAY.minusDays(5));
+				});
 		}
 
 		@ParameterizedTest(name = "최근 {0} · 그 전 {1}")
@@ -222,7 +239,7 @@ class GlucoseInsightsTest {
 	@Test
 	@DisplayName("계산 기간은 30일 전 포함 · 31일 전 제외 (사용자 타임존의 날짜)")
 	void window() {
-		var window = InsightSettings.defaults().windowFor(TODAY, Samples.SEOUL);
+		var window = Samples.SETTINGS.windowFor(TODAY, Samples.SEOUL);
 
 		assertThat(window.from()).isEqualTo(at(LocalDate.of(2026, 11, 16), 0, 0));
 		assertThat(window.to()).isEqualTo(at(LocalDate.of(2026, 12, 17), 0, 0));

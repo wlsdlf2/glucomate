@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("인사이트 진행도 (아직 없는 유형이 열리기까지 남은 기록 수)")
 class InsightProgressTest {
 
-	final InsightEngine engine = new InsightEngine(InsightSettings.defaults());
+	final InsightEngine engine = new InsightEngine(Samples.SETTINGS);
 
 	InsightProgress progressOf(InsightData data, InsightType type) {
 		return engine.calculate(data).progress().stream().filter(p -> p.type() == type).findFirst().orElseThrow();

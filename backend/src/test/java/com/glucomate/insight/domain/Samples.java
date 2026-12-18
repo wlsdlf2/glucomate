@@ -16,6 +16,10 @@ final class Samples {
 
 	static final TargetRanges TARGETS = new TargetRanges(80, 130, 80, 180);
 
+	/** 설정값 표(2절)와 docs/decisions.md의 값 (운영 값은 application.yml의 glucomate.insight.*) */
+	static final InsightSettings SETTINGS = new InsightSettings(30, 5, 5, 4, 3, 20, 4, 4, 45, 75,
+			java.util.List.of(0, 6, 12, 18), 20, 7);
+
 	private Samples() {
 	}
 
