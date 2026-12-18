@@ -54,10 +54,14 @@ void main() {
     });
 
     test('값이 모두 0 이하이면 어느 막대도 강조하지 않는다', () {
-      final bars = InsightDetail.fromJson(detailJson(groups: [
-        {'key': 'A', 'label': '안 걸은 날', 'value': 0, 'count': 4},
-        {'key': 'B', 'label': '걸은 날', 'value': -5, 'count': 4},
-      ])).bars;
+      final bars = InsightDetail.fromJson(
+        detailJson(
+          groups: [
+            {'key': 'A', 'label': '안 걸은 날', 'value': 0, 'count': 4},
+            {'key': 'B', 'label': '걸은 날', 'value': -5, 'count': 4},
+          ],
+        ),
+      ).bars;
       expect(bars.any((b) => b.highlighted), isFalse);
     });
 
