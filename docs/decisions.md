@@ -197,3 +197,6 @@
 | 2026-12-19 | 주기 작업은 `glucomate.scheduling.enabled`로 켜고 끔 (테스트는 끔). 인사이트 결과는 JDBC로 저장 (jsonb) | 테스트에서 시계를 옮기며 같은 메서드를 직접 부르기 위해. Hibernate의 JSON 매핑은 Jackson 3 연동이 불확실해 쓰지 않음 |
 | 2026-12-19 | 인사이트 재계산이 한 사용자에서 실패하면 요청 줄을 남기고 실패 횟수를 늘려 30초 · 60초 … 최대 `insight.recompute-failure-max-delay-minutes`(60분) 뒤로 미룸. 로그에는 사용자 ID · 실패 횟수 · 예외 종류만. 한 번에 다루는 요청 수는 `insight.recompute-batch-size`(100) | 한 사용자가 계속 맨 앞에 와서 다른 사용자의 재계산을 막지 않게 (PR #57 리뷰). 예외 메시지에는 기록 내용이 들어갈 수 있음 |
 | 2026-12-19 | 앱 인터셉터 → 세션 알림은 `AuthSignals`(동기 브로드캐스트 스트림) provider로 보냄. `sessionProvider`가 듣고 `expired()` · `consentRequired()`를 부름. dio는 세션 · 인증 API provider를 읽지 않음 (provider 순환 방지) | dio → 세션 → dio 순환을 끊는 가장 작은 방법. 세션을 dio 없이 만들거나 콜백을 늦게 꽂는 방식보다 의존 방향이 한쪽으로 분명함 |
+| 2026-12-19 | 오프라인 큐 로컬 DB는 `sqflite_sqlcipher`, 키는 무작위 32바이트를 `flutter_secure_storage`에 | drift의 SQLCipher 연동 패키지(`sqlcipher_flutter_libs`)가 지원 종료(eol). sqflite_sqlcipher는 2026-08 갱신 · Flutter 3.35+ 지원 |
+| 2026-12-19 | 오프라인으로 저장한 혈당의 낮은 · 높은 수치 안내는 기기에서 같은 기준으로 바로 보여 줌 | 안전 안내가 연결에 따라 늦어지면 안 됨. 기준값은 서버 응답과 같게 앱 상수로 두고 서버 기준이 바뀌면 함께 바꿈 |
+| 2026-12-19 | 다른 계정으로 로그인하면 이전 사용자의 못 보낸 기록을 지움. 로그아웃만으로는 지우지 않음 | 남의 기록이 다른 계정으로 올라가면 안 됨. 같은 사용자가 다시 로그인하면 보냄 (API 명세: 큐 보관 후 로그인 후 전송) |
