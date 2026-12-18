@@ -16,6 +16,21 @@ public interface GlucoseRecordRepository extends JpaRepository<GlucoseRecord, Lo
 	/** 그 사용자의 삭제되지 않은 기록. 남의 기록 · 삭제한 기록은 빈 값 (404) */
 	Optional<GlucoseRecord> findByIdAndUserIdAndDeletedAtIsNull(Long id, Long userId);
 
+	/** 기간 [from, to)의 삭제되지 않은 공복 기록, (시각, ID) 오름차순 */
+	@Query("""
+			select r from GlucoseRecord r
+			where r.userId = :userId and r.deletedAt is null
+			  and r.context = com.glucomate.record.domain.glucose.GlucoseContext.FASTING
+			  and r.measuredAt >= :from and r.measuredAt < :to
+			order by r.measuredAt, r.id""")
+	List<GlucoseRecord> findFasting(Long userId, Instant from, Instant to);
+
+	/** 기간 [from, to)의 삭제되지 않은 기록의 측정 시각 */
+	@Query("""
+			select r.measuredAt from GlucoseRecord r
+			where r.userId = :userId and r.deletedAt is null and r.measuredAt >= :from and r.measuredAt < :to""")
+	List<Instant> findMeasuredTimes(Long userId, Instant from, Instant to);
+
 	/** 기간 [from, to)의 첫 페이지, (시각, ID) 내림차순 */
 	@Query("""
 			select r from GlucoseRecord r
