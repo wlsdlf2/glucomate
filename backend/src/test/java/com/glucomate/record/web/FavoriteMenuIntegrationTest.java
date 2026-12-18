@@ -89,14 +89,14 @@ class FavoriteMenuIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("메뉴를 고치면 다른 즐겨찾기로 옮겨지고, 메뉴를 비우면 묶음에서 빠진다")
+	@DisplayName("메뉴를 고치면 다른 즐겨찾기로 옮겨지고(이름은 방금 적은 대로), 메뉴를 비우면 묶음에서 빠진다")
 	void updated() throws Exception {
 		long id = meal("2026-12-15T12:00:00+09:00", "비빔밥");
 		meal("2026-12-15T19:00:00+09:00", "김밥");
 
 		update(id, 0, "김 밥").andExpect(status().isOk());
 		favorites().andExpect(jsonPath("$.items", hasSize(1)))
-			.andExpect(jsonPath("$.items[0].name").value("김밥"))
+			.andExpect(jsonPath("$.items[0].name").value("김 밥"))
 			.andExpect(jsonPath("$.items[0].count").value(2));
 
 		update(id, 1, null).andExpect(status().isOk());
