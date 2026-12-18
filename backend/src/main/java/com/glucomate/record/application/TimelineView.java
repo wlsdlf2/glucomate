@@ -34,8 +34,6 @@ public record TimelineView(LocalDate date, String timezone, Fasting fasting, Lis
 	/**
 	 * @param needsMenu 메뉴가 없어 '메뉴 추가'를 표시할지
 	 * @param pair 식사-혈당 짝. 없으면 null
-	 */
-	/**
 	 * @param postMealAlarmAt 예약된 식후 측정 알림 시각. 이미 지났거나 없으면 null
 	 */
 	public record MealItem(long id, MealType mealType, Instant eatenAt, String menuText, Integer carbsG,
