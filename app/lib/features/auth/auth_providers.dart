@@ -1,0 +1,39 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+
+import '../../core/api/api_client.dart';
+import '../../core/config/app_config.dart';
+import '../user/timezone_sync.dart';
+import '../user/user_api.dart';
+import 'auth_api.dart';
+import 'session.dart';
+import 'token_store.dart';
+
+/// 개발용 로그인 버튼을 보일지 (테스트에서 바꿔 끼움)
+final devLoginProvider = Provider<bool>((ref) => AppConfig.devLogin);
+
+final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
+
+final Provider<AuthApi> authApiProvider = Provider<AuthApi>(
+  (ref) => AuthApi(plain: ref.watch(plainDioProvider), authed: ref.watch(dioProvider)),
+);
+
+final userApiProvider = Provider<UserApi>((ref) => UserApi(ref.watch(dioProvider)));
+
+/// 로그인 · 동의 상태. 만들 때 바로 확인을 시작한다
+final sessionProvider = Provider<Session>((ref) {
+  final session = Session(
+    store: ref.watch(tokenStoreProvider),
+    authApi: ref.watch(authApiProvider),
+    userApi: ref.watch(userApiProvider),
+    timezoneSync: TimezoneSync(
+      userApi: ref.watch(userApiProvider),
+      deviceTimezone: () async => (await FlutterTimezone.getLocalTimezone()).identifier,
+    ),
+  );
+  unawaited(session.start());
+  ref.onDispose(session.dispose);
+  return session;
+});
