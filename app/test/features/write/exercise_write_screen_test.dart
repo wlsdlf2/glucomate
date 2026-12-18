@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/features/records/timeline.dart';
 import 'package:glucomate/features/write/exercise_write_screen.dart';
 import 'package:glucomate/features/write/record_forms.dart';
+import 'package:glucomate/features/write/records_api.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -15,7 +16,7 @@ void main() {
 
   setUp(() {
     api = MockRecordsApi();
-    when(() => api.createExercise(any())).thenAnswer((_) async {});
+    when(() => api.createExercise(any())).thenAnswer((_) async => const ExerciseSaved());
   });
 
   Future<ExerciseForm> saveAndCapture(WidgetTester tester) async {
@@ -77,5 +78,16 @@ void main() {
 
     expect(find.textContaining('별사탕'), findsNothing);
     expect(find.textContaining('식후 운동'), findsNothing);
+  });
+
+  testWidgets('연결이 없어 큐에 남으면 "연결되면 보낼게요"를 알리고 닫는다', (tester) async {
+    when(() => api.createExercise(any())).thenAnswer((_) async => const ExerciseSaved(queued: true));
+    await pumpScreen(tester, const ExerciseWriteScreen(), recordsApi: api, pushed: true);
+
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('opener')), findsOneWidget);
+    expect(find.text('연결되면 보낼게요'), findsOneWidget);
   });
 }

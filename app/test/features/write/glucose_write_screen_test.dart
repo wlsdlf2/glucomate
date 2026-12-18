@@ -212,4 +212,36 @@ void main() {
 
     expect(find.textContaining('별사탕'), findsNothing);
   });
+
+  testWidgets('연결이 없어 큐에 남으면 "연결되면 보낼게요"를 알리고 닫는다', (tester) async {
+    when(() => api.createGlucose(any())).thenAnswer(
+      (_) async => GlucoseSaved(valueMgDl: 112, measuredAt: DateTime.utc(2026, 12, 16, 6), queued: true),
+    );
+    await pumpScreen(tester, const GlucoseWriteScreen(), recordsApi: api, pushed: true);
+
+    await enterValue(tester, '112');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('opener')), findsOneWidget);
+    expect(find.text('연결되면 보낼게요'), findsOneWidget);
+  });
+
+  testWidgets('큐에 남아도 낮은 수치 안내는 바로 보여 준다', (tester) async {
+    when(() => api.createGlucose(any())).thenAnswer(
+      (_) async => GlucoseSaved(
+        valueMgDl: 60,
+        measuredAt: DateTime.utc(2026, 12, 16, 6),
+        safetyNotice: SafetyNotice.low,
+        queued: true,
+      ),
+    );
+    await pumpScreen(tester, const GlucoseWriteScreen(), recordsApi: api);
+
+    await enterValue(tester, '60');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('평소보다 많이 낮은 수치예요'), findsOneWidget);
+  });
 }

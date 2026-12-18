@@ -4,66 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/core/api/api_exception.dart';
 import 'package:glucomate/features/outbox/outbox.dart';
 import 'package:glucomate/features/outbox/outbox_sender.dart';
-import 'package:glucomate/features/outbox/outbox_store.dart';
 
-/// 메모리 저장소
-class MemoryOutboxStore implements OutboxStore {
-  final items = <OutboxItem>[];
-  var _nextId = 1;
-
-  @override
-  Future<List<OutboxItem>> all() async => List.of(items);
-
-  @override
-  Future<OutboxItem> add(NewOutboxItem item) async {
-    final saved = OutboxItem(
-      id: _nextId++,
-      userId: item.userId,
-      kind: item.kind,
-      clientRequestId: item.clientRequestId,
-      body: item.body,
-      createdAt: item.createdAt,
-      attempts: 0,
-      nextAttemptAt: item.createdAt,
-      state: OutboxState.pending,
-    );
-    items.add(saved);
-    return saved;
-  }
-
-  @override
-  Future<void> update(OutboxItem item) async {
-    final i = items.indexWhere((e) => e.id == item.id);
-    if (i >= 0) items[i] = item;
-  }
-
-  @override
-  Future<void> remove(int id) async => items.removeWhere((e) => e.id == id);
-
-  @override
-  Future<void> removeOtherUsers(int userId) async => items.removeWhere((e) => e.userId != userId);
-
-  @override
-  Future<void> adoptUnowned(int userId) async {
-    for (var i = 0; i < items.length; i++) {
-      final e = items[i];
-      if (e.userId == OutboxItem.unowned) {
-        items[i] = OutboxItem(
-          id: e.id,
-          userId: userId,
-          kind: e.kind,
-          clientRequestId: e.clientRequestId,
-          body: e.body,
-          createdAt: e.createdAt,
-          attempts: e.attempts,
-          nextAttemptAt: e.nextAttemptAt,
-          state: e.state,
-          failureCode: e.failureCode,
-        );
-      }
-    }
-  }
-}
+import '../../support/memory_outbox_store.dart';
 
 ServerException server(int status, String code) => ServerException(statusCode: status, code: code, message: 'm');
 
@@ -218,6 +160,35 @@ void main() {
     await enqueue(s, 'while-signed-out');
 
     expect(store.items.map((i) => i.userId), [7, 7]);
+  });
+
+  group('저장 화면에서 바로 보내기', () {
+    test('보내지면 서버 응답을 돌려주고 큐에서 지운다', () async {
+      final s = sender();
+      final response = await s.submit(OutboxKind.glucose, {'clientRequestId': 'a', 'valueMgDl': 100});
+      expect(response, {'id': 1});
+      expect(store.items, isEmpty);
+    });
+
+    test('보내지 못하면(네트워크 · 세션 만료) null을 돌려주고 큐에 남긴다', () async {
+      failures['a'] = const NetworkException();
+      failures['b'] = server(401, 'AUTH_TOKEN_EXPIRED');
+      final s = sender();
+      expect(await s.submit(OutboxKind.glucose, {'clientRequestId': 'a'}), isNull);
+      expect(await s.submit(OutboxKind.glucose, {'clientRequestId': 'b'}), isNull);
+      expect(store.items.map((i) => i.clientRequestId), ['a', 'b']);
+    });
+
+    test('서버가 거절하면 큐에서 빼고 오류를 그대로 던진다 (화면이 고칠 수 있게)', () async {
+      failures['a'] = server(400, 'VALIDATION_FAILED');
+      final s = sender();
+      await expectLater(
+        s.submit(OutboxKind.glucose, {'clientRequestId': 'a'}),
+        throwsA(isA<ServerException>().having((e) => e.code, 'code', 'VALIDATION_FAILED')),
+      );
+      expect(store.items, isEmpty);
+      expect(s.items, isEmpty);
+    });
   });
 
   test('보내지 못한 건을 다시 보내거나 지울 수 있다', () async {
