@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.glucomate.record.domain.fasting.DailyFastingPicker;
 import com.glucomate.record.domain.pairing.GlucoseReading;
+import com.glucomate.record.exercise.ExerciseRecordRepository;
 import com.glucomate.record.favorite.FavoriteMenu;
 import com.glucomate.record.favorite.FavoriteMenuRepository;
 import com.glucomate.record.glucose.GlucoseRecord;
@@ -41,15 +42,18 @@ public class RecordReadService {
 
 	private final UserService userService;
 
+	private final ExerciseRecordRepository exercises;
+
 	RecordReadService(MealRecordRepository meals, MealGlucosePairRepository pairs,
 			GlucoseRecordRepository glucoseRecords, FavoriteMenuRepository favoriteMenus,
-			DailyFastingPicker fastingPicker, UserService userService) {
+			DailyFastingPicker fastingPicker, UserService userService, ExerciseRecordRepository exercises) {
 		this.meals = meals;
 		this.pairs = pairs;
 		this.glucoseRecords = glucoseRecords;
 		this.favoriteMenus = favoriteMenus;
 		this.fastingPicker = fastingPicker;
 		this.userService = userService;
+		this.exercises = exercises;
 	}
 
 	/**
@@ -92,6 +96,16 @@ public class RecordReadService {
 			.map(day -> new InsightInput.FastingDay(day.date(), day.reading().valueMgDl()))
 			.toList();
 		return new InsightInput(mealViews, pairViews, readingViews, fastingDays);
+	}
+
+	/** since 이후(포함) 시각의 지워지지 않은 기록(혈당 · 식사 · 운동)이 있는 사용자 (하루 1회 전체 재계산 대상) */
+	@Transactional(readOnly = true)
+	public List<Long> usersWithRecordsSince(Instant since) {
+		var ids = new java.util.TreeSet<Long>();
+		ids.addAll(glucoseRecords.findUserIdsMeasuredSince(since));
+		ids.addAll(meals.findUserIdsEatenSince(since));
+		ids.addAll(exercises.findUserIdsStartedSince(since));
+		return List.copyOf(ids);
 	}
 
 	private Map<Long, String> favoriteNames(List<MealRecord> mealRecords) {

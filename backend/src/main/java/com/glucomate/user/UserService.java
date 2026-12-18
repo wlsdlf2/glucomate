@@ -72,6 +72,15 @@ public class UserService {
 	}
 
 	/**
+	 * 식후 목표 범위 (mg/dL). 최소는 설정하지 않았으면 없음.
+	 */
+	@Transactional(readOnly = true)
+	public PostMealTargetView postMealTargetOf(long userId) {
+		var target = profileService.get(userId).postMealTarget();
+		return new PostMealTargetView(target.min(), target.max());
+	}
+
+	/**
 	 * 식사 후 식후 측정 알림까지의 시간(분).
 	 */
 	@Transactional(readOnly = true)
@@ -91,6 +100,9 @@ public class UserService {
 	}
 
 	public record FastingTargetView(int min, int max) {
+	}
+
+	public record PostMealTargetView(Integer min, int max) {
 	}
 
 }

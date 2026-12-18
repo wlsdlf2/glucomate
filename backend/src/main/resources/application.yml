@@ -96,6 +96,38 @@ glucomate:
     after-max-minutes: 150
     after-target-minutes: 120
     breakfast-use-fasting: true
+  insight:
+    # 설정값 표 2절. 30일 전 포함 · 31일 전 제외
+    window-days: 30
+    min-samples:
+      carb-bucket: 5
+      meal-type: 5
+      exercise-group: 4
+      menu: 3
+      out-of-range: 20
+      fasting-period: 4
+      dinner-fasting: 4
+    # 가정값, 의료 검토 대상 (docs/decisions.md 2026-12-19): 그램으로만 적은 식사의 탄수 구간
+    carb-bucket:
+      low-max-g: 45
+      medium-max-g: 75
+    # I-05 시간대 시작 시각 (새벽 · 오전 · 오후 · 저녁), 의료 검토 대상
+    out-of-range:
+      slot-start-hours: 0, 6, 12, 18
+    # I-07 저녁 시각 기준 (이 시각 전 · 이후)
+    dinner-fasting:
+      cutoff-hour: 20
+    # 같은 사용자의 재계산 요청을 첫 요청부터 이 시간 동안 묶는다 (설정값 표 2절)
+    recompute-debounce-seconds: 30
+    # 재계산 요청을 확인하는 주기 (가정값)
+    recompute-poll-seconds: 10
+    # 하루 1회 전체 재계산 (UTC 19:00 = 서울 04:00)
+    full-recompute-cron: "0 0 19 * * *"
+    # 목록에서 '새로 생김'으로 보여 주는 기간 (가정값)
+    new-badge-days: 3
+  scheduling:
+    # 주기 작업(인사이트 재계산 등). 테스트에서는 끄고 같은 메서드를 직접 부른다
+    enabled: true
   auth:
     access-token-ttl: 30m
     refresh-token-ttl: 14d

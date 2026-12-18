@@ -57,4 +57,8 @@ public interface GlucoseRecordRepository extends JpaRepository<GlucoseRecord, Lo
 			order by r.measuredAt desc, r.id desc""")
 	List<GlucoseRecord> findPageAfter(Long userId, Instant from, Instant to, Instant cursorAt, Long cursorId, Limit limit);
 
+
+	@Query("select distinct r.userId from GlucoseRecord r where r.deletedAt is null and r.measuredAt >= :since")
+	List<Long> findUserIdsMeasuredSince(Instant since);
+
 }
