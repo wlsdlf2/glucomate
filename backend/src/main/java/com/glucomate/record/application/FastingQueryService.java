@@ -8,9 +8,6 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.glucomate.common.error.CommonErrorCode;
-import com.glucomate.common.error.GlucomateException;
-import com.glucomate.common.error.GlucomateException.FieldViolation;
 import com.glucomate.record.domain.fasting.DailyFastingPicker;
 import com.glucomate.record.domain.fasting.FastingDay;
 import com.glucomate.record.domain.fasting.FastingQueryPolicy;
@@ -56,7 +53,7 @@ public class FastingQueryService {
 	/** 사용자 타임존의 from ~ to 날짜(둘 다 포함)의 일별 공복 값, 평균, 지금 목표 범위 안 비율 */
 	@Transactional(readOnly = true)
 	public FastingDaysView daily(long userId, LocalDate from, LocalDate to) {
-		validate(from, to);
+		QueryViolations.throwIfAny(queryPolicy.violations(from, to));
 		var zone = userService.zoneOf(userId);
 		var readings = glucoseRecords
 			.findFasting(userId, from.atStartOfDay(zone).toInstant(), to.plusDays(1).atStartOfDay(zone).toInstant())
@@ -80,16 +77,6 @@ public class FastingQueryService {
 				day.plusDays(1).atStartOfDay(zone).toInstant());
 		var lastMeal = Optional.ofNullable(mealRecords.findLastEatenAtOnOrBefore(userId, measuredAt));
 		return suggestion.suggests(measuredAt, zone, readingTimes, lastMeal.map(List::of).orElse(List.of()));
-	}
-
-	private void validate(LocalDate from, LocalDate to) {
-		var violations = queryPolicy.violations(from, to);
-		if (!violations.isEmpty()) {
-			// 조회 조건은 API 명세에 전용 코드가 없어 항목 코드도 VALIDATION_FAILED (기록 목록과 같음)
-			throw new GlucomateException(CommonErrorCode.VALIDATION_FAILED, violations.stream()
-				.map(v -> new FieldViolation(v.field(), CommonErrorCode.VALIDATION_FAILED))
-				.toList());
-		}
 	}
 
 	private static GlucoseReading readingOf(GlucoseRecord record) {

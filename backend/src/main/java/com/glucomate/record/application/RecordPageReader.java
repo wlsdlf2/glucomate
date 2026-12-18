@@ -6,9 +6,6 @@ import java.util.function.Function;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
 
-import com.glucomate.common.error.CommonErrorCode;
-import com.glucomate.common.error.GlucomateException;
-import com.glucomate.common.error.GlucomateException.FieldViolation;
 import com.glucomate.record.domain.query.RecordCursor;
 import com.glucomate.record.domain.query.RecordPage;
 import com.glucomate.record.domain.query.RecordQueryPolicy;
@@ -33,13 +30,7 @@ class RecordPageReader {
 	}
 
 	<E> RecordPage<E> read(RecordQuery query, Fetch<E> fetch, Function<E, RecordCursor> cursorOf) {
-		var violations = policy.violations(query.from(), query.to(), query.size(), query.cursor());
-		if (!violations.isEmpty()) {
-			// 조회 조건은 API 명세에 전용 코드가 없어 항목 코드도 VALIDATION_FAILED
-			throw new GlucomateException(CommonErrorCode.VALIDATION_FAILED, violations.stream()
-				.map(v -> new FieldViolation(v.field(), CommonErrorCode.VALIDATION_FAILED))
-				.toList());
-		}
+		QueryViolations.throwIfAny(policy.violations(query.from(), query.to(), query.size(), query.cursor()));
 		int size = policy.sizeOf(query.size());
 		var after = query.cursor() == null ? null : RecordCursor.decode(query.cursor()).orElseThrow();
 		return RecordPage.of(fetch.fetch(after, Limit.of(size + 1)), size, cursorOf);
