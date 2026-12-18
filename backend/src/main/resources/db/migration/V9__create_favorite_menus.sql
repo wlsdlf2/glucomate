@@ -1,5 +1,7 @@
 -- 즐겨찾기 메뉴 (docs/phase3-issues.md 15번). 사용자가 따로 등록하지 않고, 식사 메뉴를 정규화한 이름(MenuName)으로 자동으로 묶는다.
 -- 횟수는 저장하지 않고 지워지지 않은 식사에서 센다 (식사를 지우면 바로 줄어든다).
+-- 이미 있는 식사는 SQL로 묶지 않는다: 정규화 규칙을 Java(MenuName) 한 곳에만 두기 위해서. 출시 전이라 운영 데이터가 없고,
+-- 개발 데이터는 그 식사를 고치면 묶인다 (docs/decisions.md).
 
 CREATE TABLE favorite_menus
 (
@@ -18,19 +20,3 @@ ALTER TABLE meal_records
     ADD COLUMN favorite_menu_id BIGINT REFERENCES favorite_menus (id);
 
 CREATE INDEX idx_meal_records_user_favorite ON meal_records (user_id, favorite_menu_id) WHERE deleted_at IS NULL;
-
--- 이미 있는 식사도 묶는다 (Java의 MenuName과 같은 규칙: 공백 제거 · 소문자)
-INSERT INTO favorite_menus (user_id, name_key, display_name, created_at, updated_at)
-SELECT DISTINCT ON (user_id, name_key) user_id, name_key, trim(menu_text), now(), now()
-FROM (SELECT user_id, menu_text, eaten_at, lower(regexp_replace(menu_text, '[[:space:]]', '', 'g')) AS name_key
-      FROM meal_records
-      WHERE menu_text IS NOT NULL) m
-WHERE name_key <> ''
-ORDER BY user_id, name_key, eaten_at DESC;
-
-UPDATE meal_records m
-SET favorite_menu_id = f.id
-FROM favorite_menus f
-WHERE m.menu_text IS NOT NULL
-  AND f.user_id = m.user_id
-  AND f.name_key = lower(regexp_replace(m.menu_text, '[[:space:]]', '', 'g'));
