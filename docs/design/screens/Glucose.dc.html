@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>혈당 기록</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif}
+a{color:#1B2A4A}a:hover{color:#0E1A33}
+input::placeholder{color:#9FB3D6}
+input:focus{outline:2px solid #2F6BED;outline-offset:1px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #E6F0FF; color: #1B2A4A; display: flex; flex-direction: column; padding: 22px 20px 20px; font-family: 'Noto Sans KR',sans-serif">
+
+<div style="display: flex; align-items: center; gap: 10px; min-height: 44px"><a href="Main.dc.html" aria-label="뒤로" style="width: 44px; height: 44px; flex: none; border-radius: 22px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a><h1 style="margin: 0; font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 24px; line-height: 1.2; flex: 1">혈당 적기</h1></div>
+<div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ctx}}" as="c" hint-placeholder-count="6"><button aria-pressed="{{c.pressed}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button></sc-for></div>
+<div style="margin-top: 8px; font-size: 12px; color: #4A5878; line-height: 1.6">마지막 식사 후 8시간이 지나 ‘공복’으로 골랐어요</div>
+<div style="margin-top: 14px; background: #FFFFFF; border-radius: 22px; padding: 16px; text-align: center">
+<label for="gv" style="font-size: 12px; font-weight: 700; color: #4A5878">수치</label>
+<div style="display: flex; align-items: baseline; justify-content: center; gap: 8px; margin-top: 4px"><input id="gv" placeholder="000" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" style="width: 150px; height: 68px; border: 0; border-bottom: 3px solid #DCE8FF; text-align: center; font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 56px; color: #1B2A4A; background: transparent; padding: 0"><span style="font-size: 14px; color: #4A5878">mg/dL</span></div>
+<div style="margin-top: 8px; font-size: 12px; color: #4A5878">칸을 누르면 휴대폰 숫자 키패드가 열려요</div>
+</div>
+<div style="margin-top: 8px; background: #FFFFFF; border-radius: 22px; padding: 4px 16px"><a href="#" style="min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #E6F0FF; color: #1B2A4A; text-decoration: none"><span style="font-size: 15px; color: #1B2A4A">측정 시각</span><span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 15px; font-weight: 500">오늘 07:42</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A5878" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></span></a><a href="#" style="min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #1B2A4A; text-decoration: none"><span style="font-size: 15px; color: #1B2A4A">메모</span><span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 14px; color: #4A5878">선택</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A5878" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></span></a></div>
+<div style="flex: 1"></div>
+<div style="display: flex; justify-content: center; margin-bottom: 8px"><span style="display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 12px; background: #FFF0C7; color: #8A5A00; font-size: 12px; font-weight: 700; white-space: nowrap"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="#FFC14D" stroke="#B07A00" stroke-width="1.6" stroke-linejoin="round" style="flex: none"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"></path></svg>저장하면 별사탕 +2</span></div>
+<div style="display: flex; gap: 10px"><a href="Main.dc.html" style="flex: 1; height: 52px; border-radius: 26px; background: #2F6BED; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 19px; text-decoration: none">저장</a></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+mk(key, labels, def, multi, h, w) {
+  const s = this.state || {};
+  const cur = s[key] ?? def;
+  const base = 'height: ' + h + 'px; padding: 0 14px; box-sizing: border-box; border-radius: 999px; font: 500 14px Noto Sans KR, sans-serif; cursor: pointer' + (w ? '; width: 100%' : '');
+  const on = base + '; border: 1.5px solid #1B2A4A; background: #1B2A4A; color: #F3F7FF';
+  const off = base + '; border: 1.5px solid #C4D6F2; background: #FFFFFF; color: #1B2A4A';
+  return labels.map((l) => {
+    const sel = multi ? !!cur[l] : cur === l;
+    return { label: l, style: sel ? on : off, pressed: sel ? 'true' : 'false', pick: () => this.setState({ [key]: multi ? { ...cur, [l]: !cur[l] } : l }) };
+  });
+}
+renderVals() {
+return { ctx: this.mk('ctx', ["공복", "식전", "식후", "취침 전", "운동 전후", "기타"], "공복", false, 40, false) };
+}
+}
+</script>
+</body>
+</html>

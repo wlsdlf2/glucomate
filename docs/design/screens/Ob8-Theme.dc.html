@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>화면 테마</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif}
+a{color:#1B2A4A}a:hover{color:#0E1A33}
+input::placeholder{color:#9FB3D6}
+input:focus{outline:2px solid #2F6BED;outline-offset:1px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #E6F0FF; color: #1B2A4A; display: flex; flex-direction: column; padding: 22px 20px 20px; font-family: 'Noto Sans KR',sans-serif">
+
+<div style="display: flex; align-items: center; gap: 10px; min-height: 44px"><a href="Ob7-Notify.dc.html" aria-label="뒤로" style="width: 44px; height: 44px; flex: none; border-radius: 22px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a><h1 style="margin: 0; font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 24px; line-height: 1.2; flex: 1"></h1><span style="font-size: 13px; font-weight: 700; color: #4A5878">6 / 6</span></div>
+<h2 style="margin: 14px 0 0; font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 26px; line-height: 1.3">마음에 드는 색을<br>골라주세요</h2><div style="margin-top: 6px; font-size: 14px; color: #4A5878; line-height: 1.6">모두 무료예요. 마이에서 언제든 바꿀 수 있어요.</div>
+<div style="margin-top: 14px; border-radius: 28px; overflow: hidden; background: {{t.bg}}; padding: 10px">
+<svg role="img" aria-label="고른 색으로 칠한 말랑이의 방 미리보기" width="330" height="150" viewBox="10 120 330 150" style="display: block; border-radius: 22px">
+<rect x="10" y="120" width="330" height="150" fill="{{t.wall}}"></rect><rect x="10" y="200" width="330" height="70" fill="{{t.floor}}"></rect>
+<ellipse cx="175" cy="244" rx="120" ry="24" fill="{{t.rug}}"></ellipse>
+<path d="M112 236 C108 186 136 150 175 150 C214 150 242 186 238 236 C238 248 220 252 175 252 C130 252 112 248 112 236 Z" fill="#FFFFFF" stroke="#DCE6F5" stroke-width="2"></path><path d="M175 150 q4 -14 16 -18 q-2 14 -16 18z" fill="#3E9C7F"></path><ellipse cx="156" cy="206" rx="6" ry="7" fill="#1B2A4A"></ellipse><ellipse cx="194" cy="206" rx="6" ry="7" fill="#1B2A4A"></ellipse><circle cx="158" cy="204" r="2" fill="#FFFFFF"></circle><circle cx="196" cy="204" r="2" fill="#FFFFFF"></circle><ellipse cx="140" cy="220" rx="9" ry="5" fill="#FFB3C7"></ellipse><ellipse cx="210" cy="220" rx="9" ry="5" fill="#FFB3C7"></ellipse><path d="M168 218 q7 7 14 0" fill="none" stroke="#1B2A4A" stroke-width="3" stroke-linecap="round"></path>
+</svg>
+<div style="margin-top: 10px; height: 44px; border-radius: 22px; background: {{t.primary}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 18px">혈당 적기</div>
+</div>
+<div style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{list}}" as="x" hint-placeholder-count="5">
+<button aria-pressed="{{x.pressed}}" onClick="{{x.pick}}" style="{{x.row}}"><span style="display: flex"><span style="{{x.sw1}}"></span><span style="{{x.sw2}}"></span></span><span style="flex: 1">{{x.name}}</span><span style="font-size: 12px; font-weight: 700; color: #4A5878">{{x.mark}}</span></button>
+</sc-for>
+</div>
+<div style="flex: 1"></div>
+<div style="display: flex; justify-content: center; margin-bottom: 8px"><span style="display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 12px; background: #FFF0C7; color: #8A5A00; font-size: 12px; font-weight: 700; white-space: nowrap"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="#FFC14D" stroke="#B07A00" stroke-width="1.6" stroke-linejoin="round" style="flex: none"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"></path></svg>시작 선물로 별사탕 10개를 드려요</span></div>
+<div style="display: flex; gap: 10px"><a href="Main.dc.html" style="flex: 1; height: 52px; border-radius: 26px; background: #2F6BED; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Do Hyeon',sans-serif; font-weight: 400; font-size: 19px; text-decoration: none">이 색으로 시작</a></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+themes() {
+  return [
+    { id: 'sky', name: '하늘', bg: '#E6F0FF', wall: '#CFE2FF', floor: '#A9C6F5', rug: '#FFC93C', primary: '#2F6BED', ink: '#1B2A4A' },
+    { id: 'peach', name: '복숭아', bg: '#FFE8DC', wall: '#FFD3C0', floor: '#F3B69C', rug: '#8ED9C4', primary: '#D8366B', ink: '#3A2430' },
+    { id: 'lavender', name: '라벤더', bg: '#EEE8FF', wall: '#DCD2FF', floor: '#BFAEF0', rug: '#FFB3C7', primary: '#6A4BD6', ink: '#2A2346' },
+    { id: 'mint', name: '민트', bg: '#E2F6EE', wall: '#C6EBDC', floor: '#9ED3BE', rug: '#FFB38A', primary: '#17765E', ink: '#173A33' },
+    { id: 'lemon', name: '레몬', bg: '#FFF6D6', wall: '#FFE9A8', floor: '#F5D27A', rug: '#8ED9C4', primary: '#C44A1F', ink: '#3B2E12' }
+  ];
+}
+renderVals() {
+const s = this.state || {};
+const cur = s.t || 'sky';
+const all = this.themes();
+const t = all.find((x) => x.id === cur);
+return {
+  t,
+  list: all.map((x) => ({
+    ...x,
+    pressed: x.id === cur ? 'true' : 'false',
+    row: 'width: 100%; min-height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 14px; box-sizing: border-box; border-radius: 18px; cursor: pointer; font: 500 15px Noto Sans KR, sans-serif; color: #1B2A4A; text-align: left; ' + (x.id === cur ? 'border: 2px solid #1B2A4A; background: #FFFFFF' : 'border: 2px solid transparent; background: #FFFFFF'),
+    sw1: 'width: 26px; height: 26px; border-radius: 13px; background: ' + x.wall + '; border: 1px solid rgba(0,0,0,0.08)',
+    sw2: 'width: 26px; height: 26px; margin-left: -10px; border-radius: 13px; background: ' + x.primary,
+    mark: x.id === cur ? '선택됨' : '',
+    pick: () => this.setState({ t: x.id })
+  }))
+};
+}
+}
+</script>
+</body>
+</html>
