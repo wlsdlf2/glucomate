@@ -7,6 +7,7 @@ import '../../core/clock.dart';
 import '../../core/theme/gm_colors.dart';
 import '../../core/theme/gm_tokens.dart';
 import '../../core/widgets/gm_button.dart';
+import '../outbox/outbox_providers.dart';
 import 'timeline_api.dart';
 import 'timeline_rows.dart';
 import 'write_routes.dart';
@@ -109,7 +110,10 @@ class _DayBody extends ConsumerWidget {
       onRefresh: () => ref.refresh(timelineProvider(date).future),
       child: switch (timeline) {
         AsyncData(:final value) => () {
-          final rows = timelineRows(value, toLocal: toLocal);
+          final rows = withQueuedRows(
+            timelineRows(value, toLocal: toLocal),
+            queuedRows(ref.watch(outboxItemsProvider), date, toLocal: toLocal),
+          );
           if (rows.isEmpty) return _Message(text: '아직 기록이 없어요', detail: '아래 버튼으로 첫 기록을 남겨 보세요');
           final note = alarmNote(rows);
           return ListView(

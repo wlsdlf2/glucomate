@@ -1,3 +1,4 @@
+import '../outbox/outbox.dart';
 import 'timeline.dart';
 
 enum TimelineRowKind { glucose, meal, exercise, waiting }
@@ -201,4 +202,60 @@ String _elapsed(Duration duration) {
   final minutes = duration.inMinutes % 60;
   if (hours == 0) return '$minutes분';
   return minutes == 0 ? '$hours시간' : '$hours시간 $minutes분';
+}
+
+/// 아직 서버에 없는 기록(기기 큐)의 행. 그날 것만, 오른쪽에 '보내는 중' · '보내지 못함'. 누를 수 없다 (고치기는 온라인 기록만)
+List<TimelineRow> queuedRows(
+  List<OutboxItem> items,
+  DateTime date, {
+  required DateTime Function(DateTime utc) toLocal,
+}) {
+  final rows = <TimelineRow>[];
+  for (final item in items) {
+    final body = item.body;
+    final status = item.state == OutboxState.failed ? '보내지 못함' : '보내는 중';
+    DateTime at(String key) => toLocal(DateTime.parse(body[key] as String).toUtc());
+    final row = switch (item.kind) {
+      OutboxKind.glucose => TimelineRow(
+        at: at('measuredAt'),
+        kind: TimelineRowKind.glucose,
+        title: GlucoseContext.of(body['context'] as String).label,
+        value: '${body['valueMgDl']}',
+        status: status,
+      ),
+      OutboxKind.meal => () {
+        final meal = MealType.of(body['mealType'] as String);
+        final menu = body['menuText'] as String?;
+        final carbs = body['carbsLevel'] as String?;
+        final subtitle = [if (menu != null && menu.isNotEmpty) menu, if (carbs != null) CarbsLevel.of(carbs).label];
+        return TimelineRow(
+          at: at('eatenAt'),
+          kind: TimelineRowKind.meal,
+          title: meal == MealType.snack ? meal.label : '${meal.label} 식사',
+          subtitle: subtitle.isEmpty ? null : subtitle.join(' · '),
+          status: status,
+        );
+      }(),
+      OutboxKind.exercise => TimelineRow(
+        at: at('startedAt'),
+        kind: TimelineRowKind.exercise,
+        title: '${ExerciseKind.of(body['kind'] as String).label} ${body['durationMin']}분',
+        subtitle: ExerciseIntensity.of(body['intensity'] as String).label,
+        status: status,
+      ),
+    };
+    if (row.at.year == date.year && row.at.month == date.month && row.at.day == date.day) rows.add(row);
+  }
+  rows.sort((a, b) => a.at.compareTo(b.at));
+  return rows;
+}
+
+/// 서버 기록 행 사이에 못 보낸 기록 행을 시각에 맞춰 끼운다 (같은 시각이면 서버 기록 뒤, 서버 행의 순서는 그대로)
+List<TimelineRow> withQueuedRows(List<TimelineRow> rows, List<TimelineRow> queued) {
+  final merged = List.of(rows);
+  for (final row in queued) {
+    final index = merged.lastIndexWhere((r) => !r.at.isAfter(row.at));
+    merged.insert(index + 1, row);
+  }
+  return merged;
 }

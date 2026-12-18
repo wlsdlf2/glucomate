@@ -163,7 +163,7 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
       final saved = _editing ? await api.updateGlucose(form) : await api.createGlucose(form);
       if (!mounted) return;
       if (saved.safetyNotice == null) {
-        closeAfterSave(context, ref, _editing ? '고쳤어요' : '저장했어요');
+        closeAfterSave(context, ref, saved.queued ? queuedMessage : (_editing ? '고쳤어요' : '저장했어요'));
         return;
       }
       // 안내는 이 화면 안에서 보여 준다. 새 경로로 바꾸면 go_router가 관리하는 이 화면이 스택에 남는다

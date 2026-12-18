@@ -31,6 +31,10 @@ class OutboxSender extends ChangeNotifier {
   /// 마지막으로 확인한 로그인 사용자 (세션이 만료된 사이에 넣은 기록의 주인)
   int? _lastUserId;
   Future<void>? _running;
+
+  /// 저장 화면이 결과를 기다리는 멱등 키와 그 결과
+  final _watched = <String>{};
+  final _outcomes = <String, _Outcome>{};
   var _again = false;
   Timer? _timer;
 
@@ -44,19 +48,56 @@ class OutboxSender extends ChangeNotifier {
 
   /// 큐에 넣고 바로 보내기를 시작한다 (기다리지 않음)
   Future<OutboxItem> enqueue(OutboxKind kind, Map<String, dynamic> body) async {
-    final userId = await _currentUserId();
-    final item = await _store.add(
-      NewOutboxItem(
-        // 세션이 만료된 사이면 마지막 사용자, 그마저 모르면 다음에 로그인한 사용자 것
-        userId: userId ?? _lastUserId ?? OutboxItem.unowned,
-        kind: kind,
-        clientRequestId: body['clientRequestId'] as String,
-        body: body,
-        createdAt: _clock(),
-      ),
-    );
-    await _refresh(userId);
+    final item = await _add(kind, body);
     unawaited(flush());
+    return item;
+  }
+
+  /// 저장 화면용: 큐에 넣고 바로 보내 본다. 보내지면 서버 응답, 못 보내 큐에 남으면 null.
+  /// 서버가 거절하면(4xx) 큐에서 빼고 오류를 던진다 (화면이 고쳐서 다시 저장)
+  Future<Map<String, dynamic>?> submit(OutboxKind kind, Map<String, dynamic> body) async {
+    final item = await _add(kind, body);
+    final key = item.clientRequestId;
+    _watched.add(key);
+    try {
+      await flush();
+    } finally {
+      _watched.remove(key);
+    }
+    switch (_outcomes.remove(key)) {
+      case _Sent(:final response):
+        return response;
+      case _Refused(:final error):
+        await _store.remove(item.id);
+        await _refresh(await _currentUserId());
+        throw error;
+      case null:
+        return null;
+    }
+  }
+
+  /// 같은 멱등 키가 이미 큐에 있으면(같은 내용을 다시 저장) 새로 넣지 않고 지금 보낼 차례로 되돌린다
+  Future<OutboxItem> _add(OutboxKind kind, Map<String, dynamic> body) async {
+    final userId = await _currentUserId();
+    final key = body['clientRequestId'] as String;
+    final existing = (await _store.all()).where((i) => i.clientRequestId == key).firstOrNull;
+    final OutboxItem item;
+    if (existing != null) {
+      item = existing.retryNow(_clock());
+      await _store.update(item);
+    } else {
+      item = await _store.add(
+        NewOutboxItem(
+          // 세션이 만료된 사이면 마지막 사용자, 그마저 모르면 다음에 로그인한 사용자 것
+          userId: userId ?? _lastUserId ?? OutboxItem.unowned,
+          kind: kind,
+          clientRequestId: key,
+          body: body,
+          createdAt: _clock(),
+        ),
+      );
+    }
+    await _refresh(userId);
     return item;
   }
 
@@ -101,9 +142,14 @@ class OutboxSender extends ChangeNotifier {
       try {
         final response = await _post(item.kind, item.body);
         await _store.remove(item.id);
+        if (_watched.contains(item.clientRequestId)) _outcomes[item.clientRequestId] = _Sent(response);
         _onSent?.call(item, response);
       } on ApiException catch (error) {
-        final next = afterFailure(item, outcomeOf(error), _clock());
+        final failure = outcomeOf(error);
+        if (failure is Rejected && _watched.contains(item.clientRequestId)) {
+          _outcomes[item.clientRequestId] = _Refused(error);
+        }
+        final next = afterFailure(item, failure, _clock());
         if (next == null) {
           // 세션 만료 · 동의 필요: 로그인 · 동의 뒤 다시
           await _refresh(userId);
@@ -136,6 +182,22 @@ class OutboxSender extends ChangeNotifier {
     _timer?.cancel();
     super.dispose();
   }
+}
+
+sealed class _Outcome {
+  const _Outcome();
+}
+
+final class _Sent extends _Outcome {
+  const _Sent(this.response);
+
+  final Map<String, dynamic>? response;
+}
+
+final class _Refused extends _Outcome {
+  const _Refused(this.error);
+
+  final ApiException error;
 }
 
 /// Access 토큰(JWT)의 `sub`에서 사용자 ID를 읽는다. 서명은 확인하지 않는다 (기기에 저장된 우리 토큰)

@@ -227,6 +227,9 @@ String? saveErrorMessage(ApiException error) => switch (error) {
 };
 
 /// 저장 뒤: 타임라인 · 홈을 다시 불러오고, 화면을 닫고, 안내를 띄운다
+/// 연결이 없어 기기 큐에 남겼을 때
+const queuedMessage = '연결되면 보낼게요';
+
 void closeAfterSave(BuildContext context, WidgetRef ref, String message) {
   ref.invalidate(timelineProvider);
   final messenger = ScaffoldMessenger.of(context);

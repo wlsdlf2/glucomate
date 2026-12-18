@@ -102,7 +102,9 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
       closeAfterSave(
         context,
         ref,
-        alarmAt == null
+        saved.queued
+            ? queuedMessage
+            : alarmAt == null
             ? (_editing ? '고쳤어요' : '저장했어요')
             : '${formatTime(ref.read(localTimeProvider)(alarmAt))}에 식후 혈당을 알려드릴게요',
       );
