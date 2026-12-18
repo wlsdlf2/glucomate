@@ -3,24 +3,15 @@ Map<String, Object?> dayJson({
   String date = '2026-12-16',
   Map<String, Object?>? fasting,
   List<Object?> items = const [],
-}) => {
-  'date': date,
-  'timezone': 'Asia/Seoul',
-  'fasting': fasting,
-  'items': items,
-};
+}) => {'date': date, 'timezone': 'Asia/Seoul', 'fasting': fasting, 'items': items};
 
-Map<String, Object?> fastingJson({
-  int id = 1,
-  int value = 112,
-  String at = '2026-12-15T22:42:00Z',
-}) => {'recordId': id, 'valueMgDl': value, 'measuredAt': at};
-
-Map<String, Object?> pointJson(int id, int value, String at) => {
-  'id': id,
+Map<String, Object?> fastingJson({int id = 1, int value = 112, String at = '2026-12-15T22:42:00Z'}) => {
+  'recordId': id,
   'valueMgDl': value,
   'measuredAt': at,
 };
+
+Map<String, Object?> pointJson(int id, int value, String at) => {'id': id, 'valueMgDl': value, 'measuredAt': at};
 
 Map<String, Object?> mealJson({
   int id = 10,
@@ -47,11 +38,7 @@ Map<String, Object?> mealJson({
   'version': 0,
 };
 
-Map<String, Object?> pairJson({
-  Map<String, Object?>? before,
-  Map<String, Object?>? after,
-  int? rise,
-}) => {
+Map<String, Object?> pairJson({Map<String, Object?>? before, Map<String, Object?>? after, int? rise}) => {
   'before': before,
   'after': after,
   'riseMgDl': rise,

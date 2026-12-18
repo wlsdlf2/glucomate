@@ -63,9 +63,7 @@ class _Opener extends StatelessWidget {
       body: Center(
         child: TextButton(
           key: const Key('open'),
-          onPressed: () =>
-              Navigator.of(context)
-                  .push(MaterialPageRoute<void>(builder: (_) => screen)),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)),
           child: const Text('열기'),
         ),
       ),

@@ -8,11 +8,8 @@ import 'package:mocktail/mocktail.dart';
 import '../../support/screen_harness.dart';
 import 'timeline_fixture.dart';
 
-TimelineDay day(
-  String date, {
-  List<Object?> items = const [],
-  Map<String, Object?>? fasting,
-}) => TimelineDay.fromJson(dayJson(date: date, items: items, fasting: fasting));
+TimelineDay day(String date, {List<Object?> items = const [], Map<String, Object?>? fasting}) =>
+    TimelineDay.fromJson(dayJson(date: date, items: items, fasting: fasting));
 
 void main() {
   late MockTimelineApi api;
@@ -23,9 +20,7 @@ void main() {
     api = MockTimelineApi();
     when(() => api.day(any())).thenAnswer((invocation) async {
       final date = invocation.positionalArguments.single as DateTime;
-      return day(
-        '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
-      );
+      return day('${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}');
     });
   });
 
@@ -49,10 +44,7 @@ void main() {
     expect(find.text('아침 식사'), findsOneWidget);
     expect(find.text('토스트, 계란 · 보통'), findsOneWidget);
     expect(find.text('걷기 15분'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('공복 혈당')).dy,
-      lessThan(tester.getTopLeft(find.text('아침 식사')).dy),
-    );
+    expect(tester.getTopLeft(find.text('공복 혈당')).dy, lessThan(tester.getTopLeft(find.text('아침 식사')).dy));
   });
 
   testWidgets('오늘에서는 다음 날로 갈 수 없고, 전날로 가면 그날 기록을 불러온다', (tester) async {
@@ -83,13 +75,7 @@ void main() {
     when(() => api.day(DateTime(2026, 12, 16))).thenAnswer(
       (_) async => day(
         '2026-12-16',
-        items: [
-          mealJson(
-            mealType: 'DINNER',
-            eatenAt: '2026-12-16T05:30:00Z',
-            postMealAlarmAt: '2026-12-16T07:30:00Z',
-          ),
-        ],
+        items: [mealJson(mealType: 'DINNER', eatenAt: '2026-12-16T05:30:00Z', postMealAlarmAt: '2026-12-16T07:30:00Z')],
       ),
     );
 

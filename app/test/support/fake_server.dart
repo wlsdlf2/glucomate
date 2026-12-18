@@ -14,11 +14,7 @@ class FakeServer implements HttpClientAdapter {
   final requests = <RequestOptions>[];
 
   @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) {
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) {
     requests.add(options);
     return handle(options);
   }
@@ -35,8 +31,5 @@ ResponseBody json(int status, Object? body) => ResponseBody.fromString(
   },
 );
 
-ResponseBody errorJson(int status, String code) => json(status, {
-  'code': code,
-  'message': '$code 문구',
-  'traceId': 'trace-$code',
-});
+ResponseBody errorJson(int status, String code) =>
+    json(status, {'code': code, 'message': '$code 문구', 'traceId': 'trace-$code'});

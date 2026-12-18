@@ -11,11 +11,7 @@ import '../../support/screen_harness.dart';
 void main() {
   late MockRecordsApi api;
 
-  setUpAll(
-    () => registerFallbackValue(
-      ExerciseForm(clientRequestId: 'x', startedAt: DateTime(2000)),
-    ),
-  );
+  setUpAll(() => registerFallbackValue(ExerciseForm(clientRequestId: 'x', startedAt: DateTime(2000))));
 
   setUp(() {
     api = MockRecordsApi();
@@ -25,8 +21,7 @@ void main() {
   Future<ExerciseForm> saveAndCapture(WidgetTester tester) async {
     await tester.tap(find.byKey(const Key('save')));
     await tester.pumpAndSettle();
-    return verify(() => api.createExercise(captureAny())).captured.single
-        as ExerciseForm;
+    return verify(() => api.createExercise(captureAny())).captured.single as ExerciseForm;
   }
 
   testWidgets('기본은 걷기 · 15분 · 가벼움 · 지금', (tester) async {
@@ -39,12 +34,7 @@ void main() {
   });
 
   testWidgets('종류 · 시간 칩을 고르면 저장 요청에 담기고 화면을 닫는다', (tester) async {
-    await pumpScreen(
-      tester,
-      const ExerciseWriteScreen(),
-      recordsApi: api,
-      pushed: true,
-    );
+    await pumpScreen(tester, const ExerciseWriteScreen(), recordsApi: api, pushed: true);
 
     await tester.tap(find.text('근력'));
     await tester.tap(find.text('30분'));

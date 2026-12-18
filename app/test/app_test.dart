@@ -35,16 +35,8 @@ void main() {
   setUpAll(() {
     registerFallbackValue(const ConsentForm());
     registerFallbackValue(DateTime(2000));
-    registerFallbackValue(
-      GlucoseForm(clientRequestId: 'x', measuredAt: DateTime(2000)),
-    );
-    registerFallbackValue(
-      MealForm(
-        clientRequestId: 'x',
-        mealType: MealType.lunch,
-        eatenAt: DateTime(2000),
-      ),
-    );
+    registerFallbackValue(GlucoseForm(clientRequestId: 'x', measuredAt: DateTime(2000)));
+    registerFallbackValue(MealForm(clientRequestId: 'x', mealType: MealType.lunch, eatenAt: DateTime(2000)));
   });
 
   setUp(() {
@@ -53,15 +45,9 @@ void main() {
     userApi = _MockUserApi();
     timelineApi = _MockTimelineApi();
     recordsApi = _MockRecordsApi();
-    when(() => recordsApi.fastingSuggested(any()))
-        .thenAnswer((_) async => false);
+    when(() => recordsApi.fastingSuggested(any())).thenAnswer((_) async => false);
     when(() => timelineApi.day(any())).thenAnswer(
-      (_) async => TimelineDay.fromJson({
-        'date': '2026-12-16',
-        'timezone': 'Asia/Seoul',
-        'fasting': null,
-        'items': [],
-      }),
+      (_) async => TimelineDay.fromJson({'date': '2026-12-16', 'timezone': 'Asia/Seoul', 'fasting': null, 'items': []}),
     );
     when(() => userApi.timezone()).thenAnswer((_) async => 'Asia/Seoul');
     when(() => authApi.logout(any())).thenAnswer((_) async {});
@@ -87,8 +73,7 @@ void main() {
   group('로그인 · 동의를 마친 상태에서', () {
     setUp(() {
       store.tokens = _tokens;
-      when(() => userApi.requiredConsentsCompleted())
-          .thenAnswer((_) async => true);
+      when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => true);
     });
 
     testWidgets('하단 메뉴는 오늘 · 기록 · 인사이트 · 마이이고 처음에는 오늘이 열린다', (tester) async {
@@ -96,10 +81,7 @@ void main() {
 
       final nav = find.byKey(const Key('bottom-nav'));
       for (final label in ['오늘', '기록', '인사이트', '마이']) {
-        expect(
-          find.descendant(of: nav, matching: find.text(label)),
-          findsOneWidget,
-        );
+        expect(find.descendant(of: nav, matching: find.text(label)), findsOneWidget);
       }
       expect(find.byKey(const Key('screen-today')), findsOneWidget);
     });
@@ -117,18 +99,12 @@ void main() {
       expect(find.byKey(const Key('screen-my')), findsOneWidget);
     });
 
-    testWidgets('낮은 수치 안내에서 확인하면 오늘로 돌아오고, 다른 기록을 적고 닫아도 혈당 적기가 다시 나오지 않는다', (
-      tester,
-    ) async {
+    testWidgets('낮은 수치 안내에서 확인하면 오늘로 돌아오고, 다른 기록을 적고 닫아도 혈당 적기가 다시 나오지 않는다', (tester) async {
       when(() => recordsApi.createGlucose(any())).thenAnswer(
-        (_) async => GlucoseSaved(
-          valueMgDl: 62,
-          measuredAt: DateTime.utc(2026, 12, 16),
-          safetyNotice: SafetyNotice.low,
-        ),
+        (_) async =>
+            GlucoseSaved(valueMgDl: 62, measuredAt: DateTime.utc(2026, 12, 16), safetyNotice: SafetyNotice.low),
       );
-      when(() => recordsApi.createMeal(any()))
-          .thenAnswer((_) async => const MealSaved());
+      when(() => recordsApi.createMeal(any())).thenAnswer((_) async => const MealSaved());
       // 휴대폰 화면 크기 (기본 800x600에서는 작성 화면 아래 버튼이 가려진다)
       tester.view
         ..physicalSize = const Size(1080, 2400)
@@ -158,12 +134,7 @@ void main() {
 
     testWidgets('마이에서 로그아웃하면 로그인 화면으로 간다', (tester) async {
       await pumpApp(tester);
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const Key('bottom-nav')),
-          matching: find.text('마이'),
-        ),
-      );
+      await tester.tap(find.descendant(of: find.byKey(const Key('bottom-nav')), matching: find.text('마이')));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('sign-out')));
@@ -176,8 +147,7 @@ void main() {
 
   testWidgets('처음 쓰는 사람: 개발용 로그인 → 동의 → 오늘', (tester) async {
     when(() => authApi.login('fake-dev1')).thenAnswer((_) async => _tokens);
-    when(() => userApi.requiredConsentsCompleted())
-        .thenAnswer((_) async => false);
+    when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => false);
     when(() => userApi.saveConsents(any())).thenAnswer((_) async => true);
     await pumpApp(tester);
     expect(find.byKey(const Key('screen-login')), findsOneWidget);
@@ -188,11 +158,7 @@ void main() {
 
     final submit = find.byKey(const Key('consent-submit'));
     expect(
-      tester
-          .widget<FilledButton>(
-            find.descendant(of: submit, matching: find.byType(FilledButton)),
-          )
-          .onPressed,
+      tester.widget<FilledButton>(find.descendant(of: submit, matching: find.byType(FilledButton))).onPressed,
       isNull,
     );
 
@@ -202,9 +168,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('screen-today')), findsOneWidget);
-    final saved =
-        verify(() => userApi.saveConsents(captureAny())).captured.single
-            as ConsentForm;
+    final saved = verify(() => userApi.saveConsents(captureAny())).captured.single as ConsentForm;
     expect(saved.allChecked, isTrue);
   });
 }
