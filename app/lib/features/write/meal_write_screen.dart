@@ -37,6 +37,8 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
   @override
   void initState() {
     super.initState();
+    // 직접 입력해도 자주 먹는 메뉴 칩의 선택 표시가 따라오게
+    _menu.addListener(_onMenuChanged);
     final now = ref.read(clockProvider)();
     final edit = widget.edit;
     _form = edit != null
@@ -70,7 +72,9 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
 
   @override
   void dispose() {
-    _menu.dispose();
+    _menu
+      ..removeListener(_onMenuChanged)
+      ..dispose();
     super.dispose();
   }
 
@@ -110,6 +114,8 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
       });
     }
   }
+
+  void _onMenuChanged() => setState(() {});
 
   @override
   Widget build(BuildContext context) {
