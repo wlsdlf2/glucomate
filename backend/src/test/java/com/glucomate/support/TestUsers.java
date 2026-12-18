@@ -24,8 +24,13 @@ public final class TestUsers {
 
 	/** 로그인만 한 새 사용자 (필수 동의 전) */
 	public String loggedIn() throws Exception {
+		return loggedIn("fake-" + UUID.randomUUID());
+	}
+
+	/** 그 소셜 계정으로 로그인 (같은 값이면 같은 사용자, 시계를 옮긴 뒤 새 Access 토큰이 필요할 때) */
+	public String loggedIn(String socialToken) throws Exception {
 		var body = mockMvc.perform(post("/auth/kakao/login").contentType(MediaType.APPLICATION_JSON)
-				.content("{\"socialToken\": \"fake-" + UUID.randomUUID() + "\"}"))
+				.content("{\"socialToken\": \"" + socialToken + "\"}"))
 				.andExpect(status().isOk())
 				.andReturn().getResponse().getContentAsString();
 		return JsonPath.read(body, "$.accessToken");
@@ -33,7 +38,12 @@ public final class TestUsers {
 
 	/** 필수 동의 4개(만 14세 이상 확인 · 약관 · 개인정보 · 민감정보)를 마친 새 사용자 */
 	public String consented() throws Exception {
-		var access = loggedIn();
+		return consented("fake-" + UUID.randomUUID());
+	}
+
+	/** 그 소셜 계정으로 로그인하고 필수 동의 4개를 마친 사용자 */
+	public String consented(String socialToken) throws Exception {
+		var access = loggedIn(socialToken);
 		var consents = String.join(", ", item("AGE_14_OR_OLDER"), item("TERMS"), item("PRIVACY"),
 				item("SENSITIVE_HEALTH"));
 		mockMvc.perform(post("/users/me/consents").header(HttpHeaders.AUTHORIZATION, "Bearer " + access)

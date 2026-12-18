@@ -1,5 +1,7 @@
 package com.glucomate.record.application;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
@@ -16,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.glucomate.record.domain.fasting.DailyFastingPicker;
 import com.glucomate.record.domain.glucose.GlucoseContext;
+import com.glucomate.record.domain.pairing.ExerciseAfterMeal;
 import com.glucomate.record.domain.pairing.GlucoseReading;
 import com.glucomate.record.domain.pairing.PairState;
 import com.glucomate.record.domain.timeline.ExerciseEntry;
@@ -56,9 +59,14 @@ public class TimelineService {
 
 	private final UserService userService;
 
+	private final ExerciseAfterMeal exerciseAfterMeal;
+
+	private final Clock clock;
+
 	TimelineService(GlucoseRecordRepository glucoseRecords, MealRecordRepository mealRecords,
 			ExerciseRecordRepository exerciseRecords, MealGlucosePairRepository pairs, MealPairingService pairing,
-			DailyFastingPicker fastingPicker, TimelineAssembler assembler, UserService userService) {
+			DailyFastingPicker fastingPicker, TimelineAssembler assembler, UserService userService,
+			ExerciseAfterMeal exerciseAfterMeal, Clock clock) {
 		this.glucoseRecords = glucoseRecords;
 		this.mealRecords = mealRecords;
 		this.exerciseRecords = exerciseRecords;
@@ -67,6 +75,8 @@ public class TimelineService {
 		this.fastingPicker = fastingPicker;
 		this.assembler = assembler;
 		this.userService = userService;
+		this.exerciseAfterMeal = exerciseAfterMeal;
+		this.clock = clock;
 	}
 
 	/** 사용자 타임존의 그날 공복 값과, 식사(+ 짝) · 운동 · 짝에 쓰이지 않은 혈당을 시각순으로 */
@@ -90,14 +100,16 @@ public class TimelineService {
 				exercises.values().stream().map(e -> new ExerciseEntry(e.getId(), e.getStartedAt())).toList(),
 				glucose.values().stream().map(g -> new GlucoseEntry(g.getId(), g.getMeasuredAt())).toList(),
 				fasting.map(GlucoseReading::id));
+		var now = clock.instant();
+		var mealTimesForExercise = mealTimesForExercise(userId, day.from(), meals.values(), !exercises.isEmpty());
 		var pairedMealIds = pairing.pairedMealIds(items.stream()
 			.filter(item -> item.type() == TimelineItemType.GLUCOSE)
 			.map(TimelineItem::id)
 			.toList());
 
 		var views = items.stream().<TimelineView.Item>map(item -> switch (item.type()) {
-			case MEAL -> mealItemOf(meals.get(item.id()), pairStates.get(item.id()), pairGlucose);
-			case EXERCISE -> exerciseItemOf(exercises.get(item.id()));
+			case MEAL -> mealItemOf(meals.get(item.id()), pairStates.get(item.id()), pairGlucose, now);
+			case EXERCISE -> exerciseItemOf(exercises.get(item.id()), mealTimesForExercise);
 			case GLUCOSE -> glucoseItemOf(glucose.get(item.id()), pairedMealIds.get(item.id()));
 		}).toList();
 		return new TimelineView(date, zone.getId(),
@@ -119,6 +131,22 @@ public class TimelineService {
 		return found;
 	}
 
+	/**
+	 * 식후 운동 판단에 쓸 식사 시각. 자정 직후 운동은 전날 밤 식사 뒤일 수 있어, 그날 식사에 그날 시작 전 창만큼의 식사를 더한다. 운동이
+	 * 없는 날은 더 읽지 않는다.
+	 */
+	private List<Instant> mealTimesForExercise(long userId, Instant dayStart, Collection<MealRecord> dayMeals,
+			boolean hasExercise) {
+		if (!hasExercise) {
+			return List.of();
+		}
+		return Stream
+			.concat(mealRecords.findInRange(userId, dayStart.minus(exerciseAfterMeal.window()), dayStart).stream(),
+					dayMeals.stream())
+			.map(MealRecord::getEatenAt)
+			.toList();
+	}
+
 	private static List<GlucoseReading> fastingReadings(Collection<GlucoseRecord> records) {
 		return records.stream()
 			.filter(record -> record.getContext() == GlucoseContext.FASTING)
@@ -132,14 +160,14 @@ public class TimelineService {
 	}
 
 	private static TimelineView.MealItem mealItemOf(MealRecord meal, PairState pair,
-			Map<Long, GlucoseRecord> pairGlucose) {
+			Map<Long, GlucoseRecord> pairGlucose, Instant now) {
 		var pairView = pair == null ? null
 				: new TimelineView.Pair(pointOf(pairGlucose.get(pair.beforeGlucoseId())),
 						pointOf(pairGlucose.get(pair.afterGlucoseId())), pair.riseMgDl(), pair.exerciseAfterMeal(),
 						pair.otherMealBetween());
 		return new TimelineView.MealItem(meal.getId(), meal.getMealType(), meal.getEatenAt(), meal.getMenuText(),
 				meal.getCarbsG(), meal.getCarbsLevel(), meal.getSource(), TimelineAssembler.needsMenu(meal.getMenuText()),
-				pairView, meal.getVersion());
+				pairView, upcoming(meal.getPostMealAlarmAt(), now), meal.getVersion());
 	}
 
 	private static TimelineView.Point pointOf(GlucoseRecord record) {
@@ -147,9 +175,15 @@ public class TimelineService {
 				: new TimelineView.Point(record.getId(), record.getValueMgDl(), record.getMeasuredAt());
 	}
 
-	private static TimelineView.ExerciseItem exerciseItemOf(ExerciseRecord exercise) {
+	/** 아직 오지 않은 알림 시각만 (식사 응답과 같은 '지났으면 null') */
+	private static Instant upcoming(Instant alarmAt, Instant now) {
+		return alarmAt != null && alarmAt.isAfter(now) ? alarmAt : null;
+	}
+
+	private TimelineView.ExerciseItem exerciseItemOf(ExerciseRecord exercise, List<Instant> mealTimes) {
 		return new TimelineView.ExerciseItem(exercise.getId(), exercise.getKind(), exercise.getStartedAt(),
-				exercise.getDurationMin(), exercise.getIntensity(), exercise.getVersion());
+				exercise.getDurationMin(), exercise.getIntensity(),
+				exerciseAfterMeal.followsMeal(exercise.getStartedAt(), mealTimes), exercise.getVersion());
 	}
 
 	private static TimelineView.GlucoseItem glucoseItemOf(GlucoseRecord glucose, Long pairedMealId) {

@@ -170,6 +170,74 @@ class TimelineIntegrationTest {
 	}
 
 	@Nested
+	@DisplayName("앱 표시용 값 (#36)")
+	class Display {
+
+		@Test
+		@DisplayName("식후 알림 시각이 아직 오지 않았으면 식사 항목의 postMealAlarmAt에 담는다")
+		void upcomingAlarm() throws Exception {
+			meal("LUNCH", "2026-12-16T14:00:00+09:00", "비빔밥", "APP");
+
+			timeline("2026-12-16").andExpect(jsonPath("$.items[0].postMealAlarmAt").value("2026-12-16T07:00:00Z"));
+		}
+
+		@Test
+		@DisplayName("식후 알림 시각이 지났으면 postMealAlarmAt은 null")
+		void passedAlarm() throws Exception {
+			var socialToken = "fake-" + UUID.randomUUID();
+			access = users.consented(socialToken);
+			meal("LUNCH", "2026-12-16T14:00:00+09:00", "비빔밥", "APP");
+			clock.setInstant(Instant.parse("2026-12-16T07:00:01Z"));
+			access = users.loggedIn(socialToken); // 시계를 옮기면 Access 토큰(30분)이 만료되어 다시 로그인
+
+			timeline("2026-12-16").andExpect(jsonPath("$.items[0].postMealAlarmAt").value(nullValue()));
+		}
+
+		@Test
+		@DisplayName("식사 70분 뒤 시작한 운동은 afterMeal이 true")
+		void exerciseAfterMeal() throws Exception {
+			meal("LUNCH", "2026-12-16T12:00:00+09:00", "비빔밥", "APP");
+			exercise("2026-12-16T13:10:00+09:00");
+
+			timeline("2026-12-16").andExpect(jsonPath("$.items[1].type").value("EXERCISE"))
+				.andExpect(jsonPath("$.items[1].afterMeal").value(true));
+		}
+
+		@Test
+		@DisplayName("앞선 120분 안에 식사가 없으면 afterMeal이 false")
+		void exerciseWithoutMeal() throws Exception {
+			meal("BREAKFAST", "2026-12-16T07:00:00+09:00", "토스트", "APP");
+			exercise("2026-12-16T09:01:00+09:00");
+
+			timeline("2026-12-16").andExpect(jsonPath("$.items[1].type").value("EXERCISE"))
+				.andExpect(jsonPath("$.items[1].afterMeal").value(false));
+		}
+
+		@Test
+		@DisplayName("전날 23:30 식사 뒤 00:30 운동도 afterMeal이 true (자정 넘김)")
+		void acrossMidnight() throws Exception {
+			meal("DINNER", "2026-12-15T23:30:00+09:00", "라면", "APP");
+			exercise("2026-12-16T00:30:00+09:00");
+
+			timeline("2026-12-16").andExpect(jsonPath("$.items[0].type").value("EXERCISE"))
+				.andExpect(jsonPath("$.items[0].afterMeal").value(true));
+		}
+
+		@Test
+		@DisplayName("삭제한 식사는 식후 운동 판단에 쓰지 않는다")
+		void deletedMeal() throws Exception {
+			long lunch = meal("LUNCH", "2026-12-16T12:00:00+09:00", "비빔밥", "APP");
+			exercise("2026-12-16T13:00:00+09:00");
+			mockMvc.perform(MockMvcRequestBuilders.delete("/meal-records/" + lunch)
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + access)).andExpect(status().isNoContent());
+
+			timeline("2026-12-16").andExpect(jsonPath("$.items[0].type").value("EXERCISE"))
+				.andExpect(jsonPath("$.items[0].afterMeal").value(false));
+		}
+
+	}
+
+	@Nested
 	@DisplayName("보이지 않는 기록")
 	class Hidden {
 
