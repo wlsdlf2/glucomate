@@ -14,7 +14,8 @@ void main() {
     when(() => userApi.updateTimezone(any())).thenAnswer((_) async {});
   });
 
-  TimezoneSync sync(String? device) => TimezoneSync(userApi: userApi, deviceTimezone: () async => device);
+  TimezoneSync sync(String? device) =>
+      TimezoneSync(userApi: userApi, deviceTimezone: () async => device);
 
   test('기기 타임존이 프로필과 같으면 저장하지 않는다', () async {
     when(() => userApi.timezone()).thenAnswer((_) async => 'Asia/Seoul');
@@ -33,16 +34,22 @@ void main() {
   });
 
   for (final device in [null, '']) {
-    test('기기 타임존을 읽지 못하면(${device == null ? 'null' : '빈 값'}) 아무것도 하지 않는다', () async {
-      await sync(device).run();
+    test(
+      '기기 타임존을 읽지 못하면(${device == null ? 'null' : '빈 값'}) 아무것도 하지 않는다',
+      () async {
+        await sync(device).run();
 
-      verifyNever(() => userApi.timezone());
-      verifyNever(() => userApi.updateTimezone(any()));
-    });
+        verifyNever(() => userApi.timezone());
+        verifyNever(() => userApi.updateTimezone(any()));
+      },
+    );
   }
 
   test('기기 타임존을 읽다 예외가 나도 앱 시작을 막지 않는다', () async {
-    final failing = TimezoneSync(userApi: userApi, deviceTimezone: () async => throw Exception('plugin'));
+    final failing = TimezoneSync(
+      userApi: userApi,
+      deviceTimezone: () async => throw Exception('plugin'),
+    );
 
     await expectLater(failing.run(), completes);
     verifyNever(() => userApi.updateTimezone(any()));
@@ -50,8 +57,13 @@ void main() {
 
   test('서버가 저장을 거절해도(예: 고정 오프셋 400) 앱 시작을 막지 않는다', () async {
     when(() => userApi.timezone()).thenAnswer((_) async => 'Asia/Seoul');
-    when(() => userApi.updateTimezone(any()))
-        .thenThrow(const ServerException(statusCode: 400, code: 'VALIDATION_FAILED', message: '입력값을 확인해 주세요.'));
+    when(() => userApi.updateTimezone(any())).thenThrow(
+      const ServerException(
+        statusCode: 400,
+        code: 'VALIDATION_FAILED',
+        message: '입력값을 확인해 주세요.',
+      ),
+    );
 
     await expectLater(sync('Etc/GMT-9').run(), completes);
   });

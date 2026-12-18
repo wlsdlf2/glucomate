@@ -31,7 +31,12 @@ void main() {
     userApi = _MockUserApi();
     timezoneSync = _MockTimezoneSync();
     when(() => timezoneSync.run()).thenAnswer((_) async {});
-    session = Session(store: store, authApi: authApi, userApi: userApi, timezoneSync: timezoneSync);
+    session = Session(
+      store: store,
+      authApi: authApi,
+      userApi: userApi,
+      timezoneSync: timezoneSync,
+    );
   });
 
   test('처음에는 확인 중이다', () {
@@ -48,7 +53,8 @@ void main() {
 
     test('토큰이 있고 필수 동의를 마쳤으면 준비 상태가 되고 타임존을 맞춘다', () async {
       store.tokens = _tokens;
-      when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => true);
+      when(() => userApi.requiredConsentsCompleted())
+          .thenAnswer((_) async => true);
 
       await session.start();
 
@@ -58,7 +64,8 @@ void main() {
 
     test('토큰이 있고 필수 동의를 하지 않았으면 동의 필요 상태가 되고, 타임존은 맞추지 않는다', () async {
       store.tokens = _tokens;
-      when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => false);
+      when(() => userApi.requiredConsentsCompleted())
+          .thenAnswer((_) async => false);
 
       await session.start();
 
@@ -68,7 +75,8 @@ void main() {
 
     test('동의 확인이 네트워크 오류면 준비 상태로 둔다 (동의가 없으면 서버가 403으로 다시 알려 줌)', () async {
       store.tokens = _tokens;
-      when(() => userApi.requiredConsentsCompleted()).thenThrow(const NetworkException());
+      when(() => userApi.requiredConsentsCompleted())
+          .thenThrow(const NetworkException());
 
       await session.start();
 
@@ -79,7 +87,11 @@ void main() {
       store.tokens = _tokens;
       when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async {
         await store.clear(); // 인터셉터가 갱신 실패로 토큰을 지움
-        throw const ServerException(statusCode: 401, code: 'REFRESH_TOKEN_INVALID', message: '다시 로그인해 주세요.');
+        throw const ServerException(
+          statusCode: 401,
+          code: 'REFRESH_TOKEN_INVALID',
+          message: '다시 로그인해 주세요.',
+        );
       });
 
       await session.start();
@@ -91,7 +103,8 @@ void main() {
   group('로그인', () {
     test('성공하면 토큰을 저장하고 동의 여부를 확인한다', () async {
       when(() => authApi.login('fake-dev1')).thenAnswer((_) async => _tokens);
-      when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => false);
+      when(() => userApi.requiredConsentsCompleted())
+          .thenAnswer((_) async => false);
 
       await session.signIn('fake-dev1');
 
@@ -101,10 +114,18 @@ void main() {
 
     test('실패하면 로그아웃 상태로 남고 예외를 화면에 넘긴다', () async {
       await session.start();
-      when(() => authApi.login(any()))
-          .thenThrow(const ServerException(statusCode: 401, code: 'SOCIAL_LOGIN_FAILED', message: '소셜 로그인에 실패했어요.'));
+      when(() => authApi.login(any())).thenThrow(
+        const ServerException(
+          statusCode: 401,
+          code: 'SOCIAL_LOGIN_FAILED',
+          message: '소셜 로그인에 실패했어요.',
+        ),
+      );
 
-      await expectLater(session.signIn('fake-dev1'), throwsA(isA<ServerException>()));
+      await expectLater(
+        session.signIn('fake-dev1'),
+        throwsA(isA<ServerException>()),
+      );
       expect(session.status, SessionStatus.signedOut);
       expect(store.tokens, isNull);
     });
@@ -123,7 +144,8 @@ void main() {
 
   test('서버가 동의가 필요하다고 하면 동의 필요 상태가 된다', () async {
     store.tokens = _tokens;
-    when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => true);
+    when(() => userApi.requiredConsentsCompleted())
+        .thenAnswer((_) async => true);
     await session.start();
 
     session.consentRequired();
@@ -133,7 +155,8 @@ void main() {
 
   test('세션이 만료되면 로그아웃 상태가 된다', () async {
     store.tokens = _tokens;
-    when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => true);
+    when(() => userApi.requiredConsentsCompleted())
+        .thenAnswer((_) async => true);
     await session.start();
 
     session.expired();

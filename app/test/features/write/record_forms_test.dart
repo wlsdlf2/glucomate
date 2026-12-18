@@ -34,14 +34,22 @@ void main() {
     });
 
     test('메모는 앞뒤 공백을 지우고, 비었으면 보내지 않는다', () {
-      expect(form(memo: '  운동 후  ').toRequest(recordedAt: _now)['memo'], '운동 후');
+      expect(
+        form(memo: '  운동 후  ').toRequest(recordedAt: _now)['memo'],
+        '운동 후',
+      );
       expect(form(memo: '   ').toRequest(recordedAt: _now)['memo'], isNull);
     });
   });
 
   group('식사 입력', () {
     test('저장 요청: 메뉴는 공백을 지우고 비었으면 null, 탄수 정도는 고르지 않으면 null, 출처는 앱', () {
-      final form = MealForm(clientRequestId: 'req-2', mealType: MealType.dinner, menu: ' 김치찌개 ', eatenAt: _at);
+      final form = MealForm(
+        clientRequestId: 'req-2',
+        mealType: MealType.dinner,
+        menu: ' 김치찌개 ',
+        eatenAt: _at,
+      );
 
       expect(form.toRequest(recordedAt: _now), {
         'clientRequestId': 'req-2',
@@ -65,7 +73,11 @@ void main() {
     });
 
     test('같은 탄수 정도를 다시 누르면 고른 것이 풀린다', () {
-      final form = MealForm(clientRequestId: 'r', mealType: MealType.lunch, eatenAt: _at);
+      final form = MealForm(
+        clientRequestId: 'r',
+        mealType: MealType.lunch,
+        eatenAt: _at,
+      );
 
       final picked = form.toggleCarbs(CarbsLevel.medium);
       expect(picked.carbs, CarbsLevel.medium);

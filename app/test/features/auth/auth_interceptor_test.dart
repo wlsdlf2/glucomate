@@ -29,7 +29,8 @@ void main() {
   });
 
   Dio build({required Future<Tokens> Function(String refreshToken) refresh}) {
-    final dio = Dio(BaseOptions(baseUrl: 'http://test'))..httpClientAdapter = server;
+    final dio = Dio(BaseOptions(baseUrl: 'http://test'))
+      ..httpClientAdapter = server;
     dio.interceptors.add(
       AuthInterceptor(
         dio: dio,
@@ -59,7 +60,10 @@ void main() {
 
     await dio.get('/data');
 
-    expect(server.requests.single.headers['Authorization'], 'Bearer new-access');
+    expect(
+      server.requests.single.headers['Authorization'],
+      'Bearer new-access',
+    );
   });
 
   test('토큰이 없으면 Authorization 헤더를 붙이지 않는다', () async {
@@ -69,7 +73,10 @@ void main() {
 
     await dio.get('/data');
 
-    expect(server.requests.single.headers.containsKey('Authorization'), isFalse);
+    expect(
+      server.requests.single.headers.containsKey('Authorization'),
+      isFalse,
+    );
   });
 
   group('Access 토큰이 만료되면 (401 AUTH_TOKEN_EXPIRED)', () {
@@ -88,7 +95,10 @@ void main() {
       expect(response.statusCode, 200);
       expect(usedRefresh, 'old-refresh');
       expect(store.tokens, _new);
-      expect(server.requests.map((r) => r.headers['Authorization']), ['Bearer old-access', 'Bearer new-access']);
+      expect(server.requests.map((r) => r.headers['Authorization']), [
+        'Bearer old-access',
+        'Bearer new-access',
+      ]);
     });
 
     test('여러 요청이 동시에 만료돼도 갱신은 한 번만 한다 (Refresh 재사용으로 로그아웃되지 않게)', () async {
@@ -101,7 +111,11 @@ void main() {
         },
       );
 
-      final responses = Future.wait([dio.get('/data'), dio.get('/data'), dio.get('/data')]);
+      final responses = Future.wait([
+        dio.get('/data'),
+        dio.get('/data'),
+        dio.get('/data'),
+      ]);
       await Future<void>.delayed(Duration.zero);
       gate.complete();
 
@@ -122,7 +136,10 @@ void main() {
       await dio.get('/data');
 
       expect(refreshCalls, 0);
-      expect(server.requests.last.headers['Authorization'], 'Bearer new-access');
+      expect(
+        server.requests.last.headers['Authorization'],
+        'Bearer new-access',
+      );
     });
 
     test('다시 보낸 요청도 만료로 오면 더 갱신하지 않는다 (무한 반복 방지)', () async {
@@ -138,7 +155,11 @@ void main() {
       test('갱신이 $code로 거절되면 토큰을 지우고 세션 만료를 알린다', () async {
         server = acceptsOnlyNewToken();
         final dio = build(
-          refresh: (_) async => throw ServerException(statusCode: 401, code: code, message: '다시 로그인해 주세요.'),
+          refresh: (_) async => throw ServerException(
+            statusCode: 401,
+            code: code,
+            message: '다시 로그인해 주세요.',
+          ),
         );
 
         await expectLater(dio.get('/data'), throwsA(isA<DioException>()));

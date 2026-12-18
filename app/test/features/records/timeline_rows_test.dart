@@ -7,7 +7,8 @@ import 'timeline_fixture.dart';
 /// 서울 시각으로 보여 준다 (UTC + 9)
 DateTime seoul(DateTime utc) => utc.toUtc().add(const Duration(hours: 9));
 
-List<TimelineRow> rowsOf(Map<String, Object?> json) => timelineRows(TimelineDay.fromJson(json), toLocal: seoul);
+List<TimelineRow> rowsOf(Map<String, Object?> json) =>
+    timelineRows(TimelineDay.fromJson(json), toLocal: seoul);
 
 void main() {
   group('타임라인 행', () {
@@ -30,7 +31,14 @@ void main() {
     test('메뉴 없이 알림에서 기록한 식사는 "알림에서 기록 · 메뉴 추가하기"', () {
       final row = rowsOf(
         dayJson(
-          items: [mealJson(mealType: 'LUNCH', menuText: null, carbsLevel: null, source: 'NOTIFICATION')],
+          items: [
+            mealJson(
+              mealType: 'LUNCH',
+              menuText: null,
+              carbsLevel: null,
+              source: 'NOTIFICATION',
+            ),
+          ],
         ),
       ).single;
 
@@ -41,7 +49,14 @@ void main() {
     test('탄수를 그램으로 적었으면 "탄수 60g", 간식은 "간식"', () {
       final row = rowsOf(
         dayJson(
-          items: [mealJson(mealType: 'SNACK', menuText: '사과', carbsLevel: null, carbsG: 60)],
+          items: [
+            mealJson(
+              mealType: 'SNACK',
+              menuText: '사과',
+              carbsLevel: null,
+              carbsG: 60,
+            ),
+          ],
         ),
       ).single;
 
@@ -53,7 +68,9 @@ void main() {
       final rows = rowsOf(
         dayJson(
           items: [
-            mealJson(pair: pairJson(after: pointJson(31, 138, '2026-12-16T01:10:00Z'))),
+            mealJson(
+              pair: pairJson(after: pointJson(31, 138, '2026-12-16T01:10:00Z')),
+            ),
             exerciseJson(startedAt: '2026-12-16T00:30:00Z'),
           ],
         ),
@@ -69,7 +86,10 @@ void main() {
       final rows = rowsOf(
         dayJson(
           items: [
-            mealJson(id: 1, pair: pairJson(after: pointJson(31, 138, '2026-12-16T01:05:00Z'))),
+            mealJson(
+              id: 1,
+              pair: pairJson(after: pointJson(31, 138, '2026-12-16T01:05:00Z')),
+            ),
             mealJson(
               id: 2,
               mealType: 'LUNCH',
@@ -80,7 +100,12 @@ void main() {
         ),
       );
 
-      expect(rows.where((row) => row.title.endsWith('식후 혈당')).map((row) => row.subtitle), ['식사 2시간 뒤', '식사 50분 뒤']);
+      expect(
+        rows
+            .where((row) => row.title.endsWith('식후 혈당'))
+            .map((row) => row.subtitle),
+        ['식사 2시간 뒤', '식사 50분 뒤'],
+      );
     });
 
     test('짝의 식전 혈당은 "끼니 식전 혈당" 행으로, 공복 값과 같은 기록이면 한 번만 보인다', () {
@@ -90,7 +115,9 @@ void main() {
             mealJson(
               mealType: 'LUNCH',
               eatenAt: '2026-12-16T03:00:00Z',
-              pair: pairJson(before: pointJson(40, 101, '2026-12-16T02:50:00Z')),
+              pair: pairJson(
+                before: pointJson(40, 101, '2026-12-16T02:50:00Z'),
+              ),
             ),
           ],
         ),
@@ -100,7 +127,11 @@ void main() {
       final fastingBefore = rowsOf(
         dayJson(
           fasting: fastingJson(id: 1),
-          items: [mealJson(pair: pairJson(before: pointJson(1, 112, '2026-12-15T22:42:00Z')))],
+          items: [
+            mealJson(
+              pair: pairJson(before: pointJson(1, 112, '2026-12-15T22:42:00Z')),
+            ),
+          ],
         ),
       );
       expect(fastingBefore.map((row) => row.title), ['공복 혈당', '아침 식사']);
@@ -126,7 +157,11 @@ void main() {
       final rows = rowsOf(
         dayJson(
           items: [
-            mealJson(mealType: 'DINNER', eatenAt: '2026-12-16T09:05:00Z', postMealAlarmAt: '2026-12-16T11:05:00Z'),
+            mealJson(
+              mealType: 'DINNER',
+              eatenAt: '2026-12-16T09:05:00Z',
+              postMealAlarmAt: '2026-12-16T11:05:00Z',
+            ),
           ],
         ),
       );
@@ -142,7 +177,11 @@ void main() {
       final rows = rowsOf(
         dayJson(
           items: [
-            mealJson(mealType: 'SNACK', eatenAt: '2026-12-16T13:30:00Z', postMealAlarmAt: '2026-12-16T15:30:00Z'),
+            mealJson(
+              mealType: 'SNACK',
+              eatenAt: '2026-12-16T13:30:00Z',
+              postMealAlarmAt: '2026-12-16T15:30:00Z',
+            ),
           ],
         ),
       );
@@ -195,7 +234,12 @@ void main() {
         dayJson(
           items: [
             glucoseJson(context: 'BEDTIME', at: '2026-12-16T13:30:00Z'),
-            glucoseJson(id: 31, context: 'OTHER', at: '2026-12-16T14:00:00Z', value: 99),
+            glucoseJson(
+              id: 31,
+              context: 'OTHER',
+              at: '2026-12-16T14:00:00Z',
+              value: 99,
+            ),
           ],
         ),
       );
@@ -207,7 +251,13 @@ void main() {
     test('전날 식사의 식후 값으로 쓰인 혈당은 "식후 혈당 · 어젯밤 식사 뒤"', () {
       final row = rowsOf(
         dayJson(
-          items: [glucoseJson(context: 'AFTER_MEAL', at: '2026-12-15T16:00:00Z', pairedMealId: 9)],
+          items: [
+            glucoseJson(
+              context: 'AFTER_MEAL',
+              at: '2026-12-15T16:00:00Z',
+              pairedMealId: 9,
+            ),
+          ],
         ),
       ).single;
 
@@ -241,7 +291,11 @@ void main() {
       final rows = rowsOf(
         dayJson(
           items: [
-            mealJson(eatenAt: '2026-12-16T03:00:00Z', mealType: 'LUNCH', postMealAlarmAt: '2026-12-16T05:00:00Z'),
+            mealJson(
+              eatenAt: '2026-12-16T03:00:00Z',
+              mealType: 'LUNCH',
+              postMealAlarmAt: '2026-12-16T05:00:00Z',
+            ),
             mealJson(
               id: 11,
               eatenAt: '2026-12-16T09:05:00Z',
@@ -259,7 +313,11 @@ void main() {
       final rows = rowsOf(
         dayJson(
           items: [
-            mealJson(mealType: 'SNACK', eatenAt: '2026-12-16T13:30:00Z', postMealAlarmAt: '2026-12-16T15:30:00Z'),
+            mealJson(
+              mealType: 'SNACK',
+              eatenAt: '2026-12-16T13:30:00Z',
+              postMealAlarmAt: '2026-12-16T15:30:00Z',
+            ),
           ],
         ),
       );

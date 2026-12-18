@@ -7,13 +7,20 @@ void main() {
   group('타임라인 응답 읽기', () {
     test('날짜 · 공복 값 · 항목 종류를 읽는다', () {
       final day = TimelineDay.fromJson(
-        dayJson(fasting: fastingJson(), items: [mealJson(), exerciseJson(), glucoseJson()]),
+        dayJson(
+          fasting: fastingJson(),
+          items: [mealJson(), exerciseJson(), glucoseJson()],
+        ),
       );
 
       expect(day.date, DateTime(2026, 12, 16));
       expect(day.fasting!.valueMgDl, 112);
       expect(day.fasting!.measuredAt, DateTime.utc(2026, 12, 15, 22, 42));
-      expect(day.items.map((item) => item.runtimeType), [MealItem, ExerciseItem, GlucoseItem]);
+      expect(day.items.map((item) => item.runtimeType), [
+        MealItem,
+        ExerciseItem,
+        GlucoseItem,
+      ]);
     });
 
     test('식사의 끼니 · 탄수 · 출처 · 짝 · 식후 알림 시각을 읽는다', () {

@@ -2,9 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/features/consent/consent_form.dart';
 
 void main() {
-  const required = [ConsentType.age14OrOlder, ConsentType.terms, ConsentType.privacy, ConsentType.sensitiveHealth];
+  const required = [
+    ConsentType.age14OrOlder,
+    ConsentType.terms,
+    ConsentType.privacy,
+    ConsentType.sensitiveHealth,
+  ];
 
-  ConsentForm checkAll(ConsentForm form, Iterable<ConsentType> types) => types.fold(form, (f, type) => f.toggle(type));
+  ConsentForm checkAll(ConsentForm form, Iterable<ConsentType> types) =>
+      types.fold(form, (f, type) => f.toggle(type));
 
   test('항목은 필수 4개(만 14세 · 약관 · 개인정보 · 건강정보)와 선택 1개(소식 알림) 순서다', () {
     expect(ConsentType.values, [...required, ConsentType.marketing]);
@@ -28,7 +34,10 @@ void main() {
 
   for (final missing in required) {
     test('필수 중 ${missing.name}이 빠지면 계속할 수 없다', () {
-      final form = checkAll(const ConsentForm(), ConsentType.values.where((t) => t != missing));
+      final form = checkAll(
+        const ConsentForm(),
+        ConsentType.values.where((t) => t != missing),
+      );
 
       expect(form.canSubmit, isFalse);
     });
@@ -72,6 +81,10 @@ void main() {
   test('선택까지 체크하면 선택 항목도 담는다', () {
     final form = const ConsentForm().toggleAll();
 
-    expect((form.toRequest()['consents'] as List).last, {'type': 'MARKETING', 'version': '2026-12-18', 'agreed': true});
+    expect((form.toRequest()['consents'] as List).last, {
+      'type': 'MARKETING',
+      'version': '2026-12-18',
+      'agreed': true,
+    });
   });
 }

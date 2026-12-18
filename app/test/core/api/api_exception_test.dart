@@ -37,7 +37,11 @@ void main() {
           'message': '입력값을 확인해 주세요.',
           'traceId': 't1',
           'errors': [
-            {'field': 'valueMgDl', 'code': 'OUT_OF_RANGE', 'message': '20~600 사이로 적어 주세요.'},
+            {
+              'field': 'valueMgDl',
+              'code': 'OUT_OF_RANGE',
+              'message': '20~600 사이로 적어 주세요.',
+            },
           ],
         }),
       ) as ServerException;
@@ -49,7 +53,9 @@ void main() {
     });
 
     test('본문이 에러 형식이 아니고 5xx면 INTERNAL_ERROR로 본다', () {
-      final error = ApiException.fromDio(responseError(502, '<html>Bad Gateway</html>')) as ServerException;
+      final error = ApiException.fromDio(
+        responseError(502, '<html>Bad Gateway</html>'),
+      ) as ServerException;
 
       expect(error.statusCode, 502);
       expect(error.code, 'INTERNAL_ERROR');
@@ -58,7 +64,8 @@ void main() {
     });
 
     test('본문이 에러 형식이 아니고 4xx면 UNKNOWN으로 본다', () {
-      final error = ApiException.fromDio(responseError(418, null)) as ServerException;
+      final error =
+          ApiException.fromDio(responseError(418, null)) as ServerException;
 
       expect(error.code, 'UNKNOWN');
       expect(error.message, '요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
@@ -74,7 +81,9 @@ void main() {
       DioExceptionType.transformTimeout,
     ]) {
       test('$type은 네트워크 오류다', () {
-        final error = ApiException.fromDio(DioException(requestOptions: request, type: type));
+        final error = ApiException.fromDio(
+          DioException(requestOptions: request, type: type),
+        );
 
         expect(error, isA<NetworkException>());
         expect(error.message, '인터넷 연결을 확인해 주세요.');
@@ -83,20 +92,30 @@ void main() {
   });
 
   test('응답 없는 인증서 오류는 네트워크 오류로 본다 (공용 와이파이 로그인 페이지 등)', () {
-    final error = ApiException.fromDio(DioException(requestOptions: request, type: DioExceptionType.badCertificate));
+    final error = ApiException.fromDio(
+      DioException(
+        requestOptions: request,
+        type: DioExceptionType.badCertificate,
+      ),
+    );
 
     expect(error, isA<NetworkException>());
   });
 
   test('요청을 취소하면 취소로 구분한다', () {
-    final error = ApiException.fromDio(DioException(requestOptions: request, type: DioExceptionType.cancel));
+    final error = ApiException.fromDio(
+      DioException(requestOptions: request, type: DioExceptionType.cancel),
+    );
 
     expect(error, isA<CancelledException>());
   });
 
   test('예외 문자열에는 요청 · 응답 본문이 들어가지 않는다 (건강정보가 로그에 남지 않게)', () {
     final dio = DioException(
-      requestOptions: RequestOptions(path: '/glucose-records', data: {'valueMgDl': 287, 'memo': '야식 먹음'}),
+      requestOptions: RequestOptions(
+        path: '/glucose-records',
+        data: {'valueMgDl': 287, 'memo': '야식 먹음'},
+      ),
       type: DioExceptionType.badResponse,
       response: Response(
         requestOptions: request,
