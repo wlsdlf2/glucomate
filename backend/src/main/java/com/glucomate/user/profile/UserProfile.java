@@ -35,6 +35,10 @@ public class UserProfile {
 	@Column(nullable = false)
 	private Integer postMealAlarmMinutes;
 
+	/** LESS_THAN_DAILY / DAILY_1_2 / DAILY_3_PLUS / CGM. 입력 화면은 남은 온보딩에서 */
+	@Column(nullable = false)
+	private String measureFrequency = "DAILY_1_2";
+
 	@Column(nullable = false)
 	private Instant createdAt;
 
@@ -60,6 +64,10 @@ public class UserProfile {
 		postMealTargetMax = settings.postMealTarget().max();
 		postMealAlarmMinutes = settings.postMealAlarmMinutes();
 		updatedAt = now;
+	}
+
+	public String measureFrequency() {
+		return measureFrequency;
 	}
 
 	public ProfileSettings settings() {

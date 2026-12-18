@@ -10,7 +10,10 @@ import java.time.Instant;
  *
  * @param mealType BREAKFAST / LUNCH / DINNER / SNACK
  * @param source APP / NOTIFICATION
+ * @param recordedAt 사용자가 기기에 입력한 시각 (보내지 않았으면 서버가 받은 시각)
+ * @param receivedAt 서버가 받은 시각. 보상의 몰아 적기 · 기기 시계 판정에 쓴다
  */
-public record MealRecorded(long recordId, long userId, String mealType, Instant eatenAt, String source) {
+public record MealRecorded(long recordId, long userId, String mealType, Instant eatenAt, String source,
+		Instant recordedAt, Instant receivedAt) {
 
 }

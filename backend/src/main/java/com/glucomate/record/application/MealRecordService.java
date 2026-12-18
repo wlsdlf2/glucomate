@@ -98,7 +98,7 @@ public class MealRecordService {
 		favoriteMenus.link(created, Micros.of(now));
 		var record = records.saveAndFlush(created);
 		events.publishEvent(new MealRecorded(record.getId(), userId, record.getMealType().name(), record.getEatenAt(),
-				record.getSource().name()));
+				record.getSource().name(), record.getRecordedAt(), Micros.of(now)));
 		// 다시 보낸 요청은 저장된 알림 시각을 돌려주므로, 새로 저장할 때만 계산한다
 		pairing.recalculate(userId, new PairingChanges().meal(record.getEatenAt()).eatenAtChanged(record.getId()));
 		return new CreateResult<>(viewOf(record), true);
