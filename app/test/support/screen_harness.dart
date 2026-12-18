@@ -26,6 +26,7 @@ class _EmptyInsightApi extends Mock implements InsightApi {
     when(progress).thenAnswer((_) async => []);
   }
 }
+
 /// 메모리 저장소를 쓰는 큐. 보내면 늘 연결 오류 (화면 테스트는 가짜 RecordsApi로 저장하므로 쓰이지 않음)
 OutboxSender memoryOutbox({MemoryOutboxStore? store}) => OutboxSender(
   store: store ?? MemoryOutboxStore(),
