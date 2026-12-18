@@ -16,6 +16,8 @@ import com.glucomate.record.domain.glucose.SafetyNoticePolicy;
 import com.glucomate.record.domain.meal.MealLimits;
 import com.glucomate.record.domain.meal.MealRecordPolicy;
 import com.glucomate.record.domain.meal.PostMealAlarmPolicy;
+import com.glucomate.record.domain.query.PageLimits;
+import com.glucomate.record.domain.query.RecordQueryPolicy;
 
 /**
  * 기록 입력 규칙 · 안내 코드 규칙에 설정값(설정값 표 1 · 6절)을 넣어 빈으로 등록한다.
@@ -70,6 +72,15 @@ class RecordConfig {
 		requireWithin("glucomate.exercise.duration-min-minutes", durationMin, DB_DURATION_MIN, DB_DURATION_MAX);
 		requireWithin("glucomate.exercise.duration-max-minutes", durationMax, DB_DURATION_MIN, DB_DURATION_MAX);
 		return new ExerciseRecordPolicy(new ExerciseLimits(durationMin, durationMax, futureTolerance));
+	}
+
+	@Bean
+	RecordQueryPolicy recordQueryPolicy(@Value("${glucomate.record.page-default-size}") int defaultSize,
+			@Value("${glucomate.record.page-max-size}") int maxSize) {
+		if (maxSize < 1 || defaultSize < 1 || defaultSize > maxSize) {
+			throw new IllegalStateException("기록 목록 페이지 크기 설정이 잘못됐습니다: 기본 " + defaultSize + ", 최대 " + maxSize);
+		}
+		return new RecordQueryPolicy(new PageLimits(defaultSize, maxSize));
 	}
 
 	@Bean

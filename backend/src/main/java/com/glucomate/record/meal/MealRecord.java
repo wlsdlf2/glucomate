@@ -10,6 +10,7 @@ import org.hibernate.type.SqlTypes;
 import com.glucomate.record.domain.meal.CarbsLevel;
 import com.glucomate.record.domain.meal.MealInput;
 import com.glucomate.record.domain.meal.MealSource;
+import com.glucomate.record.domain.meal.PostMealAlarm;
 import com.glucomate.record.domain.meal.MealType;
 
 import jakarta.persistence.Column;
@@ -114,6 +115,42 @@ public class MealRecord {
 				&& carbsLevel == input.carbsLevel()
 				&& (input.source() == null || source == input.source())
 				&& (input.recordedAt() == null || recordedAt.equals(input.recordedAt()));
+	}
+
+	/**
+	 * 수정 가능한 항목(끼니 · 식사 시각 · 메뉴 · 탄수화물)을 바꾼다. source · recordedAt · 알림 상태는 그대로.
+	 */
+	public void update(MealInput input, Instant now) {
+		mealType = input.mealType();
+		eatenAt = input.eatenAt();
+		menuText = input.menuText();
+		carbsG = input.carbsG();
+		carbsLevel = input.carbsLevel();
+		updatedAt = now;
+	}
+
+	/** 지금의 식후 알림 상태 */
+	public PostMealAlarm alarm() {
+		return new PostMealAlarm(postMealAlarmAt, postMealAlarmSeq);
+	}
+
+	public void changeAlarm(PostMealAlarm alarm) {
+		postMealAlarmAt = alarm.alarmAt();
+		postMealAlarmSeq = alarm.sequence();
+	}
+
+	/** 삭제 (soft delete). 행은 남기고 조회 · 수정 대상에서 뺀다 */
+	public void delete(Instant now) {
+		deletedAt = now;
+		updatedAt = now;
+	}
+
+	public boolean isDeleted() {
+		return deletedAt != null;
+	}
+
+	public Long getVersion() {
+		return version;
 	}
 
 	public Long getId() {

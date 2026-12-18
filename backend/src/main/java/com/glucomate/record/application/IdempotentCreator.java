@@ -9,6 +9,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.glucomate.common.error.CommonErrorCode;
 import com.glucomate.common.error.GlucomateException;
 import com.glucomate.record.RecordErrorCode;
 
@@ -47,12 +48,15 @@ final class IdempotentCreator {
 	}
 
 	/**
-	 * 같은 clientRequestId의 기존 기록이 있으면 같은 내용일 때 그 기록(created=false), 다르면 409. 없으면 빈 값이라
-	 * 새로 저장한다.
+	 * 같은 clientRequestId의 기존 기록이 있으면 같은 내용일 때 그 기록(created=false), 다르면 409. 삭제한 기록이면
+	 * 되살리지 않고 404. 없으면 빈 값이라 새로 저장한다.
 	 */
-	static <E, V> Optional<CreateResult<V>> replay(Optional<E> existing, Predicate<E> sameContent,
-			Function<E, V> view) {
+	static <E, V> Optional<CreateResult<V>> replay(Optional<E> existing, Predicate<E> deleted,
+			Predicate<E> sameContent, Function<E, V> view) {
 		return existing.map(record -> {
+			if (deleted.test(record)) {
+				throw new GlucomateException(CommonErrorCode.NOT_FOUND);
+			}
 			if (!sameContent.test(record)) {
 				throw new GlucomateException(RecordErrorCode.IDEMPOTENCY_KEY_CONFLICT);
 			}

@@ -1,20 +1,26 @@
 package com.glucomate.record.application;
 
 import java.time.Clock;
+import java.time.Instant;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.glucomate.common.error.CommonErrorCode;
 import com.glucomate.common.error.ErrorCode;
 import com.glucomate.common.error.GlucomateException;
 import com.glucomate.common.error.GlucomateException.FieldViolation;
 import com.glucomate.record.ExerciseRecorded;
+import com.glucomate.record.RecordDeleted;
 import com.glucomate.record.RecordErrorCode;
+import com.glucomate.record.RecordUpdated;
 import com.glucomate.record.domain.exercise.ExerciseInput;
 import com.glucomate.record.domain.exercise.ExerciseRecordPolicy;
 import com.glucomate.record.domain.exercise.ExerciseRule;
+import com.glucomate.record.domain.query.RecordCursor;
+import com.glucomate.record.domain.query.RecordPage;
 import com.glucomate.record.exercise.ExerciseRecord;
 import com.glucomate.record.exercise.ExerciseRecordRepository;
 import com.glucomate.user.UserService;
@@ -24,6 +30,9 @@ public class ExerciseRecordService {
 
 	/** V6의 UNIQUE(user_id, client_request_id) 제약 이름 */
 	private static final String KEY_CONSTRAINT = "uq_exercise_records_client_request";
+
+	/** RecordUpdated · RecordDeleted의 기록 종류 */
+	private static final String RECORD_TYPE = "EXERCISE";
 
 	private final ExerciseRecordRepository records;
 
@@ -37,14 +46,17 @@ public class ExerciseRecordService {
 
 	private final IdempotentCreator creator;
 
+	private final RecordPageReader pageReader;
+
 	ExerciseRecordService(ExerciseRecordRepository records, ExerciseRecordPolicy policy, UserService userService,
-			ApplicationEventPublisher events, Clock clock, PlatformTransactionManager transactionManager) {
+			ApplicationEventPublisher events, Clock clock, PlatformTransactionManager transactionManager, RecordPageReader pageReader) {
 		this.records = records;
 		this.policy = policy;
 		this.userService = userService;
 		this.events = events;
 		this.clock = clock;
 		this.creator = new IdempotentCreator(transactionManager, KEY_CONSTRAINT);
+		this.pageReader = pageReader;
 	}
 
 	/**
@@ -62,14 +74,9 @@ public class ExerciseRecordService {
 		var now = clock.instant();
 		var input = new ExerciseInput(command.kind(), Micros.of(command.startedAt()), command.durationMin(),
 				command.intensity(), Micros.of(command.recordedAt()));
-		var violations = policy.violations(input, now);
-		if (!violations.isEmpty()) {
-			throw new GlucomateException(CommonErrorCode.VALIDATION_FAILED, violations.stream()
-				.map(v -> new FieldViolation(v.field(), errorCodeOf(v.rule())))
-				.toList());
-		}
+		validate(input, now);
 		var replayed = IdempotentCreator.replay(records.findByUserIdAndClientRequestId(userId, command.clientRequestId()),
-				record -> record.sameContentAs(input), ExerciseRecordService::viewOf);
+				ExerciseRecord::isDeleted, record -> record.sameContentAs(input), ExerciseRecordService::viewOf);
 		if (replayed.isPresent()) {
 			return replayed.get();
 		}
@@ -80,6 +87,59 @@ public class ExerciseRecordService {
 		events.publishEvent(
 				new ExerciseRecorded(record.getId(), userId, record.getStartedAt(), record.getDurationMin()));
 		return new CreateResult<>(viewOf(record), true);
+	}
+
+	/** 기간 안의 삭제되지 않은 기록, 시작 시각 최신순 */
+	@Transactional(readOnly = true)
+	public RecordPage<ExerciseRecordView> list(long userId, RecordQuery query) {
+		return pageReader
+			.read(query, (after, limit) -> after == null
+					? records.findPage(userId, query.from(), query.to(), limit)
+					: records.findPageAfter(userId, query.from(), query.to(), after.at(), after.id(), limit),
+					record -> new RecordCursor(record.getStartedAt(), record.getId()))
+			.map(ExerciseRecordService::viewOf);
+	}
+
+	/**
+	 * 민감정보 동의가 유효하고, 앱이 읽어 온 version이 지금과 같고, 입력 규칙에 맞으면 수정하고 RecordUpdated를
+	 * 발행한다. 바뀐 것이 없으면 저장 · 발행하지 않는다.
+	 */
+	@Transactional
+	public ExerciseRecordView update(long userId, long recordId, ExerciseUpdate update) {
+		if (!userService.isHealthConsentActive(userId)) {
+			throw new GlucomateException(RecordErrorCode.HEALTH_CONSENT_REVOKED);
+		}
+		var record = RecordEdits.found(records.findByIdAndUserIdAndDeletedAtIsNull(recordId, userId));
+		RecordEdits.requireVersion(record.getVersion(), update.version());
+		var now = clock.instant();
+		var input = new ExerciseInput(update.kind(), Micros.of(update.startedAt()), update.durationMin(),
+				update.intensity(), null);
+		validate(input, now);
+		if (record.sameContentAs(input)) {
+			return viewOf(record);
+		}
+		record.update(input, Micros.of(now));
+		var saved = RecordEdits.flushed(() -> records.saveAndFlush(record));
+		events.publishEvent(new RecordUpdated(RECORD_TYPE, saved.getId(), userId));
+		return viewOf(saved);
+	}
+
+	/** 삭제(soft delete)하고 RecordDeleted를 발행한다. 남의 기록 · 이미 삭제한 기록은 404 */
+	@Transactional
+	public void delete(long userId, long recordId) {
+		var record = RecordEdits.found(records.findByIdAndUserIdAndDeletedAtIsNull(recordId, userId));
+		record.delete(Micros.of(clock.instant()));
+		RecordEdits.flushed(() -> records.saveAndFlush(record));
+		events.publishEvent(new RecordDeleted(RECORD_TYPE, record.getId(), userId));
+	}
+
+	private void validate(ExerciseInput input, Instant now) {
+		var violations = policy.violations(input, now);
+		if (!violations.isEmpty()) {
+			throw new GlucomateException(CommonErrorCode.VALIDATION_FAILED, violations.stream()
+				.map(v -> new FieldViolation(v.field(), errorCodeOf(v.rule())))
+				.toList());
+		}
 	}
 
 	/** 운동 시간은 API 명세에 전용 코드가 없어 VALIDATION_FAILED. 규칙을 추가하고 연결을 빠뜨리면 컴파일되지 않는다 */
@@ -93,7 +153,7 @@ public class ExerciseRecordService {
 
 	private static ExerciseRecordView viewOf(ExerciseRecord record) {
 		return new ExerciseRecordView(record.getId(), record.getKind(), record.getStartedAt(),
-				record.getDurationMin(), record.getIntensity());
+				record.getDurationMin(), record.getIntensity(), record.getVersion());
 	}
 
 }

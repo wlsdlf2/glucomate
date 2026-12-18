@@ -1,12 +1,34 @@
 package com.glucomate.record.meal;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface MealRecordRepository extends JpaRepository<MealRecord, Long> {
 
 	Optional<MealRecord> findByUserIdAndClientRequestId(Long userId, UUID clientRequestId);
+
+	/** 그 사용자의 삭제되지 않은 기록. 남의 기록 · 삭제한 기록은 빈 값 (404) */
+	Optional<MealRecord> findByIdAndUserIdAndDeletedAtIsNull(Long id, Long userId);
+
+	/** 기간 [from, to)의 첫 페이지, (시각, ID) 내림차순 */
+	@Query("""
+			select r from MealRecord r
+			where r.userId = :userId and r.deletedAt is null and r.eatenAt >= :from and r.eatenAt < :to
+			order by r.eatenAt desc, r.id desc""")
+	List<MealRecord> findPage(Long userId, Instant from, Instant to, Limit limit);
+
+	/** 기간 [from, to)에서 커서(시각, ID)보다 앞선 기록, (시각, ID) 내림차순 */
+	@Query("""
+			select r from MealRecord r
+			where r.userId = :userId and r.deletedAt is null and r.eatenAt >= :from and r.eatenAt < :to
+			  and (r.eatenAt < :cursorAt or (r.eatenAt = :cursorAt and r.id < :cursorId))
+			order by r.eatenAt desc, r.id desc""")
+	List<MealRecord> findPageAfter(Long userId, Instant from, Instant to, Instant cursorAt, Long cursorId, Limit limit);
 
 }

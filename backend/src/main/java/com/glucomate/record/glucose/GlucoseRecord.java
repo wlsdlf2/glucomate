@@ -96,6 +96,31 @@ public class GlucoseRecord {
 				&& (input.recordedAt() == null || recordedAt.equals(input.recordedAt()));
 	}
 
+	/**
+	 * 수정 가능한 항목(수치 · 측정 시각 · 구분 · 메모)을 바꾼다. recordedAt · source는 그대로.
+	 */
+	public void update(GlucoseInput input, Instant now) {
+		valueMgDl = input.valueMgDl();
+		measuredAt = input.measuredAt();
+		context = input.context();
+		memo = input.memo();
+		updatedAt = now;
+	}
+
+	/** 삭제 (soft delete). 행은 남기고 조회 · 수정 대상에서 뺀다 */
+	public void delete(Instant now) {
+		deletedAt = now;
+		updatedAt = now;
+	}
+
+	public boolean isDeleted() {
+		return deletedAt != null;
+	}
+
+	public Long getVersion() {
+		return version;
+	}
+
 	public Long getId() {
 		return id;
 	}
