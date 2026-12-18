@@ -28,8 +28,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.glucomate.support.IntegrationTest;
-import com.glucomate.support.TestUsers;
 import com.glucomate.support.LogAssertions;
+import com.glucomate.support.TestUsers;
 import com.jayway.jsonpath.JsonPath;
 
 /**

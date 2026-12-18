@@ -30,8 +30,8 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import com.glucomate.record.GlucoseRecorded;
 import com.glucomate.support.IntegrationTest;
-import com.glucomate.support.TestUsers;
 import com.glucomate.support.LogAssertions;
+import com.glucomate.support.TestUsers;
 import com.jayway.jsonpath.JsonPath;
 
 @IntegrationTest
