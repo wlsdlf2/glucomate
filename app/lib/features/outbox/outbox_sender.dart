@@ -28,8 +28,6 @@ class OutboxSender extends ChangeNotifier {
 
   List<OutboxItem> _items = const [];
 
-  /// 마지막으로 확인한 로그인 사용자 (세션이 만료된 사이에 넣은 기록의 주인)
-  int? _lastUserId;
   Future<void>? _running;
 
   /// 저장 화면이 결과를 기다리는 멱등 키와 그 결과
@@ -95,8 +93,9 @@ class OutboxSender extends ChangeNotifier {
     } else {
       item = await _store.add(
         NewOutboxItem(
-          // 세션이 만료된 사이면 마지막 사용자, 그마저 모르면 다음에 로그인한 사용자 것
-          userId: userId ?? _lastUserId ?? OutboxItem.unowned,
+          // 세션이 만료된 사이면 이 기기에서 마지막으로 로그인했던 사용자. 그마저 모르면 주인 없음:
+          // 다음에 누가 로그인하든 넘기지 않고 지운다 (다른 사람 계정에 들어가지 않게)
+          userId: userId ?? await _store.lastUserId() ?? OutboxItem.unowned,
           kind: kind,
           clientRequestId: key,
           body: body,
@@ -145,41 +144,58 @@ class OutboxSender extends ChangeNotifier {
     await _refresh(userId);
     if (userId == null) return;
 
-    for (final item in dueItems(_items, _clock())) {
-      try {
-        final response = await _post(item.kind, item.body);
-        await _store.remove(item.id);
-        if (_watched.contains(item.clientRequestId)) _outcomes[item.clientRequestId] = _Sent(response);
-        _onSent?.call(item, response);
-      } on ApiException catch (error) {
-        final failure = outcomeOf(error);
-        if (failure is Rejected && _watched.contains(item.clientRequestId)) {
-          _outcomes[item.clientRequestId] = _Refused(error);
-        }
-        final next = afterFailure(item, failure, _clock());
-        if (next == null) {
+    var paused = false;
+    try {
+      for (final item in dueItems(_items, _clock())) {
+        final failure = await _send(item);
+        if (failure == null || failure is Rejected) continue;
+        if (failure is PauseQueue) {
           // 세션 만료 · 동의 필요: 로그인 · 동의 뒤 다시
-          await _refresh(userId);
-          return;
+          paused = true;
         }
-        await _store.update(next);
+        // 일시 실패도 이번 회차는 멈춘다: 뒤 건도 같은 이유로 실패하기 쉽고, 넣은 순서를 지킨다
+        break;
+      }
+    } finally {
+      await _refresh(userId);
+      final wakeUp = paused ? null : nextWakeUp(_items, _clock());
+      if (wakeUp != null) {
+        _timer = _schedule(wakeUp.difference(_clock()), () => unawaited(flush()));
       }
     }
-    await _refresh(userId);
-    final wakeUp = nextWakeUp(_items, _clock());
-    if (wakeUp != null) {
-      _timer = _schedule(wakeUp.difference(_clock()), () => unawaited(flush()));
+  }
+
+  /// 한 건을 보낸다. 보내지면 null, 아니면 실패 종류 (상태는 저장소에 반영)
+  Future<SendFailure?> _send(OutboxItem item) async {
+    final SendFailure failure;
+    try {
+      final response = await _post(item.kind, item.body);
+      await _store.remove(item.id);
+      if (_watched.contains(item.clientRequestId)) _outcomes[item.clientRequestId] = _Sent(response);
+      _onSent?.call(item, response);
+      return null;
+    } on ApiException catch (error) {
+      failure = outcomeOf(error);
+      if (failure is Rejected && _watched.contains(item.clientRequestId)) {
+        _outcomes[item.clientRequestId] = _Refused(error);
+      }
+    } on Object {
+      // 뜻밖의 오류(응답 해석 등)도 일시 실패로 보고 다시 시도한다 (큐가 멈추지 않게)
+      failure = const RetryLater();
     }
+    final next = afterFailure(item, failure, _clock());
+    if (next != null) await _store.update(next);
+    return failure;
   }
 
   Future<void> _refresh(int? userId) async {
     if (userId != null) {
-      _lastUserId = userId;
-      await _store.adoptUnowned(userId);
+      if (await _store.lastUserId() != userId) await _store.saveLastUserId(userId);
+      // 이전 사용자 · 주인 없는 기록은 지운다
       await _store.removeOtherUsers(userId);
     }
     final all = await _store.all();
-    final owner = userId ?? _lastUserId;
+    final owner = userId ?? await _store.lastUserId();
     _items = owner == null ? all : all.where((i) => i.userId == owner).toList();
     notifyListeners();
   }

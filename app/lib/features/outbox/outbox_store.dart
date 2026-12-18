@@ -37,8 +37,10 @@ abstract interface class OutboxStore {
   /// 다른 계정으로 로그인했을 때 이전 사용자의 기록을 지운다
   Future<void> removeOtherUsers(int userId);
 
-  /// 주인 없는 기록([OutboxItem.unowned])을 그 사용자 것으로
-  Future<void> adoptUnowned(int userId);
+  /// 이 기기에서 마지막으로 로그인했던 사용자 (앱을 다시 켜도 남는다). 로그인 전 · 세션 만료 사이에 넣은 기록의 주인
+  Future<int?> lastUserId();
+
+  Future<void> saveLastUserId(int userId);
 }
 
 /// SQLCipher로 암호화한 기기 DB. 키는 처음 열 때 무작위 32바이트를 만들어 보안 저장소(키스토어 · 키체인)에 둔다
@@ -47,6 +49,7 @@ class SqlOutboxStore implements OutboxStore {
 
   static const _keyName = 'outbox_db_key';
   static const _table = 'outbox';
+  static const _meta = 'outbox_meta';
 
   final FlutterSecureStorage _storage;
   Future<Database>? _db;
@@ -59,8 +62,21 @@ class SqlOutboxStore implements OutboxStore {
     return openDatabase(
       path,
       password: key,
-      version: 1,
-      onCreate: (db, version) => db.execute('''
+      version: 2,
+      onCreate: (db, version) async {
+        await _createOutbox(db);
+        await _createMeta(db);
+      },
+      onUpgrade: (db, from, to) async {
+        if (from < 2) await _createMeta(db);
+      },
+    );
+  }
+
+  static Future<void> _createMeta(Database db) =>
+      db.execute('create table $_meta (name text primary key, value integer not null)');
+
+  static Future<void> _createOutbox(Database db) => db.execute('''
         create table $_table (
           id integer primary key autoincrement,
           user_id integer not null,
@@ -72,9 +88,7 @@ class SqlOutboxStore implements OutboxStore {
           next_attempt_at integer not null,
           state text not null,
           failure_code text
-        )'''),
-    );
-  }
+        )''');
 
   Future<String> _key() async {
     final existing = await _storage.read(key: _keyName);
@@ -140,8 +154,16 @@ class SqlOutboxStore implements OutboxStore {
       (await _database).delete(_table, where: 'user_id <> ?', whereArgs: [userId]);
 
   @override
-  Future<void> adoptUnowned(int userId) async =>
-      (await _database).update(_table, {'user_id': userId}, where: 'user_id = ?', whereArgs: [OutboxItem.unowned]);
+  Future<int?> lastUserId() async {
+    final rows = await (await _database).query(_meta, where: 'name = ?', whereArgs: ['last_user_id']);
+    return rows.isEmpty ? null : rows.single['value']! as int;
+  }
+
+  @override
+  Future<void> saveLastUserId(int userId) async => (await _database).insert(_meta, {
+    'name': 'last_user_id',
+    'value': userId,
+  }, conflictAlgorithm: ConflictAlgorithm.replace);
 
   static OutboxItem _fromRow(Map<String, Object?> row) => OutboxItem(
     id: row['id']! as int,
