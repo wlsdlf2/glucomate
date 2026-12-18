@@ -56,6 +56,9 @@ class OutboxItem {
 
   static const staleAfter = Duration(days: 30);
 
+  /// 앱을 켠 뒤 아직 로그인한 적이 없을 때 넣은 기록: 다음에 로그인한 사용자 것으로 본다
+  static const unowned = 0;
+
   bool isStale(DateTime now) => now.difference(createdAt) > staleAfter;
 
   /// 보내지 못한 건을 지금 바로 보낼 차례로 되돌린다
