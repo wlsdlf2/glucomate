@@ -184,8 +184,11 @@ class TimelineIntegrationTest {
 		@Test
 		@DisplayName("식후 알림 시각이 지났으면 postMealAlarmAt은 null")
 		void passedAlarm() throws Exception {
+			var socialToken = "fake-" + UUID.randomUUID();
+			access = users.consented(socialToken);
 			meal("LUNCH", "2026-12-16T14:00:00+09:00", "비빔밥", "APP");
 			clock.setInstant(Instant.parse("2026-12-16T07:00:01Z"));
+			access = users.loggedIn(socialToken); // 시계를 옮기면 Access 토큰(30분)이 만료되어 다시 로그인
 
 			timeline("2026-12-16").andExpect(jsonPath("$.items[0].postMealAlarmAt").value(nullValue()));
 		}
