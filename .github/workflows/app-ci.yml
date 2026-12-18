@@ -1,0 +1,46 @@
+name: app-ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# 같은 브랜치에 새 커밋이 오면 이전 실행은 취소
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # 버전은 docs/decisions.md와 맞춤
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+
+      - run: flutter pub get
+
+      - name: 포맷 확인
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: 정적 분석
+        run: flutter analyze
+
+      # 디자인 토큰 테스트가 ../docs/design/tokens.json을 읽음
+      - name: 테스트
+        run: flutter test

@@ -7,13 +7,15 @@ import '../config/app_config.dart';
 ///
 /// 요청 · 응답 본문을 로그로 남기는 인터셉터(LogInterceptor 등)는 붙이지 않는다 (건강정보).
 final dioProvider = Provider<Dio>((ref) {
-  final dio = Dio(BaseOptions(
-    baseUrl: AppConfig.apiBaseUrl,
-    connectTimeout: const Duration(seconds: 10),
-    receiveTimeout: const Duration(seconds: 15),
-    sendTimeout: const Duration(seconds: 15),
-    contentType: Headers.jsonContentType,
-  ));
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: AppConfig.apiBaseUrl,
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 15),
+      sendTimeout: const Duration(seconds: 15),
+      contentType: Headers.jsonContentType,
+    ),
+  );
   ref.onDispose(dio.close);
   return dio;
 });

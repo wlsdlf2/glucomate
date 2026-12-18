@@ -32,3 +32,7 @@ linter:
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options
+
+# 한 줄 최대 길이 (dart format)
+formatter:
+  page_width: 120

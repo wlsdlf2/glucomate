@@ -16,7 +16,7 @@ class GmButton extends StatelessWidget {
   });
 
   const GmButton.secondary({super.key, required this.label, required this.onPressed, this.loading = false})
-      : kind = GmButtonKind.secondary;
+    : kind = GmButtonKind.secondary;
 
   final String label;
   final VoidCallback? onPressed;

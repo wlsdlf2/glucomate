@@ -6,18 +6,20 @@ void main() {
   final request = RequestOptions(path: '/glucose-records');
 
   DioException responseError(int status, Object? body) => DioException(
-        requestOptions: request,
-        type: DioExceptionType.badResponse,
-        response: Response(requestOptions: request, statusCode: status, data: body),
-      );
+    requestOptions: request,
+    type: DioExceptionType.badResponse,
+    response: Response(requestOptions: request, statusCode: status, data: body),
+  );
 
   group('서버가 에러 응답을 보내면', () {
     test('code · message · traceId를 그대로 담는다', () {
-      final error = ApiException.fromDio(responseError(409, {
-        'code': 'IDEMPOTENCY_KEY_CONFLICT',
-        'message': '같은 요청 번호로 다른 내용을 보냈어요.',
-        'traceId': 'abc123',
-      }));
+      final error = ApiException.fromDio(
+        responseError(409, {
+          'code': 'IDEMPOTENCY_KEY_CONFLICT',
+          'message': '같은 요청 번호로 다른 내용을 보냈어요.',
+          'traceId': 'abc123',
+        }),
+      );
 
       expect(error, isA<ServerException>());
       final server = error as ServerException;
@@ -29,14 +31,16 @@ void main() {
     });
 
     test('errors가 있으면 칸별 오류 목록으로 담는다', () {
-      final error = ApiException.fromDio(responseError(400, {
-        'code': 'VALIDATION_FAILED',
-        'message': '입력값을 확인해 주세요.',
-        'traceId': 't1',
-        'errors': [
-          {'field': 'valueMgDl', 'code': 'OUT_OF_RANGE', 'message': '20~600 사이로 적어 주세요.'},
-        ],
-      })) as ServerException;
+      final error = ApiException.fromDio(
+        responseError(400, {
+          'code': 'VALIDATION_FAILED',
+          'message': '입력값을 확인해 주세요.',
+          'traceId': 't1',
+          'errors': [
+            {'field': 'valueMgDl', 'code': 'OUT_OF_RANGE', 'message': '20~600 사이로 적어 주세요.'},
+          ],
+        }),
+      ) as ServerException;
 
       expect(error.fieldErrors, hasLength(1));
       expect(error.fieldErrors.single.field, 'valueMgDl');

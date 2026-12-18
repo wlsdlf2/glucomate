@@ -90,10 +90,10 @@ final class FieldError {
   const FieldError({required this.field, required this.code, required this.message});
 
   factory FieldError._fromJson(Map json) => FieldError(
-        field: json['field'] as String? ?? '',
-        code: json['code'] as String? ?? '',
-        message: json['message'] as String? ?? '',
-      );
+    field: json['field'] as String? ?? '',
+    code: json['code'] as String? ?? '',
+    message: json['message'] as String? ?? '',
+  );
 
   final String field;
   final String code;

@@ -23,7 +23,9 @@ class GmScreen extends StatelessWidget {
             const SizedBox(height: GmSpace.s4),
             Row(
               children: [
-                Expanded(child: Text(title, style: GmText.titleXl.copyWith(color: context.colors.ink))),
+                Expanded(
+                  child: Text(title, style: GmText.titleXl.copyWith(color: context.colors.ink)),
+                ),
                 ?trailing,
               ],
             ),

@@ -17,7 +17,10 @@ class GmBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return DecoratedBox(
-      decoration: BoxDecoration(color: c.bg, border: Border(top: BorderSide(color: c.line))),
+      decoration: BoxDecoration(
+        color: c.bg,
+        border: Border(top: BorderSide(color: c.line)),
+      ),
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -45,8 +48,9 @@ class GmBottomNav extends StatelessWidget {
                           const SizedBox(height: GmSpace.s1),
                           Text(
                             labels[i],
-                            style: (i == currentIndex ? GmText.bodyStrong : GmText.body)
-                                .copyWith(color: i == currentIndex ? c.ink : c.inkSoft),
+                            style: (i == currentIndex ? GmText.bodyStrong : GmText.body).copyWith(
+                              color: i == currentIndex ? c.ink : c.inkSoft,
+                            ),
                           ),
                         ],
                       ),
