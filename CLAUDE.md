@@ -65,3 +65,4 @@
   - Docker가 필요 없는 순수 도메인 테스트만: `./gradlew test -PskipDockerCheck --tests 'com.glucomate.record.domain.*'`
 - 모듈 의존 그림: 테스트 후 `backend/build/spring-modulith-docs/` (PlantUML)
 - 빌드: `cd backend && ./gradlew build`
+- 앱: `cd app && flutter test` · `flutter analyze` · `dart format lib test`, 실행 방법은 `app/README.md`
