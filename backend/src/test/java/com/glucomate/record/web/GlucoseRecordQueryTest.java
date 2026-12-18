@@ -1,6 +1,7 @@
 package com.glucomate.record.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -63,7 +64,7 @@ class GlucoseRecordQueryTest {
 		record(access, TO);
 
 		list(access, request()).andExpect(status().isOk())
-			.andExpect(jsonPath("$.items[*].id").value(List.of((int) lastSecond, (int) middle, (int) atFrom)))
+			.andExpect(jsonPath("$.items[*].id").value(contains((int) lastSecond, (int) middle, (int) atFrom)))
 			.andExpect(jsonPath("$.nextCursor").value(nullValue()));
 	}
 
@@ -74,7 +75,7 @@ class GlucoseRecordQueryTest {
 		long first = record(access, "2026-12-15T12:00:00+09:00");
 		long second = record(access, "2026-12-15T12:00:00+09:00");
 
-		list(access, request()).andExpect(jsonPath("$.items[*].id").value(List.of((int) second, (int) first)));
+		list(access, request()).andExpect(jsonPath("$.items[*].id").value(contains((int) second, (int) first)));
 	}
 
 	@Test
@@ -127,12 +128,12 @@ class GlucoseRecordQueryTest {
 			long older = record(access, "2026-12-15T10:00:00+09:00");
 			long newer = record(access, "2026-12-15T11:00:00+09:00");
 			var first = list(access, request().param("size", "1"))
-				.andExpect(jsonPath("$.items[*].id").value(List.of((int) newer)));
+				.andExpect(jsonPath("$.items[*].id").value(contains((int) newer)));
 
 			record(access, "2026-12-15T12:00:00+09:00");
 
 			list(access, request().param("size", "1").param("cursor", nextCursorOf(first)))
-				.andExpect(jsonPath("$.items[*].id").value(List.of((int) older)));
+				.andExpect(jsonPath("$.items[*].id").value(contains((int) older)));
 		}
 
 		@Test
@@ -156,7 +157,7 @@ class GlucoseRecordQueryTest {
 			mockMvc.perform(delete("/glucose-records/" + deleted)
 				.header(HttpHeaders.AUTHORIZATION, "Bearer " + access)).andExpect(status().isNoContent());
 
-			list(access, request()).andExpect(jsonPath("$.items[*].id").value(List.of((int) kept)));
+			list(access, request()).andExpect(jsonPath("$.items[*].id").value(contains((int) kept)));
 		}
 
 	}
