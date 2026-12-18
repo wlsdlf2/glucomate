@@ -1,3 +1,6 @@
+import java.time.Duration
+import java.util.concurrent.TimeUnit
+
 plugins {
 	java
 	jacoco
@@ -60,9 +63,39 @@ tasks.withType<Test> {
 	useJUnitPlatform()
 }
 
+// Testcontainers가 쓰는 Docker가 멈춰 있으면 테스트가 응답 없이 몇 분씩 매달린다 (로컬 Windows Docker Desktop, docs/decisions.md).
+// 테스트 시작 전에 15초 안에 응답하는지 확인하고, 응답이 없으면 바로 실패한다.
+// Docker가 필요 없는 순수 도메인 테스트만 돌릴 때는 -PskipDockerCheck로 끈다.
+val skipDockerCheck = providers.gradleProperty("skipDockerCheck").isPresent
+
 // 커버리지는 숫자 목표 없이 리포트만 만든다 (docs/notion 9번 테스트 전략)
 tasks.test {
 	finalizedBy(tasks.jacocoTestReport)
+	doFirst {
+		if (!skipDockerCheck) {
+			requireDockerResponds(Duration.ofSeconds(15))
+		}
+	}
+}
+
+fun requireDockerResponds(timeout: Duration) {
+	val hint = "Docker Desktop을 재시작(종료 → wsl --shutdown → 시작)한 뒤 다시 실행하세요. " +
+		"Docker가 필요 없는 테스트만 돌리려면 -PskipDockerCheck"
+	val process = try {
+		ProcessBuilder("docker", "version", "--format", "{{.Server.Version}}")
+			.redirectOutput(ProcessBuilder.Redirect.DISCARD)
+			.redirectError(ProcessBuilder.Redirect.DISCARD)
+			.start()
+	} catch (e: java.io.IOException) {
+		throw GradleException("docker 명령을 실행할 수 없습니다. Docker가 설치 · 실행 중인지 확인하세요. $hint", e)
+	}
+	if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
+		process.destroyForcibly()
+		throw GradleException("Docker가 ${timeout.seconds}초 안에 응답하지 않습니다. $hint")
+	}
+	if (process.exitValue() != 0) {
+		throw GradleException("Docker 엔진에 연결할 수 없습니다 (docker version 종료 코드 ${process.exitValue()}). $hint")
+	}
 }
 
 tasks.jacocoTestReport {
