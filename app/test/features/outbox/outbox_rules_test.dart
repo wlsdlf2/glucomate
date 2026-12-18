@@ -39,7 +39,14 @@ void main() {
 
   group('보낸 결과 나누기', () {
     test('네트워크 오류 · 취소 · 5xx · 408 · 429는 다시 시도', () {
-      for (final error in [const NetworkException(), const CancelledException(), server(500), server(503), server(408), server(429)]) {
+      for (final error in [
+        const NetworkException(),
+        const CancelledException(),
+        server(500),
+        server(503),
+        server(408),
+        server(429),
+      ]) {
         expect(outcomeOf(error), isA<RetryLater>(), reason: '$error');
       }
     });
@@ -50,7 +57,10 @@ void main() {
     });
 
     test('나머지 4xx(검증 오류, 멱등 키 충돌 등)는 그 건만 거절', () {
-      expect(outcomeOf(server(400, 'VALIDATION_FAILED')), isA<Rejected>().having((r) => r.code, 'code', 'VALIDATION_FAILED'));
+      expect(
+        outcomeOf(server(400, 'VALIDATION_FAILED')),
+        isA<Rejected>().having((r) => r.code, 'code', 'VALIDATION_FAILED'),
+      );
       expect(outcomeOf(server(409, 'IDEMPOTENCY_KEY_CONFLICT')), isA<Rejected>());
       expect(outcomeOf(server(403, 'FORBIDDEN')), isA<Rejected>());
     });
@@ -93,7 +103,11 @@ void main() {
         item(id: 3, createdAt: _now.subtract(const Duration(minutes: 1))),
         item(id: 1, createdAt: _now.subtract(const Duration(minutes: 3))),
         item(id: 2, createdAt: _now.subtract(const Duration(minutes: 2)), state: OutboxState.failed),
-        item(id: 4, createdAt: _now.subtract(const Duration(minutes: 4)), nextAttemptAt: _now.add(const Duration(seconds: 1))),
+        item(
+          id: 4,
+          createdAt: _now.subtract(const Duration(minutes: 4)),
+          nextAttemptAt: _now.add(const Duration(seconds: 1)),
+        ),
       ];
       expect(dueItems(items, _now).map((i) => i.id), [1, 3]);
     });
