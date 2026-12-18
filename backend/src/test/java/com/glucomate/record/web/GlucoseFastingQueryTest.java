@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.glucomate.support.IntegrationTest;
 import com.glucomate.support.TestUsers;
+import com.glucomate.support.LogAssertions;
 import com.jayway.jsonpath.JsonPath;
 
 /**
@@ -315,13 +316,7 @@ class GlucoseFastingQueryTest {
 		fasting(access, "2026-12-15", "2026-12-15").andExpect(jsonPath("$.days[0].valueMgDl").value(587));
 		fasting(access, "2026-12-16", "2026-12-15").andExpect(status().isBadRequest());
 
-		assertThat(withoutTraceIdsAndTimestamps(output.toString().substring(before))).doesNotContainPattern("\\b587\\b");
-	}
-
-	/** traceId(16진수) · 로그 시각(밀리초)의 숫자가 우연히 수치와 겹쳐 간헐 실패하지 않도록 지운다 */
-	static String withoutTraceIdsAndTimestamps(String log) {
-		return log.replaceAll("\\[[0-9a-f]{16,32}\\]", "")
-			.replaceAll("\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}[.,]\\d+\\S*", "");
+		LogAssertions.assertNoValue(output.toString().substring(before), 587);
 	}
 
 	ResultActions fasting(String access, String from, String to) throws Exception {

@@ -31,6 +31,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import com.glucomate.record.GlucoseRecorded;
 import com.glucomate.support.IntegrationTest;
 import com.glucomate.support.TestUsers;
+import com.glucomate.support.LogAssertions;
 import com.jayway.jsonpath.JsonPath;
 
 @IntegrationTest
@@ -150,7 +151,8 @@ class GlucoseRecordIdempotencyTest {
 				.andReturn().getResponse().getContentAsString();
 
 		assertThat(response).doesNotContain("487").doesNotContain("168").doesNotContain("비밀메모-K2P");
-		assertThat(output.getAll().substring(start)).doesNotContain("487").doesNotContain("비밀메모-K2P");
+		assertThat(output.getAll().substring(start)).doesNotContain("비밀메모-K2P");
+		LogAssertions.assertNoValue(output.getAll().substring(start), 487);
 	}
 
 	@Test

@@ -28,6 +28,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import com.glucomate.support.IntegrationTest;
 import com.glucomate.support.TestUsers;
+import com.glucomate.support.LogAssertions;
 import com.jayway.jsonpath.JsonPath;
 
 @IntegrationTest
@@ -146,7 +147,8 @@ class GlucoseRecordUpdateTest {
 				.getContentAsString();
 
 			assertThat(response).doesNotContain(String.valueOf(REJECTED_VALUE)).doesNotContain(SECRET_MEMO);
-			assertThat(output.getAll()).doesNotContain(String.valueOf(REJECTED_VALUE)).doesNotContain(SECRET_MEMO);
+			assertThat(output.getAll()).doesNotContain(SECRET_MEMO);
+			LogAssertions.assertNoValue(output.getAll(), REJECTED_VALUE);
 		}
 
 		@Test
