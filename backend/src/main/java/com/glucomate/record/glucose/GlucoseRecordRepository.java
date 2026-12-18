@@ -31,6 +31,13 @@ public interface GlucoseRecordRepository extends JpaRepository<GlucoseRecord, Lo
 			where r.userId = :userId and r.deletedAt is null and r.measuredAt >= :from and r.measuredAt < :to""")
 	List<Instant> findMeasuredTimes(Long userId, Instant from, Instant to);
 
+	/** 측정 시각이 [from, until)인 삭제되지 않은 기록, (시각, ID) 오름차순 (페어링 다시 계산용) */
+	@Query("""
+			select r from GlucoseRecord r
+			where r.userId = :userId and r.deletedAt is null and r.measuredAt >= :from and r.measuredAt < :until
+			order by r.measuredAt, r.id""")
+	List<GlucoseRecord> findInRange(Long userId, Instant from, Instant until);
+
 	/** 기간 [from, to)의 첫 페이지, (시각, ID) 내림차순 */
 	@Query("""
 			select r from GlucoseRecord r

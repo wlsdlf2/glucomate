@@ -68,6 +68,8 @@ glucomate:
     # 가정값 (설정값 표에 없음, docs/decisions.md)
     duration-min-minutes: 1
     duration-max-minutes: 600
+    # 설정값 표 1절: 식사 후 이 시간 안(포함)에 시작한 운동을 '식후 운동'으로 묶는다 (I-03)
+    after-meal-window-minutes: 120
   safety:
     # 의료 검토 대상 (설정값 표 6절). 안내 코드용이고 보상 · 판정에는 쓰지 않는다
     low-threshold: 70

@@ -1,7 +1,6 @@
 package com.glucomate.record.application;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -14,14 +13,12 @@ import com.glucomate.common.error.ErrorCode;
 import com.glucomate.common.error.GlucomateException;
 import com.glucomate.common.error.GlucomateException.FieldViolation;
 import com.glucomate.record.MealRecorded;
-import com.glucomate.record.PostMealAlarmChanged;
 import com.glucomate.record.RecordDeleted;
 import com.glucomate.record.RecordErrorCode;
 import com.glucomate.record.RecordUpdated;
 import com.glucomate.record.domain.meal.MealInput;
 import com.glucomate.record.domain.meal.MealRecordPolicy;
 import com.glucomate.record.domain.meal.MealRule;
-import com.glucomate.record.domain.meal.PostMealAlarmPolicy;
 import com.glucomate.record.domain.query.RecordCursor;
 import com.glucomate.record.domain.query.RecordPage;
 import com.glucomate.record.meal.MealRecord;
@@ -41,8 +38,6 @@ public class MealRecordService {
 
 	private final MealRecordPolicy policy;
 
-	private final PostMealAlarmPolicy alarmPolicy;
-
 	private final UserService userService;
 
 	private final ApplicationEventPublisher events;
@@ -53,22 +48,27 @@ public class MealRecordService {
 
 	private final RecordPageReader pageReader;
 
-	MealRecordService(MealRecordRepository records, MealRecordPolicy policy, PostMealAlarmPolicy alarmPolicy,
-			UserService userService, ApplicationEventPublisher events, Clock clock,
-			PlatformTransactionManager transactionManager, RecordPageReader pageReader) {
+	private final MealPairingService pairing;
+
+	private final RecordWriteLock writeLock;
+
+	MealRecordService(MealRecordRepository records, MealRecordPolicy policy, UserService userService,
+			ApplicationEventPublisher events, Clock clock, PlatformTransactionManager transactionManager,
+			RecordPageReader pageReader, MealPairingService pairing, RecordWriteLock writeLock) {
 		this.records = records;
 		this.policy = policy;
-		this.alarmPolicy = alarmPolicy;
 		this.userService = userService;
 		this.events = events;
 		this.clock = clock;
 		this.creator = new IdempotentCreator(transactionManager, KEY_CONSTRAINT);
 		this.pageReader = pageReader;
+		this.pairing = pairing;
+		this.writeLock = writeLock;
 	}
 
 	/**
-	 * 민감정보 동의가 유효하고 입력 규칙에 맞으면 저장하고 MealRecorded를, 식후 알림이 있으면
-	 * PostMealAlarmChanged(순번 1)도 발행한다. 같은 clientRequestId의 기록이 있으면 같은 내용일 때 그 기록을
+	 * 민감정보 동의가 유효하고 입력 규칙에 맞으면 저장하고 MealRecorded를 발행한 뒤 짝 · 식후 알림을 계산한다. 짝이
+	 * 없고 알림이 있으면 PostMealAlarmChanged(순번 1)도 발행한다. 같은 clientRequestId의 기록이 있으면 같은 내용일 때 그 기록을
 	 * (저장할 때의 postMealAlarmAt 그대로, created=false), 다르면 409. 같은 요청이 동시에 와서 다른 요청이 먼저
 	 * 저장했으면(유니크 제약 위반) 새 트랜잭션으로 한 번 더 판단한다.
 	 */
@@ -77,6 +77,7 @@ public class MealRecordService {
 	}
 
 	private CreateResult<MealRecordView> createOnce(long userId, MealCommand command) {
+		writeLock.lock(userId);
 		HealthConsent.require(userService, userId);
 		var now = clock.instant();
 		var input = new MealInput(command.mealType(), Micros.of(command.eatenAt()), command.menuText(), command.carbsG(),
@@ -87,18 +88,14 @@ public class MealRecordService {
 		if (replayed.isPresent()) {
 			return replayed.get();
 		}
-		// 다시 보낸 요청은 저장된 알림 시각을 돌려주므로, 새로 저장할 때만 계산한다
-		var alarmAfter = Duration.ofMinutes(userService.postMealAlarmMinutesOf(userId));
-		var alarmAt = alarmPolicy.alarmAt(input.eatenAt(), alarmAfter, now).orElse(null);
 		var recordedAt = input.recordedAt() != null ? input.recordedAt() : Micros.of(now);
 		// 유니크 제약 위반을 이벤트 발행 전에 알 수 있게 바로 반영한다
 		var record = records
-			.saveAndFlush(MealRecord.create(userId, command.clientRequestId(), input, alarmAt, recordedAt, Micros.of(now)));
+			.saveAndFlush(MealRecord.create(userId, command.clientRequestId(), input, recordedAt, Micros.of(now)));
 		events.publishEvent(new MealRecorded(record.getId(), userId, record.getMealType().name(), record.getEatenAt(),
 				record.getSource().name()));
-		if (record.getPostMealAlarmAt() != null) {
-			publishAlarm(record);
-		}
+		// 다시 보낸 요청은 저장된 알림 시각을 돌려주므로, 새로 저장할 때만 계산한다
+		pairing.recalculate(userId, new PairingChanges().meal(record.getEatenAt()).eatenAtChanged(record.getId()));
 		return new CreateResult<>(viewOf(record), true);
 	}
 
@@ -115,11 +112,13 @@ public class MealRecordService {
 
 	/**
 	 * 민감정보 동의가 유효하고, 앱이 읽어 온 version이 지금과 같고, 입력 규칙에 맞으면 수정하고 RecordUpdated를
-	 * 발행한다. 바뀐 것이 없으면 저장 · 발행하지 않는다. 식사 시각이 바뀌면 지금의 프로필 알림 시간으로 알림 시각을 다시
-	 * 계산하고, 알림 상태가 바뀌었으면 PostMealAlarmChanged도 발행한다. source는 바꾸지 않는다.
+	 * 발행한다. 바뀐 것이 없으면 저장 · 발행하지 않는다. 고치면 바뀌기 전 · 후 식사 시각으로 짝을 다시 계산한다. 식후 알림은
+	 * 짝이 있으면 없음, 짝이 풀렸거나 식사 시각이 바뀌면 지금의 프로필 알림 시간으로 다시 계산하고, 알림 상태가 바뀌었으면
+	 * PostMealAlarmChanged를 한 번 발행한다. source는 바꾸지 않는다.
 	 */
 	@Transactional
 	public MealRecordView update(long userId, long recordId, MealUpdate update) {
+		writeLock.lock(userId);
 		// 남의 리소스는 동의 상태와 상관없이 404가 먼저 (CLAUDE.md)
 		var record = RecordEdits.found(records.findByIdAndUserIdAndDeletedAtIsNull(recordId, userId));
 		HealthConsent.require(userService, userId);
@@ -131,43 +130,30 @@ public class MealRecordService {
 		if (record.sameContentAs(input)) {
 			return viewOf(record);
 		}
-		var before = record.alarm();
-		var alarm = before;
+		var changes = new PairingChanges().meal(record.getEatenAt()).meal(input.eatenAt());
 		if (!record.getEatenAt().equals(input.eatenAt())) {
-			var alarmAfter = Duration.ofMinutes(userService.postMealAlarmMinutesOf(userId));
-			alarm = before.changeTo(alarmPolicy.alarmAt(input.eatenAt(), alarmAfter, now).orElse(null));
+			changes.eatenAtChanged(record.getId());
 		}
 		record.update(input, Micros.of(now));
-		record.changeAlarm(alarm);
 		var saved = RecordEdits.flushed(() -> records.saveAndFlush(record));
 		events.publishEvent(new RecordUpdated(RECORD_TYPE, saved.getId(), userId));
-		if (!alarm.equals(before)) {
-			publishAlarm(saved);
-		}
+		pairing.recalculate(userId, changes);
 		return viewOf(saved);
 	}
 
 	/**
-	 * 삭제(soft delete)하고 RecordDeleted를 발행한다. 알림이 있었으면 PostMealAlarmChanged(없음)도 발행한다.
-	 * 순번 행은 남겨 두어 늦게 도착한 옛 예약 이벤트가 알림을 되살리지 못하게 한다.
+	 * 삭제(soft delete)하고 RecordDeleted를 발행한다. 짝을 지우고, 알림이 있었으면 PostMealAlarmChanged(없음)도
+	 * 발행한다. 순번은 남겨 두어 늦게 도착한 옛 예약 이벤트가 알림을 되살리지 못하게 한다. 이 식사가 '사이 식사'였던
+	 * 앞 식사 · 그날 아침의 짝도 다시 계산한다.
 	 */
 	@Transactional
 	public void delete(long userId, long recordId) {
+		writeLock.lock(userId);
 		var record = RecordEdits.found(records.findByIdAndUserIdAndDeletedAtIsNull(recordId, userId));
-		var before = record.alarm();
-		var alarm = before.cancel();
 		record.delete(Micros.of(clock.instant()));
-		record.changeAlarm(alarm);
 		RecordEdits.flushed(() -> records.saveAndFlush(record));
 		events.publishEvent(new RecordDeleted(RECORD_TYPE, record.getId(), userId));
-		if (!alarm.equals(before)) {
-			publishAlarm(record);
-		}
-	}
-
-	private void publishAlarm(MealRecord record) {
-		events.publishEvent(new PostMealAlarmChanged(record.getId(), record.getUserId(), record.getPostMealAlarmAt(),
-				record.getPostMealAlarmSeq()));
+		pairing.recalculate(userId, new PairingChanges().removedMeal(record));
 	}
 
 	private void validate(MealInput input, Instant now) {

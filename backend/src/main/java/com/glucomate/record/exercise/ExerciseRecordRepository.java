@@ -16,6 +16,12 @@ public interface ExerciseRecordRepository extends JpaRepository<ExerciseRecord, 
 	/** 그 사용자의 삭제되지 않은 기록. 남의 기록 · 삭제한 기록은 빈 값 (404) */
 	Optional<ExerciseRecord> findByIdAndUserIdAndDeletedAtIsNull(Long id, Long userId);
 
+	/** 시작 시각이 [from, until)인 삭제되지 않은 운동의 시작 시각 (식후 운동 여부 계산용) */
+	@Query("""
+			select r.startedAt from ExerciseRecord r
+			where r.userId = :userId and r.deletedAt is null and r.startedAt >= :from and r.startedAt < :until""")
+	List<Instant> findStartTimes(Long userId, Instant from, Instant until);
+
 	/** 기간 [from, to)의 첫 페이지, (시각, ID) 내림차순 */
 	@Query("""
 			select r from ExerciseRecord r

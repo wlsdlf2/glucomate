@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.OptimisticLock;
 import org.hibernate.type.SqlTypes;
 
 import com.glucomate.record.domain.meal.CarbsLevel;
@@ -58,8 +59,12 @@ public class MealRecord {
 	@Column(nullable = false)
 	private MealSource source;
 
+	// 식후 알림은 다른 기록(혈당 · 운동)의 요청에서도 바뀐다. 사용자가 고친 내용이 아니므로 version을 올리지 않는다
+	// (혈당을 기록한 뒤 미리 읽어 둔 식사를 고쳐도 409가 되지 않게, docs/decisions.md)
+	@OptimisticLock(excluded = true)
 	private Instant postMealAlarmAt;
 
+	@OptimisticLock(excluded = true)
 	@Column(nullable = false)
 	private Long postMealAlarmSeq;
 
@@ -82,10 +87,10 @@ public class MealRecord {
 	}
 
 	/**
-	 * 새 식사 기록. 식후 알림이 있으면 알림 상태를 처음 바꾼 것으로 보고 순번 1, 없으면 0.
+	 * 새 식사 기록. 식후 알림은 없음 · 순번 0으로 시작하고, 저장 뒤 페어링 결과와 함께 계산한다 (알림이 생기면 순번 1).
 	 */
-	public static MealRecord create(long userId, UUID clientRequestId, MealInput input, Instant postMealAlarmAt,
-			Instant recordedAt, Instant now) {
+	public static MealRecord create(long userId, UUID clientRequestId, MealInput input, Instant recordedAt,
+			Instant now) {
 		var record = new MealRecord();
 		record.userId = userId;
 		record.clientRequestId = clientRequestId;
@@ -95,8 +100,8 @@ public class MealRecord {
 		record.carbsG = input.carbsG();
 		record.carbsLevel = input.carbsLevel();
 		record.source = input.source() != null ? input.source() : MealSource.APP;
-		record.postMealAlarmAt = postMealAlarmAt;
-		record.postMealAlarmSeq = postMealAlarmAt != null ? 1L : 0L;
+		record.postMealAlarmAt = null;
+		record.postMealAlarmSeq = 0L;
 		record.recordedAt = recordedAt;
 		record.createdAt = now;
 		record.updatedAt = now;

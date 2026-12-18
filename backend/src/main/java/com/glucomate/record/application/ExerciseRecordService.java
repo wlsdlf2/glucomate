@@ -48,8 +48,13 @@ public class ExerciseRecordService {
 
 	private final RecordPageReader pageReader;
 
+	private final MealPairingService pairing;
+
+	private final RecordWriteLock writeLock;
+
 	ExerciseRecordService(ExerciseRecordRepository records, ExerciseRecordPolicy policy, UserService userService,
-			ApplicationEventPublisher events, Clock clock, PlatformTransactionManager transactionManager, RecordPageReader pageReader) {
+			ApplicationEventPublisher events, Clock clock, PlatformTransactionManager transactionManager,
+			RecordPageReader pageReader, MealPairingService pairing, RecordWriteLock writeLock) {
 		this.records = records;
 		this.policy = policy;
 		this.userService = userService;
@@ -57,6 +62,8 @@ public class ExerciseRecordService {
 		this.clock = clock;
 		this.creator = new IdempotentCreator(transactionManager, KEY_CONSTRAINT);
 		this.pageReader = pageReader;
+		this.pairing = pairing;
+		this.writeLock = writeLock;
 	}
 
 	/**
@@ -68,6 +75,7 @@ public class ExerciseRecordService {
 	}
 
 	private CreateResult<ExerciseRecordView> createOnce(long userId, ExerciseCommand command) {
+		writeLock.lock(userId);
 		HealthConsent.require(userService, userId);
 		var now = clock.instant();
 		var input = new ExerciseInput(command.kind(), Micros.of(command.startedAt()), command.durationMin(),
@@ -84,6 +92,7 @@ public class ExerciseRecordService {
 			.saveAndFlush(ExerciseRecord.create(userId, command.clientRequestId(), input, recordedAt, Micros.of(now)));
 		events.publishEvent(
 				new ExerciseRecorded(record.getId(), userId, record.getStartedAt(), record.getDurationMin()));
+		pairing.recalculate(userId, new PairingChanges().exercise(record.getStartedAt()));
 		return new CreateResult<>(viewOf(record), true);
 	}
 
@@ -100,10 +109,11 @@ public class ExerciseRecordService {
 
 	/**
 	 * 민감정보 동의가 유효하고, 앱이 읽어 온 version이 지금과 같고, 입력 규칙에 맞으면 수정하고 RecordUpdated를
-	 * 발행한다. 바뀐 것이 없으면 저장 · 발행하지 않는다.
+	 * 발행한다. 바뀐 것이 없으면 저장 · 발행하지 않는다. 고치면 바뀌기 전 · 후 시작 시각으로 식후 운동 여부를 다시 계산한다.
 	 */
 	@Transactional
 	public ExerciseRecordView update(long userId, long recordId, ExerciseUpdate update) {
+		writeLock.lock(userId);
 		// 남의 리소스는 동의 상태와 상관없이 404가 먼저 (CLAUDE.md)
 		var record = RecordEdits.found(records.findByIdAndUserIdAndDeletedAtIsNull(recordId, userId));
 		HealthConsent.require(userService, userId);
@@ -115,19 +125,23 @@ public class ExerciseRecordService {
 		if (record.sameContentAs(input)) {
 			return viewOf(record);
 		}
+		var changes = new PairingChanges().exercise(record.getStartedAt());
 		record.update(input, Micros.of(now));
 		var saved = RecordEdits.flushed(() -> records.saveAndFlush(record));
 		events.publishEvent(new RecordUpdated(RECORD_TYPE, saved.getId(), userId));
+		pairing.recalculate(userId, changes.exercise(saved.getStartedAt()));
 		return viewOf(saved);
 	}
 
-	/** 삭제(soft delete)하고 RecordDeleted를 발행한다. 남의 기록 · 이미 삭제한 기록은 404 */
+	/** 삭제(soft delete)하고 RecordDeleted를 발행한 뒤 식후 운동 여부를 다시 계산한다. 남의 기록 · 이미 삭제한 기록은 404 */
 	@Transactional
 	public void delete(long userId, long recordId) {
+		writeLock.lock(userId);
 		var record = RecordEdits.found(records.findByIdAndUserIdAndDeletedAtIsNull(recordId, userId));
 		record.delete(Micros.of(clock.instant()));
 		RecordEdits.flushed(() -> records.saveAndFlush(record));
 		events.publishEvent(new RecordDeleted(RECORD_TYPE, record.getId(), userId));
+		pairing.recalculate(userId, new PairingChanges().exercise(record.getStartedAt()));
 	}
 
 	private void validate(ExerciseInput input, Instant now) {
