@@ -10,6 +10,8 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.glucomate.record.domain.pairing.TimeRange;
+import com.glucomate.record.domain.query.QueryRule;
+import com.glucomate.record.domain.query.QueryViolation;
 
 /**
  * 하루 타임라인 항목 고르기 · 정렬. Spring · DB에 의존하지 않는다.
@@ -23,6 +25,12 @@ public class TimelineAssembler {
 	private static final Comparator<TimelineItem> ORDER = Comparator.comparing(TimelineItem::at)
 		.thenComparing(TimelineItem::type)
 		.thenComparingLong(TimelineItem::id);
+
+	/** 조회 날짜 규칙: 다음 날 00:00을 만들 수 없는 마지막 날짜(+999999999-12-31)는 받지 않는다 (항목 date) */
+	public List<QueryViolation> violations(LocalDate date) {
+		return date.isBefore(LocalDate.MAX) ? List.of()
+				: List.of(new QueryViolation("date", QueryRule.DATE_OUT_OF_RANGE));
+	}
 
 	/** 사용자 타임존의 그날 00:00 ~ 다음 날 00:00(제외) */
 	public TimeRange dayRange(LocalDate date, ZoneId zone) {

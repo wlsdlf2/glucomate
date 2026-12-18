@@ -72,6 +72,7 @@ public class TimelineService {
 	/** 사용자 타임존의 그날 공복 값과, 식사(+ 짝) · 운동 · 짝에 쓰이지 않은 혈당을 시각순으로 */
 	@Transactional(readOnly = true)
 	public TimelineView dayOf(long userId, LocalDate date) {
+		QueryViolations.throwIfAny(assembler.violations(date));
 		var zone = userService.zoneOf(userId);
 		var day = assembler.dayRange(date, zone);
 		var meals = byId(mealRecords.findInRange(userId, day.from(), day.until()), MealRecord::getId);
@@ -82,7 +83,7 @@ public class TimelineService {
 			.stream()
 			.collect(Collectors.toMap(MealGlucosePairRecord::getId, MealGlucosePairRecord::state));
 		// 짝의 식전 · 식후 값은 다른 날(자정 전후)에 잰 것일 수 있어 따로 읽는다
-		var pairGlucose = pairGlucose(pairStates.values(), glucose);
+		var pairGlucose = pairGlucose(userId, pairStates.values(), glucose);
 
 		var items = assembler.assemble(date, zone,
 				meals.values().stream().map(meal -> mealEntryOf(meal, pairStates.get(meal.getId()))).toList(),
@@ -105,14 +106,16 @@ public class TimelineService {
 				views);
 	}
 
-	private Map<Long, GlucoseRecord> pairGlucose(Collection<PairState> states, Map<Long, GlucoseRecord> dayGlucose) {
+	// 짝은 그 사용자의 삭제되지 않은 혈당으로만 계산되지만, 이 조회에서도 사용자 · 삭제 조건을 건다
+	private Map<Long, GlucoseRecord> pairGlucose(long userId, Collection<PairState> states,
+			Map<Long, GlucoseRecord> dayGlucose) {
 		var found = new HashMap<Long, GlucoseRecord>(dayGlucose);
 		var missing = states.stream()
 			.flatMap(state -> Stream.of(state.beforeGlucoseId(), state.afterGlucoseId()))
 			.filter(Objects::nonNull)
 			.filter(id -> !found.containsKey(id))
 			.toList();
-		glucoseRecords.findAllById(missing).forEach(record -> found.put(record.getId(), record));
+		glucoseRecords.findByIdInAndUserIdAndDeletedAtIsNull(missing, userId).forEach(record -> found.put(record.getId(), record));
 		return found;
 	}
 

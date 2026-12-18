@@ -20,6 +20,9 @@ public class FastingQueryPolicy {
 
 	/** 규칙에 맞지 않는 항목. 비어 있으면 조회할 수 있다 */
 	public List<QueryViolation> violations(LocalDate from, LocalDate to) {
+		if (!to.isBefore(LocalDate.MAX)) {
+			return List.of(new QueryViolation("to", QueryRule.DATE_OUT_OF_RANGE));
+		}
 		if (to.isBefore(from)) {
 			return List.of(new QueryViolation("to", QueryRule.PERIOD_INVALID));
 		}
