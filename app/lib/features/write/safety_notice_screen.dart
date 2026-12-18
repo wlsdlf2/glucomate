@@ -7,25 +7,33 @@ import '../../core/theme/gm_colors.dart';
 import '../../core/theme/gm_tokens.dart';
 import '../../core/widgets/gm_button.dart';
 import '../records/timeline_rows.dart';
-import 'glucose_write_screen.dart';
 import 'records_api.dart';
 
 /// 저장한 혈당이 낮거나 매우 높을 때의 안내 (S06 낮은 수치 안내). 기준값과 문구는 출시 전 의료 검토 대상.
 /// 수치를 평가하지 않고 할 수 있는 행동만 알려 준다
 class SafetyNoticeScreen extends ConsumerWidget {
-  const SafetyNoticeScreen({super.key, required this.notice, required this.saved});
+  const SafetyNoticeScreen({
+    super.key,
+    required this.notice,
+    required this.saved,
+    required this.onAgain,
+    required this.onDone,
+  });
 
   final SafetyNotice notice;
   final GlucoseSaved saved;
+
+  /// 다시 재기: 새 혈당 기록
+  final VoidCallback onAgain;
+
+  /// 확인했어요: 닫기
+  final VoidCallback onDone;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final copy = _copy[notice]!;
     final measuredAt = ref.watch(localTimeProvider)(saved.measuredAt);
-    void again() =>
-        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => const GlucoseWriteScreen()));
-    void done() => Navigator.of(context).pop();
 
     return Scaffold(
       backgroundColor: c.bg,
@@ -99,11 +107,11 @@ class SafetyNoticeScreen extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(
-                    child: GmButton.secondary(label: '다시 재기', onPressed: again),
+                    child: GmButton.secondary(label: '다시 재기', onPressed: onAgain),
                   ),
                   const SizedBox(width: GmSpace.s3),
                   Expanded(
-                    child: GmButton.secondary(label: '확인했어요', onPressed: done),
+                    child: GmButton.secondary(label: '확인했어요', onPressed: onDone),
                   ),
                 ],
               ),

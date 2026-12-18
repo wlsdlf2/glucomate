@@ -42,6 +42,9 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
   bool _saving = false;
   String? _error;
 
+  /// 낮거나 매우 높은 수치로 저장됨: 안내를 보여 준다
+  GlucoseSaved? _saved;
+
   @override
   void initState() {
     super.initState();
@@ -81,17 +84,16 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
     try {
       final saved = await ref.read(recordsApiProvider).createGlucose(_form);
       if (!mounted) return;
-      final notice = saved.safetyNotice;
-      if (notice == null) {
+      if (saved.safetyNotice == null) {
         closeAfterSave(context, ref, '저장했어요');
         return;
       }
+      // 안내는 이 화면 안에서 보여 준다. 새 경로로 바꾸면 go_router가 관리하는 이 화면이 스택에 남는다
       ref.invalidate(timelineProvider);
-      await Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => SafetyNoticeScreen(notice: notice, saved: saved),
-        ),
-      );
+      setState(() {
+        _saving = false;
+        _saved = saved;
+      });
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -101,10 +103,30 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
     }
   }
 
+  /// 안내의 '다시 재기': 새 기록으로 처음부터 (새 멱등 키)
+  void _startOver() {
+    final now = ref.read(clockProvider)();
+    _value.clear();
+    setState(() {
+      _saved = null;
+      _suggested = false;
+      _form = GlucoseForm(clientRequestId: const Uuid().v4(), measuredAt: now);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final now = ref.watch(clockProvider)();
+    final saved = _saved;
+    if (saved != null) {
+      return SafetyNoticeScreen(
+        notice: saved.safetyNotice!,
+        saved: saved,
+        onAgain: _startOver,
+        onDone: () => Navigator.of(context).pop(),
+      );
+    }
     return WriteScaffold(
       title: '혈당 적기',
       saving: _saving,
