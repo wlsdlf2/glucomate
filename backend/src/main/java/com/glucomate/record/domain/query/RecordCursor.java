@@ -1,6 +1,9 @@
 package com.glucomate.record.domain.query;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
+import java.util.Base64;
 import java.util.Optional;
 
 /**
@@ -9,13 +12,34 @@ import java.util.Optional;
  */
 public record RecordCursor(Instant at, long id) {
 
+	private static final String SEPARATOR = "|";
+
 	public String encode() {
-		return "";
+		var text = at + SEPARATOR + id;
+		return Base64.getUrlEncoder().withoutPadding().encodeToString(text.getBytes(StandardCharsets.UTF_8));
 	}
 
 	/** 앱이 보낸 커서. 형식이 틀리면 빈 값 */
 	public static Optional<RecordCursor> decode(String text) {
-		return Optional.empty();
+		if (text == null || text.isEmpty()) {
+			return Optional.empty();
+		}
+		try {
+			var decoded = new String(Base64.getUrlDecoder().decode(text), StandardCharsets.UTF_8);
+			var parts = decoded.split("\\" + SEPARATOR, -1);
+			if (parts.length != 2) {
+				return Optional.empty();
+			}
+			long id = Long.parseLong(parts[1]);
+			if (id < 1) {
+				return Optional.empty();
+			}
+			return Optional.of(new RecordCursor(Instant.parse(parts[0]), id));
+		}
+		catch (IllegalArgumentException | DateTimeParseException ex) {
+			// Base64 · 숫자 형식 오류 (NumberFormatException은 IllegalArgumentException)
+			return Optional.empty();
+		}
 	}
 
 }
