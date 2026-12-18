@@ -1,12 +1,15 @@
 package com.glucomate.record.application;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +23,7 @@ import com.glucomate.record.domain.timeline.GlucoseEntry;
 import com.glucomate.record.domain.timeline.MealEntry;
 import com.glucomate.record.domain.timeline.TimelineAssembler;
 import com.glucomate.record.domain.timeline.TimelineItem;
+import com.glucomate.record.domain.timeline.TimelineItemType;
 import com.glucomate.record.exercise.ExerciseRecord;
 import com.glucomate.record.exercise.ExerciseRecordRepository;
 import com.glucomate.record.glucose.GlucoseRecord;
@@ -86,46 +90,37 @@ public class TimelineService {
 				glucose.values().stream().map(g -> new GlucoseEntry(g.getId(), g.getMeasuredAt())).toList(),
 				fasting.map(GlucoseReading::id));
 		var pairedMealIds = pairing.pairedMealIds(items.stream()
-			.filter(item -> item.type() == com.glucomate.record.domain.timeline.TimelineItemType.GLUCOSE)
+			.filter(item -> item.type() == TimelineItemType.GLUCOSE)
 			.map(TimelineItem::id)
 			.toList());
 
-		var views = new ArrayList<TimelineView.Item>();
-		for (var item : items) {
-			views.add(switch (item.type()) {
-				case MEAL -> mealItemOf(meals.get(item.id()), pairStates.get(item.id()), pairGlucose);
-				case EXERCISE -> exerciseItemOf(exercises.get(item.id()));
-				case GLUCOSE -> glucoseItemOf(glucose.get(item.id()), pairedMealIds.get(item.id()));
-			});
-		}
+		var views = items.stream().<TimelineView.Item>map(item -> switch (item.type()) {
+			case MEAL -> mealItemOf(meals.get(item.id()), pairStates.get(item.id()), pairGlucose);
+			case EXERCISE -> exerciseItemOf(exercises.get(item.id()));
+			case GLUCOSE -> glucoseItemOf(glucose.get(item.id()), pairedMealIds.get(item.id()));
+		}).toList();
 		return new TimelineView(date, zone.getId(),
 				fasting.map(reading -> new TimelineView.Fasting(reading.id(), reading.valueMgDl(), reading.measuredAt()))
 					.orElse(null),
-				List.copyOf(views));
+				views);
 	}
 
-	private Map<Long, GlucoseRecord> pairGlucose(Iterable<PairState> states, Map<Long, GlucoseRecord> dayGlucose) {
+	private Map<Long, GlucoseRecord> pairGlucose(Collection<PairState> states, Map<Long, GlucoseRecord> dayGlucose) {
 		var found = new HashMap<Long, GlucoseRecord>(dayGlucose);
-		var missing = new ArrayList<Long>();
-		for (var state : states) {
-			for (var id : new Long[] { state.beforeGlucoseId(), state.afterGlucoseId() }) {
-				if (id != null && !found.containsKey(id)) {
-					missing.add(id);
-				}
-			}
-		}
+		var missing = states.stream()
+			.flatMap(state -> Stream.of(state.beforeGlucoseId(), state.afterGlucoseId()))
+			.filter(Objects::nonNull)
+			.filter(id -> !found.containsKey(id))
+			.toList();
 		glucoseRecords.findAllById(missing).forEach(record -> found.put(record.getId(), record));
 		return found;
 	}
 
-	private static List<GlucoseReading> fastingReadings(Iterable<GlucoseRecord> records) {
-		var readings = new ArrayList<GlucoseReading>();
-		for (var record : records) {
-			if (record.getContext() == GlucoseContext.FASTING) {
-				readings.add(new GlucoseReading(record.getId(), record.getValueMgDl(), record.getMeasuredAt()));
-			}
-		}
-		return readings;
+	private static List<GlucoseReading> fastingReadings(Collection<GlucoseRecord> records) {
+		return records.stream()
+			.filter(record -> record.getContext() == GlucoseContext.FASTING)
+			.map(record -> new GlucoseReading(record.getId(), record.getValueMgDl(), record.getMeasuredAt()))
+			.toList();
 	}
 
 	private static MealEntry mealEntryOf(MealRecord meal, PairState pair) {
@@ -161,7 +156,7 @@ public class TimelineService {
 
 	private static <T> Map<Long, T> byId(List<T> records, Function<T, Long> id) {
 		return records.stream()
-			.collect(Collectors.toMap(id, Function.identity(), (a, b) -> a, java.util.LinkedHashMap::new));
+			.collect(Collectors.toMap(id, Function.identity(), (a, b) -> a, LinkedHashMap::new));
 	}
 
 }
