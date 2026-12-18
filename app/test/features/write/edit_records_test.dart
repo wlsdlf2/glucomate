@@ -150,8 +150,13 @@ void main() {
       expect(find.text('112'), findsOneWidget);
     });
 
-    testWidgets('고친 시각을 그대로 두면 원래 시각으로 보낸다', (tester) async {
-      await pumpScreen(tester, GlucoseWriteScreen(edit: _glucoseRef), recordsApi: api);
+    testWidgets('시각을 그대로 두면 원래 시각으로 보낸다 (기기 시각 변환, PR #43 리뷰)', (tester) async {
+      await pumpScreen(
+        tester,
+        GlucoseWriteScreen(edit: _glucoseRef),
+        recordsApi: api,
+        toLocal: (utc) => utc.toLocal(),
+      );
 
       await save(tester);
 

@@ -42,7 +42,7 @@ class GlucoseForm {
     this.version,
   });
 
-  /// 원래 기록으로 채운다. 시각은 서버의 UTC 그대로 (보여 줄 때 [shownTime])
+  /// 원래 기록으로 채운다. 화면은 시각을 사용자 시각으로 바꿔 넣는다 (새로 적을 때와 같은 기준)
   factory GlucoseForm.edit(GlucoseRecord record) => GlucoseForm(
     clientRequestId: '',
     measuredAt: record.measuredAt,
@@ -287,9 +287,6 @@ String recordTimeLabel(DateTime time, DateTime now) {
   };
   return '$prefix ${formatTime(time)}';
 }
-
-/// 화면에 보일 시각. 고치려고 불러온 값은 서버의 UTC라 사용자 시각으로 바꾸고, 새로 적는 값(기기 시각)은 그대로
-DateTime shownTime(DateTime time, DateTime Function(DateTime utc) toLocal) => time.isUtc ? toLocal(time) : time;
 
 String _utc(DateTime time) => time.toUtc().toIso8601String();
 

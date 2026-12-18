@@ -18,7 +18,8 @@ final testNow = DateTime(2026, 12, 16, 15);
 /// 서울 시각으로 보여 준다 (UTC + 9). 기기 타임존과 상관없이 같은 결과가 나오게
 DateTime toSeoul(DateTime utc) => utc.toUtc().add(const Duration(hours: 9));
 
-/// 화면 하나를 테마 · 가짜 API · 고정 시각으로 띄운다.
+/// 화면 하나를 테마 · 가짜 API · 고정 시각으로 띄운다. 보이는 시각은 서울 기준([toSeoul]),
+/// 저장되는 시각까지 볼 때는 앱과 같은 기기 시각 변환(`toLocal: (utc) => utc.toLocal()`)을 넘긴다
 /// [pushed]면 빈 첫 화면 위에 열어 '닫힘'을 확인할 수 있게 한다
 Future<void> pumpScreen(
   WidgetTester tester,
@@ -27,6 +28,7 @@ Future<void> pumpScreen(
   RecordsApi? recordsApi,
   DateTime? now,
   DateTime Function()? clock,
+  DateTime Function(DateTime utc)? toLocal,
   bool pushed = false,
 }) async {
   await tester.pumpWidget(
@@ -35,7 +37,7 @@ Future<void> pumpScreen(
         timelineApiProvider.overrideWithValue(timelineApi ?? MockTimelineApi()),
         recordsApiProvider.overrideWithValue(recordsApi ?? MockRecordsApi()),
         clockProvider.overrideWithValue(clock ?? () => now ?? testNow),
-        localTimeProvider.overrideWithValue(toSeoul),
+        localTimeProvider.overrideWithValue(toLocal ?? toSeoul),
       ],
       child: MaterialApp(
         theme: buildAppTheme(GmThemeId.defaultTheme),

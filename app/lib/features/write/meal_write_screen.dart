@@ -37,7 +37,10 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
     final now = ref.read(clockProvider)();
     final edit = widget.edit;
     _form = edit != null
-        ? MealForm.edit(edit)
+        ? (() {
+            final form = MealForm.edit(edit);
+            return form.copyWith(eatenAt: ref.read(localTimeProvider)(form.eatenAt));
+          })()
         : MealForm(clientRequestId: const Uuid().v4(), mealType: mealTypeFor(now), eatenAt: now);
     _menu.text = _form.menu;
   }
@@ -108,7 +111,6 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
   @override
   Widget build(BuildContext context) {
     final now = ref.watch(clockProvider)();
-    final shown = shownTime(_form.eatenAt, ref.watch(localTimeProvider));
     final carbsG = _form.carbsG;
     return WriteScaffold(
       title: _editing ? '식사 고치기' : '식사 적기',
@@ -149,9 +151,9 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
           rows: [
             SettingsRow(
               label: '먹은 시각',
-              value: recordTimeLabel(shown, now),
+              value: recordTimeLabel(_form.eatenAt, now),
               onTap: () async {
-                final picked = await pickRecordTime(context, initial: shown, now: now);
+                final picked = await pickRecordTime(context, initial: _form.eatenAt, now: now);
                 if (picked != null) setState(() => _form = _form.copyWith(eatenAt: picked));
               },
             ),

@@ -86,7 +86,8 @@ class WriteScaffold extends StatelessWidget {
                   onPressed: saving
                       ? null
                       : () async {
-                          if (await confirmDelete(context)) onDelete!();
+                          // 확인을 기다리는 사이 화면이 닫혔으면 지우지 않는다
+                          if (await confirmDelete(context) && context.mounted) onDelete!();
                         },
                   child: Text('기록 지우기', style: GmText.bodySm.copyWith(color: c.inkSoft)),
                 )

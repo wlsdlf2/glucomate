@@ -89,7 +89,9 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
           _loadError = '기록을 찾지 못했어요. 이미 지워졌을 수 있어요.';
           _loadRetryable = false;
         } else {
-          _form = GlucoseForm.edit(record);
+          final form = GlucoseForm.edit(record);
+          // 고르는 시각과 같은 기준(사용자 시각)으로 둔다. 기기 타임존 = 프로필 타임존은 앱 시작 때 맞춘다
+          _form = form.copyWith(measuredAt: ref.read(localTimeProvider)(form.measuredAt));
           _value.text = _form.valueText;
         }
       });
@@ -195,7 +197,6 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final now = ref.watch(clockProvider)();
-    final toLocal = ref.watch(localTimeProvider);
     final saved = _saved;
     if (_loading || _loadError != null) {
       return LoadingOrMessage(title: '혈당 고치기', message: _loadError, onRetry: _loadRetryable ? _load : null);
@@ -208,7 +209,6 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
         onDone: () => Navigator.of(context).pop(),
       );
     }
-    final shown = shownTime(_form.measuredAt, toLocal);
     return WriteScaffold(
       title: _editing ? '혈당 고치기' : '혈당 적기',
       onDelete: _editing ? _delete : null,
@@ -281,9 +281,9 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
           rows: [
             SettingsRow(
               label: '측정 시각',
-              value: recordTimeLabel(shown, now),
+              value: recordTimeLabel(_form.measuredAt, now),
               onTap: () async {
-                final picked = await pickRecordTime(context, initial: shown, now: now);
+                final picked = await pickRecordTime(context, initial: _form.measuredAt, now: now);
                 if (picked != null) setState(() => _form = _form.copyWith(measuredAt: picked));
               },
             ),

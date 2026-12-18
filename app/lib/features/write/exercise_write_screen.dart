@@ -48,7 +48,10 @@ class _ExerciseWriteScreenState extends ConsumerState<ExerciseWriteScreen> {
     super.initState();
     final edit = widget.edit;
     _form = edit != null
-        ? ExerciseForm.edit(edit)
+        ? (() {
+            final form = ExerciseForm.edit(edit);
+            return form.copyWith(startedAt: ref.read(localTimeProvider)(form.startedAt));
+          })()
         : ExerciseForm(clientRequestId: const Uuid().v4(), startedAt: ref.read(clockProvider)());
     _custom = !_presetMinutes.contains(_form.durationMin);
   }
@@ -141,7 +144,6 @@ class _ExerciseWriteScreenState extends ConsumerState<ExerciseWriteScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final now = ref.watch(clockProvider)();
-    final shown = shownTime(_form.startedAt, ref.watch(localTimeProvider));
     final kinds = _kindChips.entries.toList();
     Widget kindChip(MapEntry<ExerciseKind, String> entry) => GmChoiceChip(
       label: entry.value,
@@ -201,9 +203,9 @@ class _ExerciseWriteScreenState extends ConsumerState<ExerciseWriteScreen> {
             ),
             SettingsRow(
               label: '시작 시각',
-              value: recordTimeLabel(shown, now),
+              value: recordTimeLabel(_form.startedAt, now),
               onTap: () async {
-                final picked = await pickRecordTime(context, initial: shown, now: now);
+                final picked = await pickRecordTime(context, initial: _form.startedAt, now: now);
                 if (picked != null) setState(() => _form = _form.copyWith(startedAt: picked));
               },
             ),
