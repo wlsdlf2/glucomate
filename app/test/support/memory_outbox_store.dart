@@ -6,6 +6,15 @@ class MemoryOutboxStore implements OutboxStore {
   final items = <OutboxItem>[];
   var _nextId = 1;
 
+  /// 이 기기에서 마지막으로 로그인했던 사용자
+  int? lastUser;
+
+  @override
+  Future<int?> lastUserId() async => lastUser;
+
+  @override
+  Future<void> saveLastUserId(int userId) async => lastUser = userId;
+
   @override
   Future<List<OutboxItem>> all() async => List.of(items);
 
@@ -37,25 +46,4 @@ class MemoryOutboxStore implements OutboxStore {
 
   @override
   Future<void> removeOtherUsers(int userId) async => items.removeWhere((e) => e.userId != userId);
-
-  @override
-  Future<void> adoptUnowned(int userId) async {
-    for (var i = 0; i < items.length; i++) {
-      final e = items[i];
-      if (e.userId == OutboxItem.unowned) {
-        items[i] = OutboxItem(
-          id: e.id,
-          userId: userId,
-          kind: e.kind,
-          clientRequestId: e.clientRequestId,
-          body: e.body,
-          createdAt: e.createdAt,
-          attempts: e.attempts,
-          nextAttemptAt: e.nextAttemptAt,
-          state: e.state,
-          failureCode: e.failureCode,
-        );
-      }
-    }
-  }
 }

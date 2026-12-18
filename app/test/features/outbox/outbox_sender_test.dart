@@ -40,7 +40,8 @@ void main() {
       s.enqueue(OutboxKind.glucose, {'clientRequestId': key, 'valueMgDl': 100});
 
   setUp(() {
-    store = MemoryOutboxStore();
+    // 이 기기에서 7번 사용자가 로그인했던 적이 있음 (로그인 전 · 세션 만료 사이에 넣은 기록의 주인)
+    store = MemoryOutboxStore()..lastUser = 7;
     now = DateTime.utc(2026, 12, 16, 6);
     userId = 7;
     posted = [];
@@ -149,6 +150,63 @@ void main() {
 
     expect(store.items.map((i) => i.clientRequestId), ['mine']);
     expect(posted, ['mine']);
+  });
+
+  test('주인을 모르는 기록(이 기기에서 로그인한 적 없음)은 다음에 로그인한 사용자에게 넘기지 않고 지운다', () async {
+    store = MemoryOutboxStore();
+    userId = null;
+    final s = sender();
+    await enqueue(s, 'unknown');
+    userId = 8;
+    await s.flush();
+
+    expect(posted, isEmpty);
+    expect(store.items, isEmpty);
+  });
+
+  test('앱을 다시 켜도(새 전송기) 마지막으로 로그인했던 사용자를 기억한다', () async {
+    store = MemoryOutboxStore();
+    failures['before-restart'] = const NetworkException();
+    final first = sender();
+    await enqueue(first, 'before-restart');
+    await first.idle;
+
+    userId = null;
+    final restarted = sender();
+    await enqueue(restarted, 'after-restart');
+
+    expect(store.items.map((i) => i.userId), [7, 7]);
+    expect(store.lastUser, 7);
+  });
+
+  test('일시 실패(네트워크 · 5xx)면 이번 회차를 멈추고, 뒤 건은 다음 시도 때 순서대로 보낸다', () async {
+    userId = null;
+    final s = sender();
+    await enqueue(s, 'a');
+    await enqueue(s, 'b');
+    failures['a'] = server(503, 'SERVICE_UNAVAILABLE');
+    userId = 7;
+    await s.flush();
+
+    expect(posted, ['a']);
+    expect(timers.last.$1, const Duration(seconds: 1));
+
+    failures.clear();
+    now = now.add(const Duration(seconds: 1));
+    timers.last.$2();
+    await s.idle;
+    expect(posted, ['a', 'a', 'b']);
+    expect(store.items, isEmpty);
+  });
+
+  test('ApiException이 아닌 예외도 일시 실패로 보고 다시 시도를 예약한다 (큐가 멈추지 않게)', () async {
+    failures['a'] = StateError('뜻밖의 오류');
+    final s = sender();
+    await enqueue(s, 'a');
+    await s.idle;
+
+    expect(store.items.single.attempts, 1);
+    expect(timers.last.$1, const Duration(seconds: 1));
   });
 
   test('로그아웃 상태에서 넣은 기록은 마지막으로 로그인했던 사용자 것으로 둔다', () async {
