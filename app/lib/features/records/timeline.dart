@@ -12,7 +12,9 @@ enum MealType {
   final String code;
   final String label;
 
-  static MealType of(String code) => values.firstWhere((v) => v.code == code);
+  /// 모르는 값이면 FormatException (그 항목만 건너뛴다)
+  static MealType of(String code) =>
+      values.firstWhere((v) => v.code == code, orElse: () => throw FormatException('unknown MealType'));
 }
 
 enum CarbsLevel {
@@ -25,7 +27,9 @@ enum CarbsLevel {
   final String code;
   final String label;
 
-  static CarbsLevel of(String code) => values.firstWhere((v) => v.code == code);
+  /// 모르는 값이면 FormatException (그 항목만 건너뛴다)
+  static CarbsLevel of(String code) =>
+      values.firstWhere((v) => v.code == code, orElse: () => throw FormatException('unknown CarbsLevel'));
 }
 
 enum GlucoseContext {
@@ -69,7 +73,9 @@ enum ExerciseIntensity {
   final String code;
   final String label;
 
-  static ExerciseIntensity of(String code) => values.firstWhere((v) => v.code == code);
+  /// 모르는 값이면 FormatException (그 항목만 건너뛴다)
+  static ExerciseIntensity of(String code) =>
+      values.firstWhere((v) => v.code == code, orElse: () => throw FormatException('unknown ExerciseIntensity'));
 }
 
 class Fasting {
@@ -119,13 +125,20 @@ sealed class TimelineItem {
   final int id;
   final int version;
 
-  /// 모르는 종류면 null (서버가 먼저 새 종류를 보내도 앱이 멈추지 않게)
-  static TimelineItem? fromJson(Map<String, dynamic> json) => switch (json['type']) {
-    'MEAL' => MealItem.fromJson(json),
-    'EXERCISE' => ExerciseItem.fromJson(json),
-    'GLUCOSE' => GlucoseItem.fromJson(json),
-    _ => null,
-  };
+  /// 모르는 종류이거나 꼭 있어야 하는 값(끼니 · 운동 강도)을 모르면 null.
+  /// 서버가 먼저 새 값을 보내도 그 항목만 빠지고 하루 타임라인은 보인다
+  static TimelineItem? fromJson(Map<String, dynamic> json) {
+    try {
+      return switch (json['type']) {
+        'MEAL' => MealItem.fromJson(json),
+        'EXERCISE' => ExerciseItem.fromJson(json),
+        'GLUCOSE' => GlucoseItem.fromJson(json),
+        _ => null,
+      };
+    } on FormatException {
+      return null;
+    }
+  }
 }
 
 class MealItem extends TimelineItem {
@@ -149,7 +162,7 @@ class MealItem extends TimelineItem {
     eatenAt: _instant(json['eatenAt']),
     menuText: json['menuText'] as String?,
     carbsG: json['carbsG'] as int?,
-    carbsLevel: _optional(json['carbsLevel'], CarbsLevel.of),
+    carbsLevel: CarbsLevel.values.where((v) => v.code == json['carbsLevel']).firstOrNull, // 모르는 값은 없는 것으로
     fromNotification: json['source'] == 'NOTIFICATION',
     pair: _optional(json['pair'], MealPair.fromJson),
     postMealAlarmAt: _optional(json['postMealAlarmAt'], _instant),

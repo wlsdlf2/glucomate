@@ -14,12 +14,37 @@ import '../records/write_routes.dart';
 import 'home_text.dart';
 
 /// S05 홈(오늘 탭): 날짜, 말랑이 방, 오늘 할 일, 혈당 · 식사 적기.
-/// 별사탕 · 방 꾸미기 · 약 · 실험은 그 기능이 생기는 단계에서 붙인다
-class TodayScreen extends ConsumerWidget {
+/// 별사탕 · 방 꾸미기 · 약 · 실험은 그 기능이 생기는 단계에서 붙인다.
+/// 앱으로 돌아올 때마다 지금 시각을 다시 읽고 기록을 새로 불러온다 (켜 둔 채 자정이 지나도 맞게)
+class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TodayScreen> createState() => _TodayScreenState();
+}
+
+class _TodayScreenState extends ConsumerState<TodayScreen> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        ref.invalidate(timelineProvider);
+        setState(() {});
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final c = context.colors;
     final now = ref.watch(clockProvider)();
     final today = dateOnly(now);

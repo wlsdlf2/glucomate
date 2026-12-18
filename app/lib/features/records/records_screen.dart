@@ -24,6 +24,25 @@ class RecordsScreen extends ConsumerStatefulWidget {
 
 class _RecordsScreenState extends ConsumerState<RecordsScreen> {
   DateTime? _date;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // 앱으로 돌아오면 '오늘'을 다시 잡고 기록을 새로 불러온다
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        ref.invalidate(timelineProvider);
+        setState(() {});
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

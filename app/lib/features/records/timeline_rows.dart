@@ -11,6 +11,7 @@ class TimelineRow {
     this.subtitle,
     this.value,
     this.status,
+    this.nextDay = false,
   });
 
   final DateTime at;
@@ -23,6 +24,9 @@ class TimelineRow {
 
   /// 오른쪽 작은 글자 (예: 대기)
   final String? status;
+
+  /// 다음 날 시각인지 (자정 직전 식사의 식후 알림)
+  final bool nextDay;
 
   String get time => formatTime(at);
 }
@@ -76,13 +80,15 @@ List<TimelineRow> timelineRows(TimelineDay day, {required DateTime Function(Date
         }
         final alarmAt = item.postMealAlarmAt;
         if (after == null && alarmAt != null) {
+          final nextDay = !sameDay(alarmAt);
           rows.add(
             TimelineRow(
               at: toLocal(alarmAt),
               kind: TimelineRowKind.waiting,
               title: '${meal.label} 식후 혈당',
-              subtitle: '알림 예정',
+              subtitle: nextDay ? '알림 예정 · 내일' : '알림 예정',
               status: '대기',
+              nextDay: nextDay,
             ),
           );
         }
@@ -122,7 +128,9 @@ List<TimelineRow> timelineRows(TimelineDay day, {required DateTime Function(Date
 /// 대기 행 중 가장 이른 알림 시각 안내. 없으면 null
 String? alarmNote(List<TimelineRow> rows) {
   final waiting = rows.where((row) => row.kind == TimelineRowKind.waiting);
-  return waiting.isEmpty ? null : '식후 혈당은 ${waiting.first.time}에 알려드려요';
+  if (waiting.isEmpty) return null;
+  final first = waiting.first;
+  return '식후 혈당은 ${first.nextDay ? '내일 ' : ''}${first.time}에 알려드려요';
 }
 
 TimelineRow _glucoseRow(DateTime at, String title, int value, {String? subtitle}) =>
