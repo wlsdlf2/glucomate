@@ -8,7 +8,8 @@
 - `app/` Flutter 앱 (iOS · Android)
 - `docs/` 기획·설계 문서. 작업 전 관련 문서를 먼저 읽는다
   - `docs/notion/` 노션에서 내보낸 원본 (기능 명세, ERD, API, 설정값 표, 테스트 전략 등)
-  - `docs/phase1-issues.md` 현재 단계의 작업 목록
+  - `docs/roadmap.md` 남은 단계와 노션 로드맵에 없던 작업의 배정, 앱 작업 시점
+  - `docs/phaseN-issues.md` 단계별 작업 목록 (Phase 1 · 2 완료)
 
 ## 스택
 

@@ -140,3 +140,5 @@
 | 2026-12-18 | 같은 식사의 이벤트가 동시에 처리될 때: 행이 없으면 순번 0으로 만든 뒤(`ON CONFLICT DO NOTHING`) `SELECT … FOR UPDATE`로 잠그고 순수 규칙(`PostMealAlarmState`)으로 판단 | 규칙은 순수 클래스에 두고 동시성은 DB가 지킴. SQL 한 줄(`ON CONFLICT … WHERE 순번 <`)은 짧지만 규칙이 SQL로 들어가 도메인 테스트와 따로 놂 (#27) |
 | 2026-12-18 | `@EnableAsync`(common)로 `@ApplicationModuleListener`를 커밋 뒤 별도 스레드에서 처리. `spring.modulith.events.republish-outstanding-events-on-restart: true`로 재시작 때 완료 안 된 이벤트를 다시 처리 | 없으면 리스너가 기록 요청 스레드에서 돎. 같은 이벤트를 두 번 처리해도 순번 규칙으로 결과가 같음 (#27) |
 | 2026-12-18 | 탈퇴 시 예약 행 정리(`UserWithdrawn`)는 탈퇴 기능을 만들 때 함께 | 탈퇴 기능이 아직 없음 (Phase 1에서 미룸) (#27) |
+| 2026-12-18 | 로드맵 표에 없던 MVP 작업 배정: 복약 체크 · 알림 발송 묶음은 Phase 4, Phase 1에서 미룬 것(탈퇴 · 약관 재동의 · 로그인 시도 제한 · 실제 소셜 검증)은 Phase 5, 데이터 내보내기(P2)는 출시 후. `docs/roadmap.md`에 정리 | PRD MVP(P0)에 있으나 노션 로드맵 단계에 배정되지 않았음. 복약은 별사탕 보상, 알림 발송은 미션 · 복약 리마인드와 묶임 |
+| 2026-12-18 | Flutter 앱 작업은 Phase 2 완료 시점부터 시작하고, 이후 기능 단위로 서버와 화면을 번갈아 진행 | 백엔드를 다 끝낸 뒤면 앱 시작이 약 3개월 뒤. API가 앱에서 쓰기 편한지 일찍 확인하고, 동작하는 앱을 빨리 보여 주기 위해 |
