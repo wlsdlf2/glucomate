@@ -59,7 +59,7 @@
 - 처음 한 번: `.env.example`을 `.env`로 복사하고 `DB_PASSWORD` 채우기 (포트가 겹치면 `DB_PORT`, `SERVER_PORT` 변경)
 - 로컬 DB: `docker compose up -d --wait` (레포 루트)
 - 앱 실행: `cd backend && ./gradlew bootRun --args='--spring.profiles.active=local'` (`.env`를 자동으로 읽음)
-- 상태 확인: `curl localhost:8080/actuator/health`, Swagger UI는 `/swagger-ui/index.html` (local · dev만)
+- 상태 확인: `curl localhost:8080/api/v1/actuator/health`, Swagger UI는 `/api/v1/swagger-ui/index.html` (local · dev만). API는 모두 `/api/v1` 아래
 - 전체 테스트: `cd backend && ./gradlew test` (Docker 실행 중이어야 함: Testcontainers)
   - 시작 전에 Docker가 15초 안에 응답하는지 확인하고, 응답이 없으면 바로 실패한다. 로컬 Docker Desktop이 멈췄으면 종료 → `wsl --shutdown` → 다시 시작
   - Docker가 필요 없는 순수 도메인 테스트만: `./gradlew test -PskipDockerCheck --tests 'com.glucomate.record.domain.*'`

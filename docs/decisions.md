@@ -153,3 +153,4 @@
 | 2026-12-18 | 선택 칩은 디자인의 40px 대신 최소 터치 영역 44px | 디자인 시스템의 '터치 영역 최소 44px' 규칙을 우선 |
 | 2026-12-18 | 서버 주소(`API_BASE_URL`)와 개발용 로그인(`DEV_LOGIN`)은 `--dart-define`으로. 개발 빌드의 기본 서버 주소는 에뮬레이터에서 본 PC(`10.0.2.2:8080`). 릴리스 빌드는 서버 주소가 없거나 https가 아니면 시작하지 않고(`AppConfig.check`), 개발용 로그인은 값과 상관없이 꺼짐. Android 릴리스 매니페스트에 `INTERNET` 권한 추가 | 빌드 값을 빠뜨린 운영 빌드가 건강정보를 평문으로 보내거나 개발용 로그인을 보이지 않게 (PR #31 리뷰) |
 | 2026-12-18 | CI `app-ci`: 모든 PR · main push에서 `dart format` 확인(한 줄 120자) · `flutter analyze` · `flutter test`. 경로 필터 없음 | 백엔드 CI와 같은 이유(경로 필터를 걸면 필수 체크가 뜨지 않아 머지가 막힘) |
+| 2026-12-18 | 서버 경로 접두사 `/api/v1`을 `server.servlet.context-path`로 붙임 (상태 확인 · Swagger도 그 아래). 실제 포트로 띄워 확인하는 테스트(`ApiBasePathTest`) 추가 | API 명세의 Base URL인데 Phase 1부터 빠져 있었음. MockMvc 테스트는 context-path를 무시해 드러나지 않았고 앱을 실제 서버에 붙이며 발견. 컨트롤러 경로를 바꾸지 않아 기존 테스트 · 보안 경로 규칙은 그대로 (#33) |
