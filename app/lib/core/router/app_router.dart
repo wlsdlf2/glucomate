@@ -1,15 +1,22 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../features/auth/auth_providers.dart';
+import '../../features/consent/consent_screen.dart';
 import '../../features/home/today_screen.dart';
 import '../../features/insight/insight_screen.dart';
+import '../../features/login/login_screen.dart';
 import '../../features/my/my_screen.dart';
 import '../../features/records/records_screen.dart';
+import '../../features/splash/splash_screen.dart';
 import '../widgets/gm_bottom_nav.dart';
+import 'redirect.dart';
 
-/// 화면 경로. 로그인 · 동의 화면과 이동 규칙(redirect)은 로그인 기능에서 추가한다.
 abstract final class Routes {
+  static const splash = '/splash';
+  static const login = '/login';
+  static const consent = '/consent';
   static const today = '/today';
   static const records = '/records';
   static const insight = '/insight';
@@ -17,9 +24,15 @@ abstract final class Routes {
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final session = ref.watch(sessionProvider);
   final router = GoRouter(
-    initialLocation: Routes.today,
+    initialLocation: Routes.splash,
+    refreshListenable: session,
+    redirect: (context, state) => redirectFor(session.status, state.matchedLocation),
     routes: [
+      GoRoute(path: Routes.splash, builder: (context, state) => const SplashScreen()),
+      GoRoute(path: Routes.login, builder: (context, state) => const LoginScreen()),
+      GoRoute(path: Routes.consent, builder: (context, state) => const ConsentScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => Scaffold(
           body: shell,
