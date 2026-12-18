@@ -8,6 +8,7 @@ import '../../core/config/app_config.dart';
 import '../user/timezone_sync.dart';
 import '../user/user_api.dart';
 import 'auth_api.dart';
+import 'auth_signals.dart';
 import 'session.dart';
 import 'token_store.dart';
 
@@ -15,6 +16,13 @@ import 'token_store.dart';
 final devLoginProvider = Provider<bool>((ref) => AppConfig.devLogin);
 
 final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
+
+/// 인터셉터 → 세션 알림 (provider 순환 없이)
+final authSignalsProvider = Provider<AuthSignals>((ref) {
+  final signals = AuthSignals();
+  ref.onDispose(signals.dispose);
+  return signals;
+});
 
 final Provider<AuthApi> authApiProvider = Provider<AuthApi>(
   (ref) => AuthApi(plain: ref.watch(plainDioProvider), authed: ref.watch(dioProvider)),
@@ -33,7 +41,19 @@ final sessionProvider = Provider<Session>((ref) {
       deviceTimezone: () async => (await FlutterTimezone.getLocalTimezone()).identifier,
     ),
   );
+  final signals = ref
+      .watch(authSignalsProvider)
+      .stream
+      .listen(
+        (signal) => switch (signal) {
+          AuthSignal.sessionExpired => session.expired(),
+          AuthSignal.consentRequired => session.consentRequired(),
+        },
+      );
   unawaited(session.start());
-  ref.onDispose(session.dispose);
+  ref.onDispose(() {
+    unawaited(signals.cancel());
+    session.dispose();
+  });
   return session;
 });
