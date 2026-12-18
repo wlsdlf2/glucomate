@@ -24,6 +24,8 @@ import com.glucomate.record.PostMealAlarmChanged;
 import com.glucomate.record.domain.fasting.DailyFastingPicker;
 import com.glucomate.record.domain.glucose.GlucoseContext;
 import com.glucomate.record.domain.meal.MealAlarmSituation;
+import com.glucomate.record.domain.meal.MealType;
+import com.glucomate.record.domain.meal.PostMealAlarm;
 import com.glucomate.record.domain.meal.PostMealAlarmPolicy;
 import com.glucomate.record.domain.pairing.ExerciseAfterMeal;
 import com.glucomate.record.domain.pairing.GlucoseReading;
@@ -52,6 +54,10 @@ import com.glucomate.user.UserService;
  */
 @Service
 class MealPairingService {
+
+	/** pairedMealId: 가장 늦게 먹은 식사, 같은 시각이면 ID가 큰 식사 */
+	private static final Comparator<PairedMeal> LATEST_MEAL = Comparator.comparing(PairedMeal::eatenAt)
+		.thenComparingLong(PairedMeal::mealRecordId);
 
 	private final MealRecordRepository meals;
 
@@ -119,8 +125,8 @@ class MealPairingService {
 		var context = loadContext(userId, affected, zone);
 		var alarmAfter = Duration.ofMinutes(userService.postMealAlarmMinutesOf(userId));
 		for (var meal : affected) {
-			var transition = new PairTransition(Optional.ofNullable(stored.get(meal.getId())).map(MealGlucosePairRecord::state),
-					context.pairOf(meal));
+			var before = Optional.ofNullable(stored.get(meal.getId())).map(MealGlucosePairRecord::state);
+			var transition = new PairTransition(before, context.pairOf(meal));
 			save(meal, transition, stored, now);
 			if (transition.newlyPaired()) {
 				events.publishEvent(new MealPaired(meal.getId(), userId, meal.getMealType().name(), meal.getEatenAt()));
@@ -140,11 +146,9 @@ class MealPairingService {
 		return pairs.findPairedMeals(glucoseIds)
 			.stream()
 			.collect(Collectors.groupingBy(PairedMeal::glucoseId,
-					Collectors.collectingAndThen(Collectors.maxBy(LATEST_MEAL), latest -> latest.orElseThrow().mealRecordId())));
+					Collectors.collectingAndThen(Collectors.maxBy(LATEST_MEAL),
+							latest -> latest.orElseThrow().mealRecordId())));
 	}
-
-	private static final Comparator<PairedMeal> LATEST_MEAL = Comparator.comparing(PairedMeal::eatenAt)
-		.thenComparingLong(PairedMeal::mealRecordId);
 
 	// 바뀐 기록의 시각마다 범위를 구해 삭제되지 않은 식사를 모은다. 공복 값 · 같은 날 식사가 바뀌면 그날 아침만
 	private List<MealRecord> affectedMeals(long userId, PairingChanges changes, ZoneId zone) {
@@ -199,7 +203,7 @@ class MealPairingService {
 					() -> existing.ifPresent(pairs::delete));
 	}
 
-	private void changeAlarm(MealRecord meal, com.glucomate.record.domain.meal.PostMealAlarm next) {
+	private void changeAlarm(MealRecord meal, PostMealAlarm next) {
 		if (next.equals(meal.alarm())) {
 			return;
 		}
@@ -280,9 +284,10 @@ class MealPairingService {
 	}
 
 	private static boolean isBreakfast(MealRecord meal) {
-		return meal.getMealType() == com.glucomate.record.domain.meal.MealType.BREAKFAST;
+		return meal.getMealType() == MealType.BREAKFAST;
 	}
 
+	// 식사 기록의 끼니(domain.meal.MealType)를 페어링 규칙의 끼니(domain.MealType)로. 이름이 같아 전체 이름으로 쓴다
 	private static Meal mealOf(MealRecord record) {
 		return new Meal(record.getId(), com.glucomate.record.domain.MealType.valueOf(record.getMealType().name()),
 				record.getEatenAt());
