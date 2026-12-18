@@ -36,15 +36,13 @@ class PostMealAlarmSchedule {
 		return new PostMealAlarmState(alarmAt, sequence);
 	}
 
-	/** 바뀌었으면 true */
-	boolean apply(PostMealAlarmState next, Instant now) {
-		if (next.equals(state())) {
-			return false;
+	/** 다음 상태가 지금과 같으면(무시된 이벤트) 수정 시각도 그대로 둔다 */
+	void apply(PostMealAlarmState next, Instant now) {
+		if (!next.equals(state())) {
+			alarmAt = next.alarmAt();
+			sequence = next.sequence();
+			updatedAt = now;
 		}
-		alarmAt = next.alarmAt();
-		sequence = next.sequence();
-		updatedAt = now;
-		return true;
 	}
 
 }
