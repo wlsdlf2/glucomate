@@ -67,6 +67,7 @@ void main() {
       DioExceptionType.connectionTimeout,
       DioExceptionType.sendTimeout,
       DioExceptionType.receiveTimeout,
+      DioExceptionType.transformTimeout,
     ]) {
       test('$type은 네트워크 오류다', () {
         final error = ApiException.fromDio(DioException(requestOptions: request, type: type));
