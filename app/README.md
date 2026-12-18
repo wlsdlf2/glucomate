@@ -6,6 +6,7 @@
 
 - Flutter 3.50.3 stable 설치, Android Studio에서 Android SDK · 에뮬레이터 준비
 - `flutter doctor`로 확인
+- 첫 빌드에서 "sdkmanager did not install NDK …"로 실패하면 NDK를 직접 설치: `sdkmanager "ndk;<버전>"` (버전은 에러 메시지에 나옴, `cmd`에서 실행해야 `;`가 쪼개지지 않음)
 
 ## 명령어 (`app/`에서)
 
