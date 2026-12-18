@@ -152,7 +152,8 @@ class InsightRecomputeIntegrationTest {
 		recompute.recompute(userId);
 		var firstActivated = activatedAt();
 
-		clock.advance(Duration.ofHours(1));
+		// Access 토큰(30분)이 만료되지 않을 만큼만
+		clock.advance(Duration.ofMinutes(1));
 		pairs("DINNER", 19, 5, 90);
 		recompute.recompute(userId);
 
