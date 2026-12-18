@@ -57,8 +57,17 @@ void main() {
     expect(find.text('수요일, 12월 16일'), findsOneWidget);
 
     now = DateTime(2026, 12, 17, 7, 10);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    // 앱을 내렸다가 다시 연다 (상태는 한 단계씩 바뀐다)
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
     await tester.pumpAndSettle();
 
     expect(find.text('목요일, 12월 17일'), findsOneWidget);
