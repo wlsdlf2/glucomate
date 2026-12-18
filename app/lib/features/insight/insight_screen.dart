@@ -2,15 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/router/app_router.dart';
 import '../../core/theme/gm_colors.dart';
 import '../../core/theme/gm_tokens.dart';
 import '../../core/widgets/mallang.dart';
 import 'insight.dart';
 import 'insight_api.dart';
 import 'insight_widgets.dart';
-
-/// 인사이트 상세 경로
-String insightDetailPath(int id) => '/insights/$id';
 
 /// S10 인사이트 목록 (디자인 Insight-List): 생긴 인사이트 카드, 아직 열리지 않은 유형의 진행도, 고지 문구
 class InsightScreen extends ConsumerWidget {
@@ -89,7 +87,7 @@ class _InsightCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(GmRadius.lg),
       child: InkWell(
         borderRadius: BorderRadius.circular(GmRadius.lg),
-        onTap: () => context.push(insightDetailPath(insight.id)),
+        onTap: () => context.push(Routes.insightDetail(insight.id)),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: GmSpace.s4, vertical: 14),
           child: Column(

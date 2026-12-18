@@ -27,6 +27,8 @@ abstract final class Routes {
   static const today = '/today';
   static const records = '/records';
   static const insight = '/insight';
+  static const insightDetailPattern = '/insights/:id';
+  static String insightDetail(int id) => '/insights/$id';
   static const my = '/my';
 }
 
@@ -41,8 +43,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.login, builder: (context, state) => const LoginScreen()),
       GoRoute(path: Routes.consent, builder: (context, state) => const ConsentScreen()),
       GoRoute(
-        path: '/insights/:id',
-        builder: (context, state) => InsightDetailScreen(id: int.parse(state.pathParameters['id']!)),
+        path: Routes.insightDetailPattern,
+        redirect: (context, state) => insightIdOf(state.pathParameters['id']) == null ? Routes.insight : null,
+        builder: (context, state) => InsightDetailScreen(id: insightIdOf(state.pathParameters['id'])!),
       ),
       GoRoute(
         path: WriteRoutes.glucose,
@@ -87,3 +90,6 @@ final routerProvider = Provider<GoRouter>((ref) {
 StatefulShellBranch _tab(String path, Widget screen) => StatefulShellBranch(
   routes: [GoRoute(path: path, builder: (context, state) => screen)],
 );
+
+/// 인사이트 상세 경로의 ID (숫자가 아니면 null → 목록으로)
+int? insightIdOf(String? raw) => raw == null ? null : int.tryParse(raw);

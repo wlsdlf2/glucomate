@@ -63,7 +63,7 @@ class InsightBar {
   /// 막대 길이 (0~1)
   final double fraction;
 
-  /// 가장 큰 값
+  /// 가장 큰 값 (모두 0 이하이면 강조하지 않음)
   final bool highlighted;
 }
 
@@ -114,7 +114,7 @@ class InsightDetail {
           count: g.count,
           valueLabel: _format(g.value),
           fraction: max <= 0 ? _minFraction : (g.value / max * _maxFraction).clamp(_minFraction, _maxFraction),
-          highlighted: g.value == max,
+          highlighted: max > 0 && g.value == max,
         ),
     ];
   }
