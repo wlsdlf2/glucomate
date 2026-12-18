@@ -147,6 +147,27 @@ void main() {
       });
     }
 
+    test('갱신하는 사이 로그아웃해 토큰이 지워졌으면 갱신 결과를 저장하지 않는다', () async {
+      server = acceptsOnlyNewToken();
+      final gate = Completer<void>();
+      final dio = build(
+        refresh: (_) async {
+          await gate.future;
+          return _new;
+        },
+      );
+
+      final request = dio.get('/data');
+      await Future<void>.delayed(Duration.zero);
+      await store.clear(); // 갱신 응답을 기다리는 사이 로그아웃
+      gate.complete();
+
+      await expectLater(request, throwsA(isA<DioException>()));
+      expect(store.tokens, isNull);
+      expect(sessionExpiredCalls, 0);
+      expect(server.requests, hasLength(1));
+    });
+
     test('갱신 중 네트워크 오류면 토큰을 지우지 않는다 (오프라인에서 로그아웃되지 않게)', () async {
       server = acceptsOnlyNewToken();
       final dio = build(refresh: (_) async => throw const NetworkException());
