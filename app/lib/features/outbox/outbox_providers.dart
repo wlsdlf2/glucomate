@@ -9,6 +9,7 @@ import '../../core/api/call_api.dart';
 import '../../core/clock.dart';
 import '../auth/auth_providers.dart';
 import '../auth/session.dart';
+import '../insight/insight_api.dart';
 import '../records/timeline_api.dart';
 import 'outbox.dart';
 import 'outbox_sender.dart';
@@ -28,6 +29,7 @@ final outboxSenderProvider = Provider<OutboxSender>((ref) {
     // 큐에서 늦게 보낸 기록도 화면에 반영
     onSent: (item, response) {
       ref.invalidate(timelineProvider);
+      ref.invalidate(insightProgressProvider);
     },
   );
   ref.onDispose(sender.dispose);

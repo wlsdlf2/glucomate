@@ -99,10 +99,6 @@ class RecordsApi {
     return [for (final item in response.data!['items'] as List) (item as Map<String, dynamic>)['name'] as String];
   });
 
-  Future<GlucoseSaved> createGlucose(GlucoseForm form) => callApi(() async {
-    final response = await _dio.post<Map<String, dynamic>>(
-      '/glucose-records',
-      data: form.toRequest(recordedAt: _now()),
   Future<GlucoseSaved> createGlucose(GlucoseForm form) async {
     final response = await _submit(OutboxKind.glucose, Map<String, dynamic>.of(form.toRequest(recordedAt: _now())));
     if (response != null) return callApi(() async => _glucoseSaved(response));
@@ -171,12 +167,12 @@ MealSaved _mealSaved(Map<String, dynamic> body) {
   return MealSaved(postMealAlarmAt: alarmAt == null ? null : DateTime.parse(alarmAt).toUtc());
 }
 
-final recordsApiProvider = Provider<RecordsApi>((ref) => RecordsApi(ref.watch(dioProvider), ref.watch(clockProvider)));
+final recordsApiProvider = Provider<RecordsApi>(
+  (ref) => RecordsApi(ref.watch(dioProvider), ref.watch(clockProvider), ref.watch(outboxSenderProvider)),
+);
 
 /// 식사 적기의 자주 먹는 메뉴. 실패하면 칸을 숨기고 다시 시도하지 않는다
 final favoriteMenusProvider = FutureProvider.autoDispose<List<String>>(
   (ref) => ref.watch(recordsApiProvider).favoriteMenus(),
   retry: (retryCount, error) => null,
-final recordsApiProvider = Provider<RecordsApi>(
-  (ref) => RecordsApi(ref.watch(dioProvider), ref.watch(clockProvider), ref.watch(outboxSenderProvider)),
 );
