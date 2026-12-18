@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/core/clock.dart';
 import 'package:glucomate/core/theme/app_theme.dart';
 import 'package:glucomate/core/theme/gm_colors.dart';
+import 'package:glucomate/features/insight/insight_api.dart';
 import 'package:glucomate/features/records/timeline_api.dart';
 import 'package:glucomate/features/write/records_api.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,13 @@ import 'package:mocktail/mocktail.dart';
 class MockTimelineApi extends Mock implements TimelineApi {}
 
 class MockRecordsApi extends Mock implements RecordsApi {}
+
+class _EmptyInsightApi extends Mock implements InsightApi {
+  _EmptyInsightApi() {
+    when(list).thenAnswer((_) async => []);
+    when(progress).thenAnswer((_) async => []);
+  }
+}
 
 /// 서울 2026-12-16(수) 15:00
 final testNow = DateTime(2026, 12, 16, 15);
@@ -26,6 +34,7 @@ Future<void> pumpScreen(
   Widget screen, {
   TimelineApi? timelineApi,
   RecordsApi? recordsApi,
+  InsightApi? insightApi,
   DateTime? now,
   DateTime Function()? clock,
   DateTime Function(DateTime utc)? toLocal,
@@ -36,6 +45,8 @@ Future<void> pumpScreen(
       overrides: [
         timelineApiProvider.overrideWithValue(timelineApi ?? MockTimelineApi()),
         recordsApiProvider.overrideWithValue(recordsApi ?? MockRecordsApi()),
+        // 인사이트를 쓰지 않는 화면 테스트는 빈 목록 · 빈 진행도
+        insightApiProvider.overrideWithValue(insightApi ?? _EmptyInsightApi()),
         clockProvider.overrideWithValue(clock ?? () => now ?? testNow),
         localTimeProvider.overrideWithValue(toLocal ?? toSeoul),
       ],
