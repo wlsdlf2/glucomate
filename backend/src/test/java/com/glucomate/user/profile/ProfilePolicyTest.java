@@ -17,7 +17,7 @@ class ProfilePolicyTest {
 	final ProfilePolicy policy = new ProfilePolicy(new ProfileLimits(20, 600, 90, 150));
 
 	static final ProfileSettings CURRENT = new ProfileSettings(ZoneId.of("Asia/Seoul"), new TargetRange(80, 130),
-			new TargetRange(null, 180), 120);
+			new TargetRange(null, 180), 120, Theme.SKY);
 
 	@Nested
 	@DisplayName("식후 알림 시간 (페어링 식후 창 90~150분)")
@@ -112,38 +112,63 @@ class ProfilePolicyTest {
 	}
 
 	@Nested
+	@DisplayName("화면 테마 (무료 선택)")
+	class ThemeChoice {
+
+		@ParameterizedTest(quoteTextArguments = false, name = "{0}은 저장할 수 있다")
+		@ValueSource(strings = { "SKY", "PEACH", "LAVENDER", "MINT", "LEMON" })
+		void accepted(String theme) {
+			assertThat(policy.violations(theme(theme))).isEmpty();
+		}
+
+		@ParameterizedTest(quoteTextArguments = false, name = "\"{0}\"은 거부한다")
+		@ValueSource(strings = { "PINK", "sky", "" })
+		void rejected(String theme) {
+			assertThat(policy.violations(theme(theme))).containsExactly("theme");
+		}
+
+		@Test
+		@DisplayName("테마만 바꾸면 나머지는 그대로다")
+		void appliesTheme() {
+			assertThat(policy.apply(CURRENT, theme("LEMON"))).isEqualTo(new ProfileSettings(CURRENT.timezone(),
+					CURRENT.fastingTarget(), CURRENT.postMealTarget(), CURRENT.postMealAlarmMinutes(), Theme.LEMON));
+		}
+
+	}
+
+	@Nested
 	@DisplayName("부분 수정")
 	class Partial {
 
 		@Test
 		@DisplayName("아무 항목도 보내지 않으면 위반이 없다")
 		void emptyChange() {
-			assertThat(policy.violations(new ProfileChange(null, null, null, null))).isEmpty();
+			assertThat(policy.violations(new ProfileChange(null, null, null, null, null))).isEmpty();
 		}
 
 		@Test
 		@DisplayName("여러 항목이 틀리면 모두 알려준다")
 		void reportsAll() {
-			var change = new ProfileChange("Mars/Base", new TargetRange(100, 100), null, 89);
+			var change = new ProfileChange("Mars/Base", new TargetRange(100, 100), null, 89, "PINK");
 
 			assertThat(policy.violations(change))
-					.containsExactlyInAnyOrder("timezone", "fastingTarget", "postMealAlarmMinutes");
+					.containsExactlyInAnyOrder("timezone", "fastingTarget", "postMealAlarmMinutes", "theme");
 		}
 
 		@Test
 		@DisplayName("보낸 항목만 바뀌고 나머지는 그대로다")
 		void appliesOnlySentFields() {
-			var updated = policy.apply(CURRENT, new ProfileChange("America/New_York", null, null, 150));
+			var updated = policy.apply(CURRENT, new ProfileChange("America/New_York", null, null, 150, "MINT"));
 
 			assertThat(updated).isEqualTo(new ProfileSettings(ZoneId.of("America/New_York"), CURRENT.fastingTarget(),
-					CURRENT.postMealTarget(), 150));
+					CURRENT.postMealTarget(), 150, Theme.MINT));
 		}
 
 		@Test
 		@DisplayName("목표 범위는 최소 · 최대를 함께 바꾼다 (식후 최소를 비우는 것도 가능)")
 		void replacesTargetRange() {
 			var current = new ProfileSettings(ZoneId.of("Asia/Seoul"), new TargetRange(80, 130),
-					new TargetRange(100, 180), 120);
+					new TargetRange(100, 180), 120, Theme.SKY);
 
 			var updated = policy.apply(current, postMeal(null, 200));
 
@@ -154,19 +179,23 @@ class ProfilePolicyTest {
 	}
 
 	private static ProfileChange alarm(int minutes) {
-		return new ProfileChange(null, null, null, minutes);
+		return new ProfileChange(null, null, null, minutes, null);
 	}
 
 	private static ProfileChange fasting(Integer min, Integer max) {
-		return new ProfileChange(null, new TargetRange(min, max), null, null);
+		return new ProfileChange(null, new TargetRange(min, max), null, null, null);
 	}
 
 	private static ProfileChange postMeal(Integer min, Integer max) {
-		return new ProfileChange(null, null, new TargetRange(min, max), null);
+		return new ProfileChange(null, null, new TargetRange(min, max), null, null);
 	}
 
 	private static ProfileChange timezone(String zone) {
-		return new ProfileChange(zone, null, null, null);
+		return new ProfileChange(zone, null, null, null, null);
+	}
+
+	private static ProfileChange theme(String theme) {
+		return new ProfileChange(null, null, null, null, theme);
 	}
 
 }

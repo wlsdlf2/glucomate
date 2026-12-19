@@ -39,6 +39,9 @@ public class ProfilePolicy {
 		if (alarm != null && (alarm < limits.alarmMinMinutes() || alarm > limits.alarmMaxMinutes())) {
 			violations.add("postMealAlarmMinutes");
 		}
+		if (change.theme() != null && Theme.parse(change.theme()).isEmpty()) {
+			violations.add("theme");
+		}
 		return List.copyOf(violations);
 	}
 
@@ -50,7 +53,8 @@ public class ProfilePolicy {
 				change.timezone() != null ? parseZone(change.timezone()).orElseThrow() : current.timezone(),
 				change.fastingTarget() != null ? change.fastingTarget() : current.fastingTarget(),
 				change.postMealTarget() != null ? change.postMealTarget() : current.postMealTarget(),
-				change.postMealAlarmMinutes() != null ? change.postMealAlarmMinutes() : current.postMealAlarmMinutes());
+				change.postMealAlarmMinutes() != null ? change.postMealAlarmMinutes() : current.postMealAlarmMinutes(),
+				change.theme() != null ? Theme.parse(change.theme()).orElseThrow() : current.theme());
 	}
 
 	/**

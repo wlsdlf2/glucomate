@@ -49,14 +49,14 @@ class UserController {
 	@PatchMapping("/users/me/profile")
 	MeResponse updateProfile(@CurrentUserId Long userId, @RequestBody ProfileRequest request) {
 		var change = new ProfileChange(request.timezone(), request.fastingTarget(), request.postMealTarget(),
-				request.postMealAlarmMinutes());
+				request.postMealAlarmMinutes(), request.theme());
 		return meOf(userId, profileService.update(userId, change));
 	}
 
 	private MeResponse meOf(long userId, ProfileSettings profile) {
 		var user = userService.getUser(userId);
 		return new MeResponse(user.id(), user.status(), new ProfileView(profile.timezone().getId(),
-				profile.fastingTarget(), profile.postMealTarget(), profile.postMealAlarmMinutes()));
+				profile.fastingTarget(), profile.postMealTarget(), profile.postMealAlarmMinutes(), profile.theme().name()));
 	}
 
 	@GetMapping("/users/me/consents")
@@ -76,12 +76,12 @@ class UserController {
 	}
 
 	record ProfileView(String timezone, TargetRange fastingTarget, TargetRange postMealTarget,
-			int postMealAlarmMinutes) {
+			int postMealAlarmMinutes, String theme) {
 	}
 
 	/** 보내지 않은 항목(null)은 바꾸지 않는다. 목표 범위는 최소 · 최대를 함께 보낸다 */
 	record ProfileRequest(String timezone, TargetRange fastingTarget, TargetRange postMealTarget,
-			Integer postMealAlarmMinutes) {
+			Integer postMealAlarmMinutes, String theme) {
 	}
 
 	record ConsentRequest(@NotEmpty List<@Valid @NotNull Item> consents) {
