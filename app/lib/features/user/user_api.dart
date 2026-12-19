@@ -26,6 +26,15 @@ class UserApi {
     return (response.data!['profile'] as Map<String, dynamic>)['timezone'] as String;
   });
 
+  /// 프로필 화면 테마 (서버 이름, 예: SKY)
+  Future<String?> theme() => callApi(() async {
+    final response = await _dio.get<Map<String, dynamic>>('/users/me');
+    return (response.data!['profile'] as Map<String, dynamic>)['theme'] as String?;
+  });
+
+  Future<void> updateTheme(String theme) =>
+      callApi(() => _dio.patch<void>('/users/me/profile', data: {'theme': theme}));
+
   Future<void> updateTimezone(String timezone) =>
       callApi(() => _dio.patch<void>('/users/me/profile', data: {'timezone': timezone}));
 }

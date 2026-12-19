@@ -22,6 +22,7 @@ import '../../features/shop/room_screen.dart';
 import '../../features/shop/shop_screen.dart';
 import '../widgets/gm_bottom_nav.dart';
 import 'redirect.dart';
+import '../../features/theme/theme_screen.dart';
 
 abstract final class Routes {
   static const splash = '/splash';
@@ -47,6 +48,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.consent, builder: (context, state) => const ConsentScreen()),
       GoRoute(path: unsentPath, builder: (context, state) => const UnsentScreen()),
       GoRoute(path: roomPath, builder: (context, state) => const RoomScreen()),
+      GoRoute(path: themePath, builder: (context, state) => const ThemeScreen()),
       GoRoute(path: shopPath, builder: (context, state) => const ShopScreen()),
       GoRoute(
         path: Routes.insightDetailPattern,

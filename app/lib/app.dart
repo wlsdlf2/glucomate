@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
-import 'core/theme/gm_colors.dart';
 import 'features/outbox/outbox_providers.dart';
+import 'features/theme/theme_controller.dart';
 
 class GlucomateApp extends ConsumerStatefulWidget {
   const GlucomateApp({super.key});
@@ -35,11 +35,12 @@ class _GlucomateAppState extends ConsumerState<GlucomateApp> {
   Widget build(BuildContext context) {
     // 앱 시작 · 로그인 · 네트워크 복구 때 보내기
     ref.watch(outboxAutoSendProvider);
+    // 로그인하면 프로필의 화면 테마를 불러오고, 로그아웃하면 하늘로
+    ref.watch(themeLoaderProvider);
     return MaterialApp.router(
       title: '글루코메이트',
       debugShowCheckedModeBanner: false,
-      // 사용자 테마 선택(S18)은 프로필 화면 테마 기능에서 연결
-      theme: buildAppTheme(GmThemeId.defaultTheme),
+      theme: buildAppTheme(ref.watch(themeProvider)),
       routerConfig: ref.watch(routerProvider),
     );
   }
