@@ -131,7 +131,7 @@ class _ItemCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (affordable) ...[Icon(Icons.star_rounded, size: 16, color: c.star), const SizedBox(width: 2)],
-                  Text(label, style: GmText.label.copyWith(color: item.owned ? c.questLabel : c.inkSoft)),
+                  Text(label, style: GmText.label.copyWith(color: item.owned ? c.doneInk : c.inkSoft)),
                 ],
               ),
             ],

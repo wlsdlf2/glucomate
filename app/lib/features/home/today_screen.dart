@@ -99,19 +99,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       UnsentBanner(text: '30일 넘게 보내지 못한 기록이 있어요', onTap: () => context.push(unsentPath)),
                       const SizedBox(height: GmSpace.s3),
                     ],
-                    Stack(
-                      children: [
-                        MallangRoom(
-                          key: const Key('mallang-room'),
-                          line: mallangLine(now, fastingDone: fasting != null),
-                          placements: placements,
-                        ),
-                        Positioned(
-                          right: GmSpace.s3,
-                          bottom: GmSpace.s3,
-                          child: _RoomButton(onPressed: () => context.push(roomPath)),
-                        ),
-                      ],
+                    MallangRoom(
+                      key: const Key('mallang-room'),
+                      line: mallangLine(now, fastingDone: fasting != null),
+                      placements: placements,
+                    ),
+                    // 방 안에 두면 오른쪽 바닥 소품을 가려서 방 아래에 둔다
+                    const SizedBox(height: GmSpace.s2),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: _RoomButton(onPressed: () => context.push(roomPath)),
                     ),
                     const SizedBox(height: GmSpace.s5),
                     Text('오늘 할 일', style: GmText.title.copyWith(color: c.ink)),
@@ -231,7 +228,7 @@ class _InsightProgressTile extends StatelessWidget {
   }
 }
 
-/// 방 오른쪽 아래의 '방 꾸미기' (작은 알약 버튼, 터치 영역 44)
+/// 방 아래 오른쪽의 '방 꾸미기' (작은 알약 버튼, 터치 영역 44)
 class _RoomButton extends StatelessWidget {
   const _RoomButton({required this.onPressed});
 
