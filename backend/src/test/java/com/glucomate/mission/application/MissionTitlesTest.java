@@ -84,4 +84,21 @@ class MissionTitlesTest {
 		assertThat(sent.getFirst()).doesNotContain("저녁");
 	}
 
+	@Test
+	@DisplayName("대상 자리가 있는 틀에만 {대상}을 남기라는 지시를 보낸다")
+	void placeholderInstructionOnlyWhenNeeded() {
+		var systems = new ArrayList<String>();
+		TextModel model = (system, user) -> {
+			systems.add(system);
+			return user;
+		};
+		var habit = new MissionTarget(MissionTemplate.M06, null, null, null, null);
+
+		titles(model, true).title(MENU);
+		titles(model, true).title(habit);
+
+		assertThat(systems.get(0)).contains("{대상}");
+		assertThat(systems.get(1)).doesNotContain("{대상}");
+	}
+
 }
