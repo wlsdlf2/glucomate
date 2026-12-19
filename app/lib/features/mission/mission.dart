@@ -44,6 +44,7 @@ class Mission {
     required this.linksMeal,
     required this.comparison,
     required this.targetCount,
+    required this.periodDays,
     required this.successCount,
     required this.startDate,
     required this.endDate,
@@ -65,6 +66,7 @@ class Mission {
       linksMeal: json['linksMeal'] as bool,
       comparison: json['comparison'] as String,
       targetCount: (json['targetCount'] as num).toInt(),
+      periodDays: (json['periodDays'] as num).toInt(),
       successCount: (json['successCount'] as num).toInt(),
       startDate: _date(json['startDate']),
       endDate: _date(json['endDate']),
@@ -73,9 +75,6 @@ class Mission {
       resultChecked: json['resultChecked'] as bool,
     );
   }
-
-  /// 기간 (서버 설정 기본값과 같음. 제안에는 아직 시작일이 없다)
-  static const days = 7;
 
   final int id;
   final String templateCode;
@@ -91,6 +90,9 @@ class Mission {
   final bool linksMeal;
   final String comparison;
   final int targetCount;
+
+  /// 실험 기간 (서버 설정 mission.default-days)
+  final int periodDays;
   final int successCount;
   final DateTime? startDate;
   final DateTime? endDate;
@@ -114,8 +116,8 @@ class Mission {
 
   /// 제안은 오늘 시작한다고 보고 끝나는 날을 보인다
   String periodLine(DateTime today) {
-    final end = endDate ?? today.add(const Duration(days: days - 1));
-    return '$days일 · ${_monthDay(end)}까지';
+    final end = endDate ?? today.add(Duration(days: periodDays - 1));
+    return '$periodDays일 · ${_monthDay(end)}까지';
   }
 
   String get goalLine => '$targetCount번만 해보기';

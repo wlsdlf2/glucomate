@@ -48,12 +48,14 @@ class _MissionSuggestScreenState extends ConsumerState<MissionSuggestScreen> {
         await api.dismiss(m.id);
       }
       if (!mounted) return;
-      refreshAfterMissionChange(ref);
       Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
       showApiError(context, e);
+    } finally {
+      // 일부만 넘긴 채 실패해도 화면이 서버 상태를 따라가게
+      refreshAfterMissionChange(ref);
     }
   }
 
@@ -107,6 +109,7 @@ class _Suggestion extends StatelessWidget {
         Wrap(
           spacing: GmSpace.s2,
           children: [
+            // 서버 설정 reward.mission-day · reward.mission-result와 맞춘다 (docs/decisions.md)
             for (final t in ['하는 날마다 +3', '결과 보면 +10'])
               Chip(
                 label: Text(t, style: GmText.label.copyWith(color: c.ink)),

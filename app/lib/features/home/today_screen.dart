@@ -205,7 +205,6 @@ class _FastingTile extends ConsumerWidget {
   }
 }
 
-/// 열리기 가장 가까운 인사이트까지 남은 기록 수. 누르면 인사이트 탭으로
 /// 홈 실험 카드 (디자인 Main '이번 주 실험'): 결과 안내 → 진행 중 → 오늘 제안
 class _MissionCard extends StatelessWidget {
   const _MissionCard({required this.mission});
@@ -241,7 +240,7 @@ class _MissionCard extends StatelessWidget {
               if (mission.inProgress) ...[
                 Column(
                   children: [
-                    Text('${mission.dayNumber ?? 1}/${Mission.days}', style: GmText.title.copyWith(color: c.ink)),
+                    Text('${mission.dayNumber ?? 1}/${mission.periodDays}', style: GmText.title.copyWith(color: c.ink)),
                     Text('일째', style: GmText.label.copyWith(color: c.inkSoft)),
                   ],
                 ),
@@ -265,6 +264,7 @@ class _MissionCard extends StatelessWidget {
   }
 }
 
+/// 열리기 가장 가까운 인사이트까지 남은 기록 수. 누르면 인사이트 탭으로
 class _InsightProgressTile extends StatelessWidget {
   const _InsightProgressTile({required this.progress});
 
