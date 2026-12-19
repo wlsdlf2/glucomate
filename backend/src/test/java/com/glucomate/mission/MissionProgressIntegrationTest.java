@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import com.glucomate.mission.application.MissionJobs;
+import com.glucomate.mission.application.MissionProgressService;
 import com.glucomate.support.IntegrationTest;
 import com.glucomate.support.TestClock;
 import com.glucomate.support.TestUsers;
@@ -55,7 +55,7 @@ class MissionProgressIntegrationTest {
 	JdbcTemplate jdbc;
 
 	@Autowired
-	MissionJobs jobs;
+	MissionProgressService progress;
 
 	String access;
 
@@ -187,17 +187,17 @@ class MissionProgressIntegrationTest {
 	class PeriodEnd {
 
 		@Test
-		@DisplayName("8일째가 되면 매시 작업이 목표를 못 채운 실험을 FAILED로, 7일째까지는 그대로")
+		@DisplayName("8일째가 되면 기간 끝 처리(매시 작업)가 목표를 못 채운 실험을 FAILED로, 7일째까지는 그대로")
 		void failedAfterPeriod() {
 			long missionId = insertInProgress(userId, "M-06", null, null, null, 3);
 
 			// 시작일 12-16이 1일째 → 7일째 12-22 23:59(서울)
 			clock.setInstant(Instant.parse("2026-12-22T14:59:00Z"));
-			jobs.closeEnded();
+			progress.closeEnded();
 			assertThat(statusOf(missionId)).isEqualTo("IN_PROGRESS");
 
 			clock.setInstant(Instant.parse("2026-12-22T15:00:00Z"));
-			jobs.closeEnded();
+			progress.closeEnded();
 			assertThat(statusOf(missionId)).isEqualTo("FAILED");
 		}
 
