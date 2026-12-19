@@ -101,12 +101,13 @@ void main() {
     verify(() => api.day(DateTime(2026, 12, 17))).called(1);
   });
 
-  testWidgets('별사탕 · 방 꾸미기 · 약 · 실험은 아직 보이지 않는다', (tester) async {
+  testWidgets('방에 방 꾸미기 버튼이 있고, 약 · 실험은 아직 보이지 않는다', (tester) async {
     when(() => api.day(any())).thenAnswer((_) async => TimelineDay.fromJson(dayJson()));
 
     await pumpScreen(tester, const TodayScreen(), timelineApi: api);
 
-    for (final hidden in ['별사탕', '방 꾸미기', '약', '실험']) {
+    expect(find.text('방 꾸미기'), findsOneWidget);
+    for (final hidden in ['약', '실험']) {
       expect(find.textContaining(hidden), findsNothing, reason: hidden);
     }
   });

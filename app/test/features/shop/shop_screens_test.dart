@@ -59,7 +59,7 @@ void main() {
       expect(find.text('몬스테라 화분'), findsOneWidget);
       expect(find.text('6개 더 모으면'), findsOneWidget);
       expect(find.text('갖고 있어요'), findsOneWidget);
-      expect(find.text('별사탕은 기록 · 복약 체크 · 실험으로만 모여요. 돈으로 사지 않아요.'), findsOneWidget);
+      expect(find.text('별사탕은 기록 · 복약 체크 · 실험으로만 모여요. 돈으로 사지 않아요.', skipOffstage: false), findsOneWidget);
     });
 
     testWidgets('살 수 있는 아이템을 누르면 남는 별사탕을 알려 주고, 사면 갖고 있어요로 바뀐다', (tester) async {
