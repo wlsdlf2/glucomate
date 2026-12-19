@@ -104,6 +104,12 @@ public class UserService {
 		return consentService.isHealthConsentActive(userId);
 	}
 
+	/** 가입 시각 (기록이 없을 때 기록 공백 단계의 기준) */
+	@Transactional(readOnly = true)
+	public java.time.Instant joinedAt(long userId) {
+		return users.findById(userId).orElseThrow().getCreatedAt();
+	}
+
 	/** 생활 시간 · 알림 대상 끼니 (알림 예정 시각의 기준) */
 	@Transactional(readOnly = true)
 	public RoutineView routineOf(long userId) {

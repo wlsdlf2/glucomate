@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Configuration;
 
 import com.glucomate.notification.domain.AlarmPlanner;
 import com.glucomate.notification.domain.AlarmSettings;
+import com.glucomate.notification.domain.RecordGap;
 
 @Configuration
 @EnableConfigurationProperties(AlarmProperties.class)
@@ -18,8 +19,9 @@ class AlarmConfig {
 	}
 
 	@Bean
-	AlarmPlanner alarmPlanner(AlarmSettings settings) {
-		return new AlarmPlanner(settings);
+	AlarmPlanner alarmPlanner(AlarmSettings settings, AlarmProperties p) {
+		var stages = p.reengage();
+		return new AlarmPlanner(settings, new RecordGap(stages.dailyFrom(), stages.weeklyFrom(), stages.pauseFrom()));
 	}
 
 }

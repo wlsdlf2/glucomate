@@ -35,13 +35,16 @@ public class NotificationDispatcher {
 
 	private final TransactionTemplate tx;
 
+	private final FrequencyService frequency;
+
 	NotificationDispatcher(DeviceTokenRepository tokens, NotificationLogRepository logs, PushSender sender,
-			Clock clock, PlatformTransactionManager transactions) {
+			Clock clock, PlatformTransactionManager transactions, FrequencyService frequency) {
 		this.tokens = tokens;
 		this.logs = logs;
 		this.sender = sender;
 		this.clock = clock;
 		this.tx = new TransactionTemplate(transactions);
+		this.frequency = frequency;
 	}
 
 	/**
@@ -108,9 +111,11 @@ public class NotificationDispatcher {
 	/** 첫 응답만 남긴다. 남의 알림은 404 */
 	@Transactional
 	public void respond(long userId, long notificationId, AlarmResponse response) {
-		logs.findByIdAndUserId(notificationId, userId)
-			.orElseThrow(() -> new GlucomateException(CommonErrorCode.NOT_FOUND))
-			.respond(response.name(), clock.instant());
+		var log = logs.findByIdAndUserId(notificationId, userId)
+			.orElseThrow(() -> new GlucomateException(CommonErrorCode.NOT_FOUND));
+		if (log.respond(response.name(), clock.instant())) {
+			frequency.answered(userId, log);
+		}
 	}
 
 	private static Long longOrNull(String value) {

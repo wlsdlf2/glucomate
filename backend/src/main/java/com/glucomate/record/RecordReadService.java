@@ -131,6 +131,16 @@ public class RecordReadService {
 		return new MissionInput(mealViews, base.pairs(), base.readings(), fastingDays, exerciseViews);
 	}
 
+	/** 마지막으로 기록을 남긴 시각 (지워지지 않은 혈당 · 식사 · 운동의 작성 시각, 기록 공백 단계에 씀) */
+	@Transactional(readOnly = true)
+	public java.util.Optional<Instant> lastRecordedAt(long userId) {
+		return java.util.stream.Stream
+			.of(glucoseRecords.findLastCreatedAt(userId), meals.findLastCreatedAt(userId),
+					exercises.findLastCreatedAt(userId))
+			.filter(Objects::nonNull)
+			.max(Instant::compareTo);
+	}
+
 	/** since 이후(포함) 시각의 지워지지 않은 기록(혈당 · 식사 · 운동)이 있는 사용자 (하루 1회 전체 재계산 대상) */
 	@Transactional(readOnly = true)
 	public List<Long> usersWithRecordsSince(Instant since) {

@@ -1,50 +1,62 @@
 package com.glucomate.notification.domain;
 
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
-/** 지금 보낼 알림을 고른다 (docs/phase4-issues.md 41번, 기능 명세 F-07 · F-09) */
+/** 지금 보낼 알림을 고른다 (docs/phase4-issues.md 41 · 42번, 기능 명세 F-07 · F-09) */
 public class AlarmPlanner {
 
 	/** 방해 금지 시간에 보내지 않는 유형 (공복 · 식후 · 복약은 사용자가 정한 시각이라 보냄) */
-	private static final Set<AlarmType> QUIET = Set.of(AlarmType.MEAL_CHECK, AlarmType.MISSION);
+	private static final Set<AlarmType> QUIET = Set.of(AlarmType.MEAL_CHECK, AlarmType.MISSION, AlarmType.REENGAGE);
+
+	/** 측정 빈도 맞춤: 끼니 확인 · 식후 알림을 모든 끼니에 */
+	private static final Set<String> EVERY_MEAL = Set.of("DAILY_3_PLUS", "CGM");
+
+	/** 측정 빈도 맞춤: 하루 1회 미만이면 공복 · 식후 알림은 이 요일에만 (주 2~3회) */
+	private static final Set<DayOfWeek> MEASURE_DAYS = Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY);
 
 	private static final List<String> MEALS = List.of("BREAKFAST", "LUNCH", "DINNER");
 
 	private final AlarmSettings settings;
 
-	public AlarmPlanner(AlarmSettings settings) {
+	private final RecordGap gap;
+
+	public AlarmPlanner(AlarmSettings settings, RecordGap gap) {
 		this.settings = settings;
+		this.gap = gap;
 	}
 
 	public AlarmPlan plan(AlarmFacts facts, Instant now) {
 		var candidates = new ArrayList<Alarm>();
 		var routine = facts.routine();
 		var today = facts.today().toString();
-		if (!facts.fastingRecorded()) {
+		var stage = gap.stageOf(facts.daysSinceRecord());
+		boolean everyMeal = EVERY_MEAL.contains(facts.measureFrequency());
+		boolean fewDays = "LESS_THAN_DAILY".equals(facts.measureFrequency());
+		boolean measureDay = !fewDays || MEASURE_DAYS.contains(facts.today().getDayOfWeek());
+		var meals = everyMeal ? MEALS : representative(routine).stream().toList();
+		if (!facts.fastingRecorded() && measureDay) {
 			candidates.add(alarm(AlarmType.FASTING, "FASTING:" + today, at(facts, routine.fasting()), null, null, null,
 					null));
 		}
-		for (var meal : MEALS) {
-			if (routine.alarmMeals().contains(meal) && !facts.mealsEaten().containsKey(meal)) {
+		for (var meal : meals) {
+			if (!facts.mealsEaten().containsKey(meal)) {
 				candidates.add(alarm(AlarmType.MEAL_CHECK, "MEAL_CHECK:" + meal + ":" + today,
 						at(facts, routine.meal(meal)).plus(Duration.ofMinutes(settings.mealCheckDelayMinutes())), meal,
 						null, null, null));
 			}
 		}
 		for (var post : facts.postMeals()) {
-			candidates.add(alarm(AlarmType.POST_MEAL, "POST_MEAL:" + post.mealRecordId(), post.alarmAt(),
-					post.mealType(), post.mealRecordId(), null, null));
-		}
-		for (var med : facts.medications()) {
-			if (!med.checked()) {
-				candidates.add(alarm(AlarmType.MEDICATION, "MEDICATION:" + med.scheduleId() + ":" + today,
-						medicationTime(facts, med), null, null, med.scheduleId(), med.slot()));
+			if (measureDay && (everyMeal || meals.contains(post.mealType()))) {
+				candidates.add(alarm(AlarmType.POST_MEAL, "POST_MEAL:" + post.mealRecordId(), post.alarmAt(),
+						post.mealType(), post.mealRecordId(), null, null));
 			}
 		}
 		for (var mission : facts.missions()) {
@@ -54,12 +66,27 @@ public class AlarmPlanner {
 						null, null, null));
 			}
 		}
+		if (stage != RecordGap.Stage.NORMAL) {
+			// 기록이 끊기면 평소 알림 대신 다시 시작 알림 하나 (복약은 사용자가 정한 일정이라 그대로)
+			candidates.clear();
+			if (gap.nudgesOn(facts.daysSinceRecord())) {
+				candidates.add(new Alarm(AlarmType.REENGAGE, "REENGAGE:" + today, at(facts, routine.dinner()), null,
+						null, null, null, stage));
+			}
+		}
+		for (var med : facts.medications()) {
+			if (!med.checked()) {
+				candidates.add(alarm(AlarmType.MEDICATION, "MEDICATION:" + med.scheduleId() + ":" + today,
+						medicationTime(facts, med), null, null, med.scheduleId(), med.slot()));
+			}
+		}
 		var window = Duration.ofMinutes(settings.sendWindowMinutes());
 		var due = candidates.stream()
-			.filter(a -> facts.enabled().contains(a.type()))
+			.filter(a -> a.type() == AlarmType.REENGAGE || facts.enabled().contains(a.type()))
 			.filter(a -> !facts.sentKeys().contains(a.key()))
 			.filter(a -> !a.dueAt().isAfter(now) && a.dueAt().isAfter(now.minus(window)))
 			.filter(a -> !QUIET.contains(a.type()) || !settings.quiet(a.dueAt().atZone(facts.zone()).toLocalTime()))
+			.filter(a -> frequencyAllows(facts, a))
 			.sorted(Comparator.comparingInt(Alarm::priority).thenComparing(Alarm::dueAt))
 			.toList();
 		var send = new ArrayList<Alarm>();
@@ -78,6 +105,17 @@ public class AlarmPlanner {
 			}
 		}
 		return new AlarmPlan(send, skipped);
+	}
+
+	/** 하루 3회 미만일 때 알림을 보낼 끼니: 고른 끼니 중 가장 늦은 끼니 */
+	private static Optional<String> representative(Routine routine) {
+		return MEALS.reversed().stream().filter(routine.alarmMeals()::contains).findFirst();
+	}
+
+	private static boolean frequencyAllows(AlarmFacts facts, Alarm alarm) {
+		var key = FrequencyLevel.keyOf(alarm.type(), alarm.mealType());
+		var frequency = key == null ? null : facts.frequencies().get(key);
+		return frequency == null || frequency.level().sendsOn(frequency.adjustedOn(), facts.today());
 	}
 
 	private Instant medicationTime(AlarmFacts facts, AlarmFacts.MedicationDue med) {
@@ -108,7 +146,7 @@ public class AlarmPlanner {
 
 	private static Alarm alarm(AlarmType type, String key, Instant dueAt, String mealType, Long mealRecordId,
 			Long scheduleId, String slot) {
-		return new Alarm(type, key, dueAt, mealType, mealRecordId, scheduleId, slot);
+		return new Alarm(type, key, dueAt, mealType, mealRecordId, scheduleId, slot, null);
 	}
 
 }

@@ -72,6 +72,18 @@ public class NotificationLog {
 		this.sentAt = "SENT".equals(status) ? now : null;
 	}
 
+	public String getType() {
+		return type;
+	}
+
+	public String getMealType() {
+		return mealType;
+	}
+
+	public String getResponse() {
+		return response;
+	}
+
 	public String getStatus() {
 		return status;
 	}

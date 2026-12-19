@@ -54,10 +54,12 @@ public class AlarmService {
 
 	private final NotificationDispatcher dispatcher;
 
+	private final FrequencyService frequency;
+
 	AlarmService(AlarmPlanner planner, AlarmSettings settings, UserService users, RecordReadService records,
 			MedicationReadService medications, MissionReadService missions, PostMealAlarms postMeals,
 			NotificationLogRepository logs, DeviceTokenRepository tokens, NotificationSettingsService enabled,
-			NotificationDispatcher dispatcher) {
+			NotificationDispatcher dispatcher, FrequencyService frequency) {
 		this.planner = planner;
 		this.settings = settings;
 		this.users = users;
@@ -69,6 +71,7 @@ public class AlarmService {
 		this.tokens = tokens;
 		this.enabled = enabled;
 		this.dispatcher = dispatcher;
+		this.frequency = frequency;
 	}
 
 	/** 기기 토큰이 있는 모든 사용자. 한 사람이 실패해도 다음 사람으로 (로그에는 사용자 id · 예외 종류만) */
@@ -124,7 +127,11 @@ public class AlarmService {
 			.toList();
 		var on = EnumSet.noneOf(AlarmType.class);
 		on.addAll(enabled.enabledTypes(userId));
-		return new AlarmFacts(today, zone, routine, on, fasting, eaten, post, meds, reminders,
+		var lastActive = records.lastRecordedAt(userId).orElseGet(() -> users.joinedAt(userId));
+		int daysSinceRecord = (int) java.time.temporal.ChronoUnit.DAYS.between(lastActive.atZone(zone).toLocalDate(),
+				today);
+		return new AlarmFacts(today, zone, routine, on, users.measureFrequencyOf(userId).name(), daysSinceRecord,
+				frequency.adjust(userId, zone), fasting, eaten, post, meds, reminders,
 				new HashSet<>(logs.findKeys(userId, dayStart, dayEnd)), (int) logs.countSent(userId, dayStart, dayEnd));
 	}
 

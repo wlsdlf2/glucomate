@@ -11,21 +11,30 @@ import java.util.Set;
 /**
  * 한 사용자의 오늘 알림을 고르는 데 필요한 사실.
  *
+ * @param measureFrequency 평소 측정 빈도 (LESS_THAN_DAILY · DAILY_1_2 · DAILY_3_PLUS · CGM)
+ * @param daysSinceRecord 마지막 기록(없으면 가입) 날부터 오늘까지 일 수
+ * @param frequencies 줄어든 알림 빈도 (빈도 조절 키별, 없으면 FULL)
  * @param mealsEaten 오늘 적은 끼니와 먹은 시각
  * @param sentKeys 오늘 이미 보냈거나 상한으로 건너뛴 알림 키
  * @param sentCount 오늘 보낸 알림 수 (복약 제외, 하루 상한에 셈)
  */
-public record AlarmFacts(LocalDate today, ZoneId zone, Routine routine, Set<AlarmType> enabled, boolean fastingRecorded,
+public record AlarmFacts(LocalDate today, ZoneId zone, Routine routine, Set<AlarmType> enabled,
+		String measureFrequency, int daysSinceRecord, Map<String, Frequency> frequencies, boolean fastingRecorded,
 		Map<String, Instant> mealsEaten, List<PostMealDue> postMeals, List<MedicationDue> medications,
 		List<MissionDue> missions, Set<String> sentKeys, int sentCount) {
 
 	public AlarmFacts {
 		enabled = Set.copyOf(enabled);
+		frequencies = Map.copyOf(frequencies);
 		mealsEaten = Map.copyOf(mealsEaten);
 		postMeals = List.copyOf(postMeals);
 		medications = List.copyOf(medications);
 		missions = List.copyOf(missions);
 		sentKeys = Set.copyOf(sentKeys);
+	}
+
+	/** 줄어든 빈도와 줄인(바꾼) 날 */
+	public record Frequency(FrequencyLevel level, LocalDate adjustedOn) {
 	}
 
 	/** 식후 측정 예약 (식사 기록에 따라 record 이벤트로 잡힌 시각) */

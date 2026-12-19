@@ -95,6 +95,13 @@ glucomate:
       after-meal-offset-minutes: 30
     # alarm.scheduler-interval-minutes 10분
     scheduler-cron: "0 */10 * * * *"
+    # 연속 무응답 시 빈도 한 단계 줄임 (설정값 표 alarm.ignore-streak, 복약 제외)
+    ignore-streak: 5
+    # 기록 공백 단계 시작 일 (설정값 표 reengage.stage-days: 1~2 / 3~7 / 8~28 / 29+)
+    reengage:
+      daily-from: 3
+      weekly-from: 8
+      pause-from: 29
   push:
     # fake(기본): 보내지 않고 메모리에만, fcm: FCM HTTP v1 (키 발급은 사용자 몫, 키 파일은 커밋하지 않음)
     provider: ${PUSH_PROVIDER:fake}

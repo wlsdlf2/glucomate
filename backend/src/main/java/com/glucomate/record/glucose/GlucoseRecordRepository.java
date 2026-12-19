@@ -61,4 +61,7 @@ public interface GlucoseRecordRepository extends JpaRepository<GlucoseRecord, Lo
 	@Query("select distinct r.userId from GlucoseRecord r where r.deletedAt is null and r.measuredAt >= :since")
 	List<Long> findUserIdsMeasuredSince(Instant since);
 
+	@Query("select max(r.createdAt) from GlucoseRecord r where r.userId = :userId and r.deletedAt is null")
+	Instant findLastCreatedAt(long userId);
+
 }

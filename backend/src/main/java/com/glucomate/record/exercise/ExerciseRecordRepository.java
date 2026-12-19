@@ -48,4 +48,7 @@ public interface ExerciseRecordRepository extends JpaRepository<ExerciseRecord, 
 	@Query("select distinct r.userId from ExerciseRecord r where r.deletedAt is null and r.startedAt >= :since")
 	List<Long> findUserIdsStartedSince(Instant since);
 
+	@Query("select max(r.createdAt) from ExerciseRecord r where r.userId = :userId and r.deletedAt is null")
+	Instant findLastCreatedAt(long userId);
+
 }
