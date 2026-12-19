@@ -2,6 +2,7 @@ package com.glucomate.notification.domain;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -41,14 +42,11 @@ public class AlarmPlanner {
 			candidates.add(alarm(AlarmType.POST_MEAL, "POST_MEAL:" + post.mealRecordId(), post.alarmAt(),
 					post.mealType(), post.mealRecordId(), null, null));
 		}
-		for (var med : facts.medications()) {
-			if (!med.checked()) {
-				candidates.add(alarm(AlarmType.MEDICATION, "MEDICATION:" + med.scheduleId() + ":" + today,
-						medicationTime(facts, med), null, null, med.scheduleId(), med.slot()));
-			}
-		}
+		addMedications(facts, facts.today(), facts.medications(), candidates);
+		// 자정 직전 · 자정을 넘는 취침 시각은 다음 날 회차에서 어제 몫으로
+		addMedications(facts, facts.today().minusDays(1), facts.medicationsYesterday(), candidates);
 		for (var mission : facts.missions()) {
-			if (!mission.performedToday()) {
+			if (!mission.performedToday() && MEALS.contains(mission.mealType())) {
 				candidates.add(alarm(AlarmType.MISSION, "MISSION:" + mission.missionId() + ":" + today,
 						at(facts, routine.meal(mission.mealType())).minus(Duration.ofMinutes(30)), mission.mealType(),
 						null, null, null));
@@ -80,35 +78,58 @@ public class AlarmPlanner {
 		return new AlarmPlan(send, skipped);
 	}
 
-	private Instant medicationTime(AlarmFacts facts, AlarmFacts.MedicationDue med) {
+	private void addMedications(AlarmFacts facts, LocalDate date, List<AlarmFacts.MedicationDue> meds,
+			List<Alarm> candidates) {
+		for (var med : meds) {
+			if (!med.checked()) {
+				candidates.add(new Alarm(AlarmType.MEDICATION, "MEDICATION:" + med.scheduleId() + ":" + date,
+						medicationTime(facts, date, med), null, null, med.scheduleId(), med.slot(), slotLabel(med)));
+			}
+		}
+	}
+
+	private static String slotLabel(AlarmFacts.MedicationDue med) {
+		if ("CUSTOM".equals(med.slot()) && med.customTime() != null) {
+			return med.customTime().toString();
+		}
+		return med.slotLabel();
+	}
+
+	private Instant medicationTime(AlarmFacts facts, LocalDate date, AlarmFacts.MedicationDue med) {
 		var routine = facts.routine();
 		var before = Duration.ofMinutes(settings.medicationBeforeMealMinutes());
 		var after = Duration.ofMinutes(settings.medicationAfterMealMinutes());
 		return switch (med.slot()) {
-			case "WAKE_UP" -> at(facts, routine.wake());
-			case "BEFORE_BREAKFAST" -> at(facts, routine.breakfast()).minus(before);
-			case "AFTER_BREAKFAST" -> afterMeal(facts, "BREAKFAST").plus(after);
-			case "AFTER_LUNCH" -> afterMeal(facts, "LUNCH").plus(after);
-			case "BEFORE_DINNER" -> at(facts, routine.dinner()).minus(before);
-			case "AFTER_DINNER" -> afterMeal(facts, "DINNER").plus(after);
-			case "BEDTIME" -> at(facts, routine.bed());
-			default -> at(facts, med.customTime());
+			case "WAKE_UP" -> at(facts, date, routine.wake());
+			case "BEFORE_BREAKFAST" -> at(facts, date, routine.breakfast()).minus(before);
+			case "AFTER_BREAKFAST" -> afterMeal(facts, date, "BREAKFAST").plus(after);
+			case "AFTER_LUNCH" -> afterMeal(facts, date, "LUNCH").plus(after);
+			case "BEFORE_DINNER" -> at(facts, date, routine.dinner()).minus(before);
+			case "AFTER_DINNER" -> afterMeal(facts, date, "DINNER").plus(after);
+			// 기상 시각보다 이른 취침 시각은 자정을 넘긴 그날 밤
+			case "BEDTIME" -> at(facts, date, routine.bed())
+				.plus(Duration.ofDays(routine.bed().isBefore(routine.wake()) ? 1 : 0));
+			default -> at(facts, date, med.customTime());
 		};
 	}
 
-	/** 그 끼니를 적었으면 먹은 시각, 아니면 평소 끼니 시각 */
-	private static Instant afterMeal(AlarmFacts facts, String meal) {
-		var eaten = facts.mealsEaten().get(meal);
-		return eaten != null ? eaten : at(facts, facts.routine().meal(meal));
+	/** 그날 그 끼니를 적었으면 먹은 시각, 아니면 평소 끼니 시각 (어제 몫은 평소 끼니 시각) */
+	private static Instant afterMeal(AlarmFacts facts, LocalDate date, String meal) {
+		var eaten = date.equals(facts.today()) ? facts.mealsEaten().get(meal) : null;
+		return eaten != null ? eaten : at(facts, date, facts.routine().meal(meal));
+	}
+
+	private static Instant at(AlarmFacts facts, LocalDate date, LocalTime time) {
+		return date.atTime(time).atZone(facts.zone()).toInstant();
 	}
 
 	private static Instant at(AlarmFacts facts, LocalTime time) {
-		return facts.today().atTime(time).atZone(facts.zone()).toInstant();
+		return at(facts, facts.today(), time);
 	}
 
 	private static Alarm alarm(AlarmType type, String key, Instant dueAt, String mealType, Long mealRecordId,
 			Long scheduleId, String slot) {
-		return new Alarm(type, key, dueAt, mealType, mealRecordId, scheduleId, slot);
+		return new Alarm(type, key, dueAt, mealType, mealRecordId, scheduleId, slot, null);
 	}
 
 }

@@ -13,8 +13,8 @@ public final class AlarmCopy {
 	private AlarmCopy() {
 	}
 
-	/** @param slotLabel 복약 시점 이름 (복약 알림) */
-	public static PushMessage message(Alarm alarm, String slotLabel) {
+	public static PushMessage message(Alarm alarm) {
+		var slotLabel = alarm.slotLabel() == null ? "오늘" : alarm.slotLabel();
 		var meal = alarm.mealType() == null ? null : MEALS.get(alarm.mealType());
 		var base = switch (alarm.type()) {
 			case FASTING -> PushMessage.of(AlarmType.FASTING, "공복 혈당 잴 시간이에요", "일어나서 잰 공복 혈당을 적어 볼까요?");

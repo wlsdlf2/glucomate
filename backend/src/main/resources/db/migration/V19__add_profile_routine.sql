@@ -1,4 +1,4 @@
--- 생활 시간 · 알림 대상 끼니 (API 명세 PATCH /users/me/profile, docs/phase4-issues.md 41번). 알림 예정 시각의 기준
+-- 생활 시간 · 알림 대상 끼니(끼니 확인) (API 명세 PATCH /users/me/profile, docs/phase4-issues.md 41번). 알림 예정 시각의 기준
 ALTER TABLE user_profiles
     ADD COLUMN wake_time      TIME           NOT NULL DEFAULT '07:00',
     ADD COLUMN fasting_time   TIME           NOT NULL DEFAULT '07:30',

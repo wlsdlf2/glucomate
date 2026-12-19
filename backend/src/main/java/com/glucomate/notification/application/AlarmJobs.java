@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** 알림 회차 (`alarm.scheduler-interval-minutes`마다). 테스트에서는 꺼 두고 AlarmService를 직접 부른다 */
+/** 알림 회차 (`glucomate.alarm.scheduler-cron`, 설정값 표 alarm.scheduler-interval-minutes 10분). 테스트에서는 꺼 두고 AlarmService를 직접 부른다 */
 @Component
 @ConditionalOnProperty(name = "glucomate.scheduling.enabled", havingValue = "true")
 class AlarmJobs {
