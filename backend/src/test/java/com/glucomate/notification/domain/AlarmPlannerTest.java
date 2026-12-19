@@ -170,6 +170,8 @@ class AlarmPlannerTest {
 		@DisplayName("복약 시각: 기상 · 취침 시각, 식전은 끼니 − 30분, 식후는 끼니 + 30분 (끼니를 안 적었을 때)")
 		void slotTimes(String slot, LocalTime expected) {
 			var facts = new Facts();
+			// 07:30 공복 알림과 겹치지 않게
+			facts.fastingRecorded = true;
 			facts.medications.add(new AlarmFacts.MedicationDue(5, slot, null, false));
 			var due = LocalDateTime.of(TODAY, expected).atZone(SEOUL).toInstant();
 
