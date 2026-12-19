@@ -7,6 +7,8 @@ import 'package:glucomate/core/clock.dart';
 import 'package:glucomate/core/theme/app_theme.dart';
 import 'package:glucomate/core/theme/gm_colors.dart';
 import 'package:glucomate/features/insight/insight_api.dart';
+import 'package:glucomate/features/medication/medication.dart';
+import 'package:glucomate/features/medication/medication_api.dart';
 import 'package:glucomate/features/mission/mission_api.dart';
 import 'package:glucomate/features/notification/notification.dart';
 import 'package:glucomate/features/notification/notification_api.dart';
@@ -66,6 +68,14 @@ class _DefaultNotificationApi extends Mock implements NotificationApi {
   }
 }
 
+/// 복약을 쓰지 않는 화면 테스트: 일정 없음
+class _EmptyMedicationApi extends Mock implements MedicationApi {
+  _EmptyMedicationApi() {
+    when(schedules).thenAnswer((_) async => []);
+    when(day).thenAnswer((_) async => MedicationDay(date: DateTime(2026, 12, 16), items: const []));
+  }
+}
+
 class _EmptyInsightApi extends Mock implements InsightApi {
   _EmptyInsightApi() {
     when(list).thenAnswer((_) async => []);
@@ -98,6 +108,7 @@ Future<void> pumpScreen(
   TimelineApi? timelineApi,
   RecordsApi? recordsApi,
   InsightApi? insightApi,
+  MedicationApi? medicationApi,
   MissionApi? missionApi,
   NotificationApi? notificationApi,
   WalletApi? walletApi,
@@ -118,6 +129,7 @@ Future<void> pumpScreen(
         insightApiProvider.overrideWithValue(insightApi ?? _EmptyInsightApi()),
         missionApiProvider.overrideWithValue(missionApi ?? _EmptyMissionApi()),
         notificationApiProvider.overrideWithValue(notificationApi ?? _DefaultNotificationApi()),
+        medicationApiProvider.overrideWithValue(medicationApi ?? _EmptyMedicationApi()),
         walletApiProvider.overrideWithValue(walletApi ?? _QuietWalletApi()),
         shopApiProvider.overrideWithValue(shopApi ?? _EmptyShopApi()),
         userApiProvider.overrideWithValue(userApi ?? MockUserApi()),

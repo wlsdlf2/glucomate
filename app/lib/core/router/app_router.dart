@@ -8,6 +8,7 @@ import '../../features/home/today_screen.dart';
 import '../../features/insight/insight_detail_screen.dart';
 import '../../features/insight/insight_screen.dart';
 import '../../features/login/login_screen.dart';
+import '../../features/medication/medication_schedule_screen.dart';
 import '../../features/my/my_screen.dart';
 import '../../features/notification/notification_settings_screen.dart';
 import '../../features/outbox/unsent_screen.dart';
@@ -51,6 +52,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: roomPath, builder: (context, state) => const RoomScreen()),
       GoRoute(path: themePath, builder: (context, state) => const ThemeScreen()),
       GoRoute(path: notificationSettingsPath, builder: (context, state) => const NotificationSettingsScreen()),
+      GoRoute(path: medicationPath, builder: (context, state) => const MedicationScheduleScreen()),
       GoRoute(path: shopPath, builder: (context, state) => const ShopScreen()),
       GoRoute(
         path: Routes.insightDetailPattern,
