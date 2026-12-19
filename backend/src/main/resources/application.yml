@@ -122,6 +122,11 @@ glucomate:
     ledger-max-page-size: 100
     # 지갑 잔액 = 원장 합 매일 확인 (UTC 19:30 = 서울 04:30, 인사이트 전체 재계산 뒤)
     reconcile-cron: "0 30 19 * * *"
+  medication:
+    # docs/phase4-issues.md 38번 (설정값 표에 없던 가정값)
+    max-schedules: 8
+    max-labels: 3
+    label-max-length: 20
   mission:
     # 설정값 표 3절 (가정값). 3번째 수락 거부 · 4번째 제안 안 함
     max-concurrent: 2
