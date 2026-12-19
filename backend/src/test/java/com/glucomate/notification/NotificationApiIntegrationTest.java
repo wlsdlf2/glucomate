@@ -187,6 +187,24 @@ class NotificationApiIntegrationTest {
 		}
 
 		@Test
+		@DisplayName("발송 중 예상 밖 예외가 나도 기록을 FAILED로 마무리하고, 다른 기기에는 보낸다")
+		void unexpected() throws Exception {
+			var ok = "tok-" + UUID.randomUUID();
+			perform(post("/device-tokens", token("ANDROID", FakePushSender.THROWING_PREFIX + UUID.randomUUID())));
+			long failed = dispatcher.send(userId, PushMessage.of(AlarmType.FASTING, "공복 혈당", "아침 공복 혈당을 적어 볼까요?"),
+					NOW);
+			perform(post("/device-tokens", token("IOS", ok)));
+			long sent = dispatcher.send(userId, PushMessage.of(AlarmType.MEAL_CHECK, "저녁 드셨어요?", "탄수화물 양만 골라도 기록돼요"),
+					NOW);
+
+			assertThat(jdbc.queryForObject("select status from notification_logs where id = ?", String.class, failed))
+				.isEqualTo("FAILED");
+			assertThat(jdbc.queryForObject("select status from notification_logs where id = ?", String.class, sent))
+				.isEqualTo("SENT");
+			assertThat(pushes.sentTo(ok)).hasSize(1);
+		}
+
+		@Test
 		@DisplayName("같은 알림 키로 다시 보내면 보내지 않고 처음 기록 id를 돌려준다")
 		void dedup() throws Exception {
 			var a = "tok-" + UUID.randomUUID();
