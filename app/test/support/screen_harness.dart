@@ -12,6 +12,7 @@ import 'package:glucomate/features/outbox/outbox_sender.dart';
 import 'package:glucomate/features/records/timeline_api.dart';
 import 'package:glucomate/features/reward/wallet.dart';
 import 'package:glucomate/features/reward/wallet_api.dart';
+import 'package:glucomate/features/shop/shop_api.dart';
 import 'package:glucomate/features/write/records_api.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -23,6 +24,8 @@ class MockTimelineApi extends Mock implements TimelineApi {}
 class MockRecordsApi extends Mock implements RecordsApi {}
 
 class MockWalletApi extends Mock implements WalletApi {}
+
+class MockShopApi extends Mock implements ShopApi {}
 
 /// 별사탕을 쓰지 않는 화면 테스트: 잔액 10, 지급 없음 (늘 같은 지갑이라 저장 뒤 안내도 없음)
 class _QuietWalletApi extends Mock implements WalletApi {
@@ -64,6 +67,7 @@ Future<void> pumpScreen(
   RecordsApi? recordsApi,
   InsightApi? insightApi,
   WalletApi? walletApi,
+  ShopApi? shopApi,
   OutboxSender? outbox,
   DateTime? now,
   DateTime Function()? clock,
@@ -78,6 +82,7 @@ Future<void> pumpScreen(
         // 인사이트를 쓰지 않는 화면 테스트는 빈 목록 · 빈 진행도
         insightApiProvider.overrideWithValue(insightApi ?? _EmptyInsightApi()),
         walletApiProvider.overrideWithValue(walletApi ?? _QuietWalletApi()),
+        shopApiProvider.overrideWithValue(shopApi ?? MockShopApi()),
         // 저장 뒤 지갑을 다시 볼 때 기다리지 않는다 (테스트가 끝난 뒤 남는 타이머가 없게)
         rewardSleepProvider.overrideWithValue((delay) async {}),
         // 기기 DB 대신 메모리 큐 (보내기는 하지 않음)
