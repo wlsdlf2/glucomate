@@ -143,6 +143,7 @@ class _ThemePreview extends StatelessWidget {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(GmRadius.md),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Expanded(flex: 3, child: ColoredBox(color: t.roomWall)),
                             Expanded(flex: 2, child: ColoredBox(color: t.roomFloor)),
