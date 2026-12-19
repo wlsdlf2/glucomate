@@ -54,6 +54,9 @@ class AlarmPlannerTest {
 
 		List<AlarmFacts.MedicationDue> medications = new ArrayList<>();
 
+		/** 어제 해당한 복약 (자정을 넘는 알림) */
+		List<AlarmFacts.MedicationDue> medicationsYesterday = new ArrayList<>();
+
 		List<AlarmFacts.MissionDue> missions = new ArrayList<>();
 
 		Set<String> sentKeys = new HashSet<>();
@@ -62,7 +65,7 @@ class AlarmPlannerTest {
 
 		AlarmFacts build() {
 			return new AlarmFacts(TODAY, SEOUL, routine, enabled, fastingRecorded, meals, postMeals, medications,
-					missions, sentKeys, sentCount);
+					medicationsYesterday, missions, sentKeys, sentCount);
 		}
 
 	}
@@ -192,6 +195,34 @@ class AlarmPlannerTest {
 		}
 
 		@Test
+		@DisplayName("자정 직전 시점은 다음 날 첫 회차에도 보낸다 (어제 몫, 어제 날짜 키)")
+		void nearMidnight() {
+			var facts = new Facts();
+			facts.fastingRecorded = true;
+			facts.routine = new Routine(ROUTINE.wake(), ROUTINE.fasting(), ROUTINE.breakfast(), ROUTINE.lunch(),
+					ROUTINE.dinner(), LocalTime.of(23, 55), Set.of("DINNER"));
+			facts.medicationsYesterday.add(new AlarmFacts.MedicationDue(5, "BEDTIME", "취침 전", null, false));
+
+			assertThat(sent(facts, at(0, 5))).containsExactly("MEDICATION:5:2026-12-15");
+		}
+
+		@Test
+		@DisplayName("취침 시각이 기상 시각보다 이르면(자정 넘김) 그날 밤, 곧 다음 날 그 시각에 보낸다")
+		void bedAfterMidnight() {
+			var facts = new Facts();
+			facts.fastingRecorded = true;
+			facts.routine = new Routine(ROUTINE.wake(), ROUTINE.fasting(), ROUTINE.breakfast(), ROUTINE.lunch(),
+					ROUTINE.dinner(), LocalTime.of(0, 30), Set.of("DINNER"));
+			facts.medications.add(new AlarmFacts.MedicationDue(5, "BEDTIME", "취침 전", null, false));
+			facts.medicationsYesterday.add(new AlarmFacts.MedicationDue(5, "BEDTIME", "취침 전", null, false));
+
+			// 오늘 00:30은 어제 밤 몫
+			assertThat(sent(facts, at(0, 30))).containsExactly("MEDICATION:5:2026-12-15");
+			assertThat(planner.plan(facts.build(), at(0, 30)).send()).singleElement()
+				.satisfies(a -> assertThat(a.slotLabel()).isEqualTo("취침 전"));
+		}
+
+		@Test
 		@DisplayName("이미 체크한 시점은 보내지 않는다")
 		void checked() {
 			var facts = new Facts();
@@ -204,6 +235,15 @@ class AlarmPlannerTest {
 
 	@Nested
 	class Mission {
+
+		@Test
+		@DisplayName("대상 끼니가 아침 · 점심 · 저녁이 아니면(간식 등) 실험 알림을 만들지 않고 다른 알림은 그대로")
+		void snack() {
+			var facts = new Facts();
+			facts.missions.add(new AlarmFacts.MissionDue(11, "SNACK", false));
+
+			assertThat(sent(facts, at(7, 30))).containsExactly("FASTING:2026-12-16");
+		}
 
 		@Test
 		@DisplayName("진행 중 실험의 대상 끼니 시각 − 30분, 오늘 이미 했으면 없음")
