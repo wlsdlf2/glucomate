@@ -9,6 +9,8 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.glucomate.common.error.CommonErrorCode;
+import com.glucomate.common.error.GlucomateException;
 import com.glucomate.notification.domain.AlarmType;
 import com.glucomate.notification.store.NotificationSetting;
 import com.glucomate.notification.store.NotificationSettingRepository;
@@ -47,7 +49,13 @@ public class NotificationSettingsService {
 		return list(userId).stream().filter(Item::enabled).map(Item::type).collect(Collectors.toSet());
 	}
 
+	/** 켜고 끌 수 없는 유형이 있으면 아무것도 바꾸지 않고 400 */
 	public List<Item> change(long userId, List<Item> items) {
+		if (!TYPES.containsAll(items.stream().map(Item::type).toList())) {
+			throw new GlucomateException(CommonErrorCode.VALIDATION_FAILED,
+					List.of(new GlucomateException.FieldViolation("items",
+							com.glucomate.notification.NotificationErrorCode.NOTIFICATION_TYPE_NOT_ALLOWED)));
+		}
 		var now = clock.instant();
 		for (var item : items) {
 			settings.findById(new NotificationSetting.Key(userId, item.type().name()))

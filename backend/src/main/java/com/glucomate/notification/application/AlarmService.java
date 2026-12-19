@@ -89,11 +89,10 @@ public class AlarmService {
 	public void runFor(long userId, Instant now) {
 		var plan = planner.plan(facts(userId, now), now);
 		for (var alarm : plan.send()) {
-			String slotLabel = alarm.slot() == null ? null : slotLabel(userId, alarm.scheduleId(), now);
-			dispatcher.send(userId, AlarmCopy.message(alarm, slotLabel), alarm.dueAt());
+			dispatcher.send(userId, AlarmCopy.message(alarm), alarm.dueAt());
 		}
 		for (var alarm : plan.skipped()) {
-			dispatcher.skipByCap(userId, AlarmCopy.message(alarm, null), alarm.dueAt());
+			dispatcher.skipByCap(userId, AlarmCopy.message(alarm), alarm.dueAt());
 		}
 	}
 
@@ -117,10 +116,8 @@ public class AlarmService {
 			.stream()
 			.map(d -> new AlarmFacts.PostMealDue(d.mealRecordId(), mealTypes.get(d.mealRecordId()), d.alarmAt()))
 			.toList();
-		var meds = medications.dueOn(userId, today)
-			.stream()
-			.map(m -> new AlarmFacts.MedicationDue(m.scheduleId(), m.slot(), m.customTime(), m.checked()))
-			.toList();
+		var meds = medicationsOn(userId, today);
+		var medsYesterday = medicationsOn(userId, today.minusDays(1));
 		var reminders = missions.mealReminders(userId, today)
 			.stream()
 			.map(m -> new AlarmFacts.MissionDue(m.missionId(), m.mealType(), m.performedToday()))
@@ -131,18 +128,15 @@ public class AlarmService {
 		int daysSinceRecord = (int) java.time.temporal.ChronoUnit.DAYS.between(lastActive.atZone(zone).toLocalDate(),
 				today);
 		return new AlarmFacts(today, zone, routine, on, users.measureFrequencyOf(userId).name(), daysSinceRecord,
-				frequency.adjust(userId, zone), fasting, eaten, post, meds, reminders,
+				frequency.adjust(userId, zone), fasting, eaten, post, meds, medsYesterday, reminders,
 				new HashSet<>(logs.findKeys(userId, dayStart, dayEnd)), (int) logs.countSent(userId, dayStart, dayEnd));
 	}
 
-	private String slotLabel(long userId, Long scheduleId, Instant now) {
-		var today = now.atZone(users.zoneOf(userId)).toLocalDate();
-		return medications.dueOn(userId, today)
+	private java.util.List<AlarmFacts.MedicationDue> medicationsOn(long userId, LocalDate date) {
+		return medications.dueOn(userId, date)
 			.stream()
-			.filter(m -> scheduleId != null && m.scheduleId() == scheduleId)
-			.findFirst()
-			.map(m -> m.slot().equals("CUSTOM") && m.customTime() != null ? m.customTime().toString() : m.slotLabel())
-			.orElse("오늘");
+			.map(m -> new AlarmFacts.MedicationDue(m.scheduleId(), m.slot(), m.slotLabel(), m.customTime(), m.checked()))
+			.toList();
 	}
 
 }

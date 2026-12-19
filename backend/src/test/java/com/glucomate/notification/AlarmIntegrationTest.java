@@ -104,6 +104,13 @@ class AlarmIntegrationTest {
 		}
 
 		@Test
+		@DisplayName("알림 대상 끼니에 빈 값이 있으면 400 (500 아님)")
+		void nullMeal() throws Exception {
+			perform(patch("/users/me/profile", "{\"alarmMeals\":[\"DINNER\", null]}")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors[0].field").value("alarmMeals"));
+		}
+
+		@Test
 		@DisplayName("알림 대상 끼니 · 측정 빈도가 틀리면 400이고 아무것도 바꾸지 않는다")
 		void invalid() throws Exception {
 			perform(patch("/users/me/profile", "{\"dinnerTime\":\"18:30\",\"alarmMeals\":[\"SNACK\"]}"))
@@ -160,6 +167,14 @@ class AlarmIntegrationTest {
 			runAt("07:30");
 
 			assertThat(pushes.sentTo(device)).isEmpty();
+		}
+
+		@Test
+		@DisplayName("켜고 끌 수 없는 유형(인사이트 등)을 바꾸려 하면 400 VALIDATION_FAILED")
+		void unknownSettingType() throws Exception {
+			perform(patch("/notification-settings", "{\"items\":[{\"type\":\"INSIGHT\",\"enabled\":false}]}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
 		}
 
 		@Test

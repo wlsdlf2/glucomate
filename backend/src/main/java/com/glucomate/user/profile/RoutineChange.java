@@ -14,8 +14,8 @@ public record RoutineChange(LocalTime wake, LocalTime fasting, LocalTime breakfa
 	/** 틀린 항목 이름 (값은 담지 않음) */
 	public List<String> violations() {
 		var fields = new java.util.ArrayList<String>();
-		if (alarmMeals != null
-				&& (!MEALS.containsAll(alarmMeals) || alarmMeals.stream().distinct().count() != alarmMeals.size())) {
+		if (alarmMeals != null && (alarmMeals.stream().anyMatch(java.util.Objects::isNull)
+				|| !MEALS.containsAll(alarmMeals) || alarmMeals.stream().distinct().count() != alarmMeals.size())) {
 			fields.add("alarmMeals");
 		}
 		if (measureFrequency != null && java.util.Arrays.stream(com.glucomate.user.MeasureFrequency.values())
