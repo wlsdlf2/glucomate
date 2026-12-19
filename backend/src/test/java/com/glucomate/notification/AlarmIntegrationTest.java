@@ -229,6 +229,95 @@ class AlarmIntegrationTest {
 
 	}
 
+	/** 지난 며칠 동안 응답 없이 보낸 알림 */
+	void ignoredBefore(String type, int count) {
+		for (int d = 1; d <= count; d++) {
+			var at = Timestamp.from(MORNING.plusSeconds(1800).minus(Duration.ofDays(d)));
+			jdbc.update("""
+					insert into notification_logs (user_id, type, dedup_key, status, scheduled_at, sent_at, created_at)
+					values (?, ?, ?, 'SENT', ?, ?, ?)""", userId, type, type + ":ignored-" + d, at, at, at);
+		}
+	}
+
+	@Nested
+	@DisplayName("자동 빈도 조절")
+	class Frequency {
+
+		@Test
+		@DisplayName("같은 알림이 연속 5번 응답이 없으면 절반으로 줄이고, 알림 설정에 보이며, 원래대로 되돌릴 수 있다")
+		void reduceAndReset() throws Exception {
+			ignoredBefore("FASTING", 5);
+
+			runAt("07:30");
+
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(1))
+				.andExpect(jsonPath("$.reduced[0].type").value("FASTING"))
+				.andExpect(jsonPath("$.reduced[0].level").value("HALF"));
+			perform(post("/notification-settings/reset-frequency", "{}")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.reduced.length()").value(0));
+		}
+
+		@Test
+		@DisplayName("4번이면 줄이지 않는다")
+		void four() throws Exception {
+			ignoredBefore("FASTING", 4);
+
+			runAt("07:30");
+
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(0));
+		}
+
+		@Test
+		@DisplayName("줄인 뒤 알림에 응답하면 한 단계 복구한다")
+		void answered() throws Exception {
+			ignoredBefore("FASTING", 5);
+			runAt("07:30");
+			var id = pushes.sentTo(device).getLast().get("notificationId");
+
+			perform(post("/notifications/" + id + "/responses", "{\"response\":\"OPENED\"}"))
+				.andExpect(status().isNoContent());
+
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(0));
+		}
+
+	}
+
+	@Nested
+	@DisplayName("기록 공백")
+	class Gap {
+
+		@Test
+		@DisplayName("마지막 기록(없으면 가입) 후 8일째에는 저녁 시각에 다시 시작 알림 하나 (수치 없음)")
+		void weekly() throws Exception {
+			jdbc.update("update users set created_at = ? where id = ?", Timestamp.from(MORNING.minus(Duration.ofDays(8))),
+					userId);
+
+			runAt("07:30");
+			runAt("19:00");
+
+			assertThat(pushes.sentTo(device)).singleElement().satisfies(m -> {
+				assertThat(m.get("type")).isEqualTo("REENGAGE");
+				assertThat(m.title() + m.body()).doesNotContainPattern("\\d");
+			});
+		}
+
+		@Test
+		@DisplayName("기록이 있으면 마지막 기록 시각부터 센다")
+		void recorded() throws Exception {
+			jdbc.update("update users set created_at = ? where id = ?", Timestamp.from(MORNING.minus(Duration.ofDays(30))),
+					userId);
+			perform(post("/glucose-records", """
+					{"clientRequestId": "%s", "valueMgDl": 110, "measuredAt": "2026-12-15T21:50:00Z", "context": "FASTING"}"""
+				.formatted(UUID.randomUUID()))).andExpect(status().isCreated());
+
+			runAt("20:00");
+
+			assertThat(pushes.sentTo(device)).singleElement()
+				.satisfies(m -> assertThat(m.get("type")).isEqualTo("MEAL_CHECK"));
+		}
+
+	}
+
 	ResultActions perform(MockHttpServletRequestBuilder request) throws Exception {
 		return mockMvc.perform(request.header(HttpHeaders.AUTHORIZATION, "Bearer " + access));
 	}

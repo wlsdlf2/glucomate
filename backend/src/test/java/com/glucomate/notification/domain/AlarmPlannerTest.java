@@ -33,16 +33,30 @@ class AlarmPlannerTest {
 	static final Routine ROUTINE = new Routine(LocalTime.of(7, 0), LocalTime.of(7, 30), LocalTime.of(8, 0),
 			LocalTime.of(12, 30), LocalTime.of(19, 0), LocalTime.of(23, 0), Set.of("DINNER"));
 
-	final AlarmPlanner planner = new AlarmPlanner(SETTINGS);
+	static final RecordGap GAP = new RecordGap(3, 8, 29);
+
+	final AlarmPlanner planner = new AlarmPlanner(SETTINGS, GAP);
 
 	static Instant at(int hour, int minute) {
-		return LocalDateTime.of(TODAY, LocalTime.of(hour, minute)).atZone(SEOUL).toInstant();
+		return at(TODAY, hour, minute);
+	}
+
+	static Instant at(LocalDate date, int hour, int minute) {
+		return LocalDateTime.of(date, LocalTime.of(hour, minute)).atZone(SEOUL).toInstant();
 	}
 
 	/** 사실 묶음 빌더: 기본은 아무 기록 · 알림 없음, 모든 유형 켬 */
 	static class Facts {
 
+		LocalDate today = TODAY;
+
 		Routine routine = ROUTINE;
+
+		String measureFrequency = "DAILY_1_2";
+
+		int daysSinceRecord;
+
+		Map<String, AlarmFacts.Frequency> frequencies = new HashMap<>();
 
 		Set<AlarmType> enabled = EnumSet.allOf(AlarmType.class);
 
@@ -61,8 +75,8 @@ class AlarmPlannerTest {
 		int sentCount;
 
 		AlarmFacts build() {
-			return new AlarmFacts(TODAY, SEOUL, routine, enabled, fastingRecorded, meals, postMeals, medications,
-					missions, sentKeys, sentCount);
+			return new AlarmFacts(today, SEOUL, routine, enabled, measureFrequency, daysSinceRecord, frequencies,
+					fastingRecorded, meals, postMeals, medications, missions, sentKeys, sentCount);
 		}
 
 	}
@@ -243,13 +257,143 @@ class AlarmPlannerTest {
 			facts.routine = new Routine(ROUTINE.wake(), ROUTINE.fasting(), ROUTINE.breakfast(), ROUTINE.lunch(),
 					LocalTime.of(19, 0), ROUTINE.bed(), Set.of("DINNER"));
 			facts.medications.add(new AlarmFacts.MedicationDue(5, "CUSTOM", LocalTime.of(20, 0), false));
-			facts.postMeals.add(new AlarmFacts.PostMealDue(77, "LUNCH", at(20, 0)));
+			facts.postMeals.add(new AlarmFacts.PostMealDue(77, "DINNER", at(20, 0)));
 			facts.missions.add(new AlarmFacts.MissionDue(11, "DINNER", false));
 
 			var plan = planner.plan(facts.build(), at(20, 0));
 
 			assertThat(plan.send().stream().map(Alarm::key)).containsExactly("MEDICATION:5:2026-12-16", "POST_MEAL:77");
 			assertThat(plan.skipped().stream().map(Alarm::key)).containsExactly("MEAL_CHECK:DINNER:2026-12-16");
+		}
+
+	}
+
+	@Nested
+	@DisplayName("측정 빈도 맞춤")
+	class MeasureFrequency {
+
+		/** 2026-12-16은 수요일 */
+		static final LocalDate THURSDAY = LocalDate.of(2026, 12, 17);
+
+		@Test
+		@DisplayName("하루 1회 미만이면 공복 알림은 월 · 수 · 금에만")
+		void lessThanDailyFasting() {
+			var wednesday = new Facts();
+			wednesday.measureFrequency = "LESS_THAN_DAILY";
+			assertThat(sent(wednesday, at(7, 30))).containsExactly("FASTING:2026-12-16");
+
+			var thursday = new Facts();
+			thursday.measureFrequency = "LESS_THAN_DAILY";
+			thursday.today = THURSDAY;
+			assertThat(sent(thursday, at(THURSDAY, 7, 30))).isEmpty();
+		}
+
+		@Test
+		@DisplayName("하루 3회 미만이면 끼니 확인 · 식후 알림은 대표 끼니 하나(고른 끼니 중 가장 늦은 끼니)만")
+		void oneMeal() {
+			var facts = new Facts();
+			facts.fastingRecorded = true;
+			facts.routine = new Routine(ROUTINE.wake(), ROUTINE.fasting(), ROUTINE.breakfast(), ROUTINE.lunch(),
+					ROUTINE.dinner(), ROUTINE.bed(), Set.of("LUNCH", "DINNER"));
+			facts.postMeals.add(new AlarmFacts.PostMealDue(70, "LUNCH", at(13, 30)));
+
+			assertThat(sent(facts, at(13, 30))).isEmpty();
+			assertThat(sent(facts, at(20, 0))).containsExactly("MEAL_CHECK:DINNER:2026-12-16");
+		}
+
+		@ParameterizedTest(name = "{0}")
+		@CsvSource({ "DAILY_3_PLUS", "CGM" })
+		@DisplayName("하루 3회 이상 · CGM이면 끼니 확인은 모든 끼니, 식후 알림은 기록한 모든 끼니")
+		void allMeals(String frequency) {
+			var facts = new Facts();
+			facts.measureFrequency = frequency;
+			facts.fastingRecorded = true;
+			facts.postMeals.add(new AlarmFacts.PostMealDue(70, "LUNCH", at(13, 30)));
+
+			assertThat(sent(facts, at(9, 0))).containsExactly("MEAL_CHECK:BREAKFAST:2026-12-16");
+			assertThat(sent(facts, at(13, 30))).containsExactlyInAnyOrder("MEAL_CHECK:LUNCH:2026-12-16", "POST_MEAL:70");
+		}
+
+	}
+
+	@Nested
+	@DisplayName("기록 공백")
+	class Gap {
+
+		@Test
+		@DisplayName("2일까지는 평소 알림")
+		void normal() {
+			var facts = new Facts();
+			facts.daysSinceRecord = 2;
+
+			assertThat(sent(facts, at(7, 30))).containsExactly("FASTING:2026-12-16");
+		}
+
+		@Test
+		@DisplayName("3~7일은 평소 알림 대신 저녁 시각에 기록 상기 하루 1번, 복약은 그대로")
+		void dailyNudge() {
+			var facts = new Facts();
+			facts.daysSinceRecord = 3;
+			facts.medications.add(new AlarmFacts.MedicationDue(5, "WAKE_UP", null, false));
+			facts.missions.add(new AlarmFacts.MissionDue(11, "DINNER", false));
+
+			assertThat(sent(facts, at(7, 0))).containsExactly("MEDICATION:5:2026-12-16");
+			assertThat(sent(facts, at(7, 30))).isEmpty();
+			assertThat(sent(facts, at(18, 30))).isEmpty();
+			var plan = planner.plan(facts.build(), at(19, 0));
+			assertThat(plan.send()).singleElement().satisfies(a -> {
+				assertThat(a.key()).isEqualTo("REENGAGE:2026-12-16");
+				assertThat(a.gapStage()).isEqualTo(RecordGap.Stage.DAILY_NUDGE);
+			});
+			assertThat(sent(facts, at(20, 0))).isEmpty();
+		}
+
+		@ParameterizedTest(name = "{0}일째 → {1}")
+		@CsvSource({ "8, 1", "9, 0", "15, 1" })
+		@DisplayName("8~28일은 주 1번만 상기")
+		void weeklyNudge(int days, int count) {
+			var facts = new Facts();
+			facts.daysSinceRecord = days;
+
+			assertThat(sent(facts, at(19, 0))).hasSize(count);
+		}
+
+		@Test
+		@DisplayName("29일부터는 복약 말고는 보내지 않는다")
+		void paused() {
+			var facts = new Facts();
+			facts.daysSinceRecord = 29;
+			facts.medications.add(new AlarmFacts.MedicationDue(5, "CUSTOM", LocalTime.of(19, 0), false));
+
+			assertThat(sent(facts, at(19, 0))).containsExactly("MEDICATION:5:2026-12-16");
+		}
+
+	}
+
+	@Nested
+	@DisplayName("자동 빈도 조절")
+	class Frequency {
+
+		@Test
+		@DisplayName("절반으로 줄인 알림은 줄인 날부터 이틀에 한 번, 끼니 확인은 끼니별로")
+		void half() {
+			var facts = new Facts();
+			facts.fastingRecorded = true;
+			facts.measureFrequency = "DAILY_3_PLUS";
+			facts.frequencies.put("MEAL_CHECK:BREAKFAST", new AlarmFacts.Frequency(FrequencyLevel.HALF, TODAY.minusDays(1)));
+
+			assertThat(sent(facts, at(9, 0))).isEmpty();
+			assertThat(sent(facts, at(13, 30))).containsExactly("MEAL_CHECK:LUNCH:2026-12-16");
+		}
+
+		@Test
+		@DisplayName("복약은 빈도를 줄이지 않는다")
+		void medication() {
+			var facts = new Facts();
+			facts.medications.add(new AlarmFacts.MedicationDue(5, "WAKE_UP", null, false));
+			facts.frequencies.put("MEDICATION", new AlarmFacts.Frequency(FrequencyLevel.WEEKLY, TODAY.minusDays(1)));
+
+			assertThat(sent(facts, at(7, 0))).containsExactly("MEDICATION:5:2026-12-16");
 		}
 
 	}
