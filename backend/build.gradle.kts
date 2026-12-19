@@ -38,6 +38,8 @@ dependencies {
 	implementation("org.springframework.modulith:spring-modulith-starter-core")
 	implementation("org.springframework.modulith:spring-modulith-starter-jpa")
 	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:${property("springdocVersion")}")
+	// 실험 제목 다듬기 (docs/phase4-issues.md 36번). 공급자는 OpenAI 호환 API, 키가 없으면 spring.ai.model.chat=none으로 끔
+	implementation("org.springframework.ai:spring-ai-starter-model-openai")
 	runtimeOnly("org.postgresql:postgresql")
 
 	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
@@ -54,7 +56,6 @@ dependencies {
 dependencyManagement {
 	imports {
 		mavenBom("org.springframework.modulith:spring-modulith-bom:${property("springModulithVersion")}")
-		// 스타터는 미션 문구 기능에서 추가한다. 지금은 버전만 고정.
 		mavenBom("org.springframework.ai:spring-ai-bom:${property("springAiVersion")}")
 	}
 }

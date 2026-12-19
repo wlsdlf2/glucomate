@@ -16,6 +16,12 @@ import jakarta.persistence.LockModeType;
 
 public interface UserMissionRepository extends JpaRepository<UserMission, Long> {
 
+	/** 아직 제안이고 제목이 expected 그대로일 때만 바꾼다 (AI 다듬기, 그 사이 상태가 바뀌었으면 0) */
+	@org.springframework.data.jpa.repository.Modifying
+	@Query("update UserMission m set m.title = :title, m.updatedAt = :now "
+			+ "where m.id = :id and m.status = com.glucomate.mission.domain.MissionStatus.SUGGESTED and m.title = :expected")
+	int retitle(long id, String expected, String title, Instant now);
+
 	/** 사용자의 그 상태 실험, 잠금 (같은 사용자의 진행 계산 · 수락이 겹치지 않게) */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select m from UserMission m where m.userId = :userId and m.status in :statuses order by m.id")
