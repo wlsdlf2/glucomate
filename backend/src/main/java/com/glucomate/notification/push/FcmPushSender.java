@@ -5,7 +5,6 @@ import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -46,7 +45,7 @@ public class FcmPushSender implements PushSender {
 			return PushResult.SENT;
 		}
 		catch (RestClientResponseException e) {
-			if (unregistered(e.getStatusCode(), e.getResponseBodyAsString())) {
+			if (unregistered(e.getResponseBodyAsString())) {
 				return PushResult.UNREGISTERED;
 			}
 			log.warn("FCM 발송 실패 status={} type={}", e.getStatusCode().value(), message.get("type"));
@@ -58,9 +57,12 @@ public class FcmPushSender implements PushSender {
 		}
 	}
 
-	/** FCM 문서: 앱을 지웠거나 토큰이 만료되면 404 UNREGISTERED */
-	private static boolean unregistered(HttpStatusCode status, String body) {
-		return status.value() == 404 || body.contains("UNREGISTERED");
+	/**
+	 * FCM 문서: 앱을 지웠거나 토큰이 만료되면 404에 errorCode UNREGISTERED. 404만으로는 판단하지 않는다 (프로젝트 id가 틀려도
+	 * 404라 모든 토큰을 지우게 됨)
+	 */
+	private static boolean unregistered(String body) {
+		return body != null && body.contains("\"UNREGISTERED\"");
 	}
 
 }

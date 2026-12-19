@@ -21,4 +21,6 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
 			+ "and l.type <> 'MEDICATION' and l.sentAt >= :from and l.sentAt < :to")
 	long countSent(long userId, Instant from, Instant to);
 
+	Optional<NotificationLog> findByUserIdAndDedupKey(long userId, String dedupKey);
+
 }

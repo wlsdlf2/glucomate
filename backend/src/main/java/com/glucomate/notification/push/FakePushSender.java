@@ -19,6 +19,9 @@ public class FakePushSender implements PushSender {
 
 	public static final String UNREGISTERED_PREFIX = "unregistered-";
 
+	/** 이 접두어로 시작하는 토큰은 발송 실패로 답한다 */
+	public static final String FAILING_PREFIX = "failing-";
+
 	private static final Logger log = LoggerFactory.getLogger(FakePushSender.class);
 
 	/** 토큰마다 최근 것만 */
@@ -30,6 +33,9 @@ public class FakePushSender implements PushSender {
 	public PushResult send(String token, PushMessage message) {
 		if (token.startsWith(UNREGISTERED_PREFIX)) {
 			return PushResult.UNREGISTERED;
+		}
+		if (token.startsWith(FAILING_PREFIX)) {
+			return PushResult.FAILED;
 		}
 		var list = sent.computeIfAbsent(token, t -> new ArrayList<>());
 		synchronized (list) {

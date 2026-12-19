@@ -31,10 +31,7 @@ public class DeviceTokenService {
 		if (!DeviceTokenRule.valid(token)) {
 			throw new GlucomateException(NotificationErrorCode.DEVICE_TOKEN_INVALID);
 		}
-		var now = clock.instant();
-		tokens.findByToken(token)
-			.ifPresentOrElse(device -> device.seen(userId, platform, now),
-					() -> tokens.save(DeviceToken.create(userId, platform, token, now)));
+		tokens.upsert(userId, platform, token, clock.instant());
 	}
 
 	/** 내 토큰이 아니면 404 */

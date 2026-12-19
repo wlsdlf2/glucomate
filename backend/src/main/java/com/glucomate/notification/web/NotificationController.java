@@ -59,10 +59,11 @@ class NotificationController {
 		devices.register(userId, request.platform(), request.token());
 	}
 
-	@DeleteMapping("/device-tokens/{token}")
+	/** 토큰은 경로가 아니라 본문으로 받는다 (접근 · 프록시 로그에 남지 않게) */
+	@DeleteMapping("/device-tokens")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void delete(@CurrentUserId Long userId, @PathVariable String token) {
-		devices.delete(userId, token);
+	void delete(@CurrentUserId Long userId, @Valid @RequestBody DeleteTokenRequest request) {
+		devices.delete(userId, request.token());
 	}
 
 	@PostMapping("/notifications/{id}/responses")
@@ -79,6 +80,9 @@ class NotificationController {
 			return "TokenRequest[platform=" + platform + "]";
 		}
 
+	}
+
+	record DeleteTokenRequest(@jakarta.validation.constraints.NotBlank String token) {
 	}
 
 	record ResponseRequest(@NotNull AlarmResponse response) {

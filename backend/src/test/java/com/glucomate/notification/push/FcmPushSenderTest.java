@@ -64,6 +64,16 @@ class FcmPushSenderTest {
 	}
 
 	@Test
+	@DisplayName("404여도 UNREGISTERED가 아니면 FAILED (프로젝트 id를 잘못 넣었을 때 모든 토큰을 지우지 않게)")
+	void notFoundButNotUnregistered() {
+		server.expect(requestTo("https://fcm.googleapis.com/v1/projects/demo-project/messages:send"))
+			.andRespond(withStatus(HttpStatus.NOT_FOUND).contentType(MediaType.APPLICATION_JSON)
+				.body("{\"error\":{\"code\":404,\"status\":\"NOT_FOUND\",\"message\":\"Requested entity was not found.\"}}"));
+
+		assertThat(sender.send("device-1", MESSAGE)).isEqualTo(PushResult.FAILED);
+	}
+
+	@Test
 	@DisplayName("그 밖의 실패는 FAILED (예외를 던지지 않음)")
 	void failed() {
 		server.expect(requestTo("https://fcm.googleapis.com/v1/projects/demo-project/messages:send"))

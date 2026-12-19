@@ -30,8 +30,15 @@ class PushConfig {
 	@Bean
 	@ConditionalOnProperty(name = "glucomate.push.provider", havingValue = "fcm")
 	PushSender fcmPushSender(@Value("${glucomate.push.fcm.project-id}") String projectId,
-			@Value("${glucomate.push.fcm.credentials}") String credentials, Clock clock) throws IOException {
-		var client = RestClient.create();
+			@Value("${glucomate.push.fcm.credentials}") String credentials,
+			@Value("${glucomate.push.fcm.connect-timeout}") java.time.Duration connectTimeout,
+			@Value("${glucomate.push.fcm.read-timeout}") java.time.Duration readTimeout, Clock clock)
+			throws IOException {
+		// 타임아웃 없이 멈추면 토큰 발급(synchronized)부터 모든 발송이 줄줄이 멈춘다
+		var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+		factory.setConnectTimeout(connectTimeout);
+		factory.setReadTimeout(readTimeout);
+		var client = RestClient.builder().requestFactory(factory).build();
 		var token = new ServiceAccountToken(ServiceAccountToken.Account.read(Path.of(credentials)), client, clock);
 		return new FcmPushSender(client, projectId, token);
 	}

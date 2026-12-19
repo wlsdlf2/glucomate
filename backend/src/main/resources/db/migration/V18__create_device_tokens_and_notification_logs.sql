@@ -22,7 +22,7 @@ CREATE TABLE notification_logs (
     schedule_id    BIGINT,
     -- 같은 날 같은 알림을 두 번 보내지 않게 (유형 · 끼니 · 식사 · 일정을 이은 값)
     dedup_key      VARCHAR(100),
-    status         VARCHAR(20) NOT NULL CHECK (status IN ('SCHEDULED', 'SENT', 'CANCELED', 'SKIPPED_BY_CAP')),
+    status         VARCHAR(20) NOT NULL CHECK (status IN ('SCHEDULED', 'SENT', 'FAILED', 'NO_DEVICE', 'CANCELED', 'SKIPPED_BY_CAP')),
     scheduled_at   TIMESTAMPTZ NOT NULL,
     sent_at        TIMESTAMPTZ,
     response       VARCHAR(30),
