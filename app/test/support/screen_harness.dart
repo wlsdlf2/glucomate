@@ -7,6 +7,7 @@ import 'package:glucomate/core/clock.dart';
 import 'package:glucomate/core/theme/app_theme.dart';
 import 'package:glucomate/core/theme/gm_colors.dart';
 import 'package:glucomate/features/insight/insight_api.dart';
+import 'package:glucomate/features/mission/mission_api.dart';
 import 'package:glucomate/features/outbox/outbox_providers.dart';
 import 'package:glucomate/features/outbox/outbox_sender.dart';
 import 'package:glucomate/features/records/timeline_api.dart';
@@ -47,6 +48,13 @@ class _QuietWalletApi extends Mock implements WalletApi {
   }
 }
 
+/// 실험을 쓰지 않는 화면 테스트: 제안 · 진행 중 없음
+class _EmptyMissionApi extends Mock implements MissionApi {
+  _EmptyMissionApi() {
+    when(list).thenAnswer((_) async => []);
+  }
+}
+
 class _EmptyInsightApi extends Mock implements InsightApi {
   _EmptyInsightApi() {
     when(list).thenAnswer((_) async => []);
@@ -79,6 +87,7 @@ Future<void> pumpScreen(
   TimelineApi? timelineApi,
   RecordsApi? recordsApi,
   InsightApi? insightApi,
+  MissionApi? missionApi,
   WalletApi? walletApi,
   ShopApi? shopApi,
   UserApi? userApi,
@@ -95,6 +104,7 @@ Future<void> pumpScreen(
         recordsApiProvider.overrideWithValue(recordsApi ?? MockRecordsApi()),
         // 인사이트를 쓰지 않는 화면 테스트는 빈 목록 · 빈 진행도
         insightApiProvider.overrideWithValue(insightApi ?? _EmptyInsightApi()),
+        missionApiProvider.overrideWithValue(missionApi ?? _EmptyMissionApi()),
         walletApiProvider.overrideWithValue(walletApi ?? _QuietWalletApi()),
         shopApiProvider.overrideWithValue(shopApi ?? _EmptyShopApi()),
         userApiProvider.overrideWithValue(userApi ?? MockUserApi()),
