@@ -235,7 +235,7 @@ class ShopRoomIntegrationTest {
 
 		@Test
 		@DisplayName("처음에는 빈 방과 가진 아이템 목록")
-		void empty() throws Exception {
+		void emptyRoom() throws Exception {
 			get("/room").andExpect(status().isOk())
 				.andExpect(jsonPath("$.placements", empty()))
 				.andExpect(jsonPath("$.owned[*].code").value(contains("PLANT_MONSTERA", "RUG_CLOUD", "FRAME_STAR")));
