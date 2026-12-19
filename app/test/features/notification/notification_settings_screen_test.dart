@@ -58,9 +58,22 @@ void main() {
     verify(() => api.resetFrequency()).called(1);
   });
 
-  testWidgets('알림 문구에는 수치 · 약 이름을 넣지 않는다는 안내', (tester) async {
+  testWidgets('알림 문구에는 수치 · 약 이름을 넣지 않는다는 안내 (하루 상한 숫자는 서버 설정이라 적지 않음)', (tester) async {
     await pumpScreen(tester, const NotificationSettingsScreen(), notificationApi: api, pushed: true);
 
     expect(find.textContaining('수치'), findsOneWidget);
+    expect(find.textContaining('4번'), findsNothing);
+  });
+
+  testWidgets('바꾸기가 예상 밖 오류로 실패해도 안내하고 설정을 다시 읽는다', (tester) async {
+    when(() => api.change(any(), any())).thenThrow(const FormatException('bad'));
+    await pumpScreen(tester, const NotificationSettingsScreen(), notificationApi: api, pushed: true);
+
+    await tester.tap(find.byKey(const Key('notify-FASTING')));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    verify(() => api.settings()).called(2);
+    expect(find.text('알림 설정을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요'), findsOneWidget);
   });
 }

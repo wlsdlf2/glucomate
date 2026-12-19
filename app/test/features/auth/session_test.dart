@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/core/api/api_exception.dart';
 import 'package:glucomate/features/auth/auth_api.dart';
@@ -179,6 +181,29 @@ void main() {
       await session.signOut();
 
       expect(calls, ['register', 'unregister:true']);
+    });
+
+    test('기기 지우기가 실패하거나 끝나지 않아도 로그아웃은 된다', () async {
+      for (final hook in <Future<void> Function()>[
+        () async => throw Exception('offline'),
+        () => Completer<void>().future,
+      ]) {
+        session = Session(
+          store: store,
+          authApi: authApi,
+          userApi: userApi,
+          timezoneSync: timezoneSync,
+          beforeSignOut: hook,
+          beforeSignOutTimeout: const Duration(milliseconds: 10),
+        );
+        store.tokens = _tokens;
+        when(() => authApi.logout(any())).thenAnswer((_) async {});
+
+        await session.signOut();
+
+        expect(store.tokens, isNull);
+        expect(session.status, SessionStatus.signedOut);
+      }
     });
   });
 }
