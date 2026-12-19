@@ -38,7 +38,7 @@ class ShopScreen extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: GmSpace.s5),
         children: [
           switch (items) {
-            AsyncData(:final value) => _ItemGrid(items: value, balance: balance ?? 0),
+            AsyncData(:final value) => _ItemGrid(items: value, balance: balance),
             AsyncError() => _Retry(onRetry: () => ref.invalidate(shopItemsProvider)),
             _ => const Padding(
               padding: EdgeInsets.all(GmSpace.s5),
@@ -58,7 +58,7 @@ class _ItemGrid extends ConsumerWidget {
   const _ItemGrid({required this.items, required this.balance});
 
   final List<ShopItem> items;
-  final int balance;
+  final int? balance;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,20 +74,26 @@ class _ItemGrid extends ConsumerWidget {
           _ItemCard(
             item: item,
             label: shopLabel(item, balance: balance),
-            onTap: !item.owned && item.price <= balance ? () => _confirm(context, ref, item) : null,
+            onTap: _canBuy(item) ? () => _confirm(context, ref, item) : null,
           ),
       ],
     );
   }
 
+  bool _canBuy(ShopItem item) => !item.owned && balance != null && item.price <= balance!;
+
   Future<void> _confirm(BuildContext context, WidgetRef ref, ShopItem item) async {
     final buy = await showModalBottomSheet<bool>(
       context: context,
-      builder: (context) => _PurchaseSheet(item: item, balance: balance),
+      builder: (context) => _PurchaseSheet(item: item, balance: balance!),
     );
     if (buy != true || !context.mounted) return;
+    // 응답을 못 받고 다시 사면 같은 키로 보내 두 번 빠지지 않게 한다 (산 뒤에 지운다)
+    final keys = ref.read(purchaseKeysProvider);
+    final key = keys.putIfAbsent(item.code, () => const Uuid().v4());
     try {
-      await ref.read(shopApiProvider).purchase(item.code, const Uuid().v4());
+      await ref.read(shopApiProvider).purchase(item.code, key);
+      keys.remove(item.code);
       ref
         ..invalidate(shopItemsProvider)
         ..invalidate(walletProvider)

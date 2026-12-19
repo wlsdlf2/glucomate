@@ -37,6 +37,9 @@ class ShopApi {
 
 final shopApiProvider = Provider<ShopApi>((ref) => ShopApi(ref.watch(dioProvider)));
 
+/// 아이템별로 아직 끝나지 않은 구매의 clientRequestId (상점을 다시 열어도 같은 키로 다시 보낸다)
+final purchaseKeysProvider = Provider<Map<String, String>>((ref) => {});
+
 final shopItemsProvider = FutureProvider.autoDispose<List<ShopItem>>(
   (ref) => ref.watch(shopApiProvider).items(),
   retry: (retryCount, error) => null,

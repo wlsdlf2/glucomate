@@ -79,9 +79,10 @@ const slotsByType = {
 };
 
 /// 상점 카드 아래 글: 가졌으면 '갖고 있어요', 살 수 있으면 가격, 모자라면 몇 개 더
-String shopLabel(ShopItem item, {required int balance}) {
+/// 잔액을 아직 모르면(null: 불러오는 중 · 실패) 가격만 보여 준다
+String shopLabel(ShopItem item, {required int? balance}) {
   if (item.owned) return '갖고 있어요';
-  if (item.price <= balance) return '${item.price}';
+  if (balance == null || item.price <= balance) return '${item.price}';
   return '${item.price - balance}개 더 모으면';
 }
 
