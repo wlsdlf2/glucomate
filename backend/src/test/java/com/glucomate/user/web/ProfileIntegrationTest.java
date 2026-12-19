@@ -48,7 +48,7 @@ class ProfileIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("새 사용자는 기본 프로필을 가진다 (Asia/Seoul, 공복 80~130, 식후 ~180, 알림 120분)")
+	@DisplayName("새 사용자는 기본 프로필을 가진다 (Asia/Seoul, 공복 80~130, 식후 ~180, 알림 120분, 테마 하늘)")
 	void defaultProfile() throws Exception {
 		getMe(users.consented())
 				.andExpect(status().isOk())
@@ -57,7 +57,8 @@ class ProfileIntegrationTest {
 				.andExpect(jsonPath("$.profile.fastingTarget.max").value(130))
 				.andExpect(jsonPath("$.profile.postMealTarget.min").value(nullValue()))
 				.andExpect(jsonPath("$.profile.postMealTarget.max").value(180))
-				.andExpect(jsonPath("$.profile.postMealAlarmMinutes").value(120));
+				.andExpect(jsonPath("$.profile.postMealAlarmMinutes").value(120))
+				.andExpect(jsonPath("$.profile.theme").value("SKY"));
 	}
 
 	@Nested
@@ -78,6 +79,26 @@ class ProfileIntegrationTest {
 					.andExpect(jsonPath("$.profile.postMealAlarmMinutes").value(150))
 					.andExpect(jsonPath("$.profile.fastingTarget.min").value(80))
 					.andExpect(jsonPath("$.profile.postMealTarget.max").value(180));
+		}
+
+		@Test
+		@DisplayName("화면 테마를 바꾸면 다음 조회에도 그 테마다")
+		void updatesTheme() throws Exception {
+			var access = users.consented();
+
+			patchProfile(access, "{\"theme\": \"PEACH\"}")
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.profile.theme").value("PEACH"));
+
+			getMe(access).andExpect(jsonPath("$.profile.theme").value("PEACH"));
+		}
+
+		@Test
+		@DisplayName("없는 테마는 400이고 errors에 theme을 담는다")
+		void rejectsUnknownTheme() throws Exception {
+			patchProfile(users.consented(), "{\"theme\": \"PINK\"}")
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.errors[*].field").value(containsInAnyOrder("theme")));
 		}
 
 		@Test

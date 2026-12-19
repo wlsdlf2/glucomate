@@ -21,7 +21,7 @@ class ProfileConfigTest {
 		var defaults = config.defaultProfileSettings(policy, "Asia/Seoul", 80, 130, 180, 120);
 
 		assertThat(defaults).isEqualTo(new ProfileSettings(ZoneId.of("Asia/Seoul"), new TargetRange(80, 130),
-				new TargetRange(null, 180), 120));
+				new TargetRange(null, 180), 120, Theme.SKY));
 	}
 
 	@Test
