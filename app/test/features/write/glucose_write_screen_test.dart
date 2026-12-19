@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/core/api/api_exception.dart';
 import 'package:glucomate/features/records/timeline.dart';
+import 'package:glucomate/features/reward/wallet.dart';
 import 'package:glucomate/features/write/glucose_write_screen.dart';
 import 'package:glucomate/features/write/record_forms.dart';
 import 'package:glucomate/features/write/records_api.dart';
@@ -9,6 +10,8 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../support/chips.dart';
 import '../../support/screen_harness.dart';
+
+LedgerEntry entry(int id, int amount) => LedgerEntry(id: id, amount: amount, reason: 'FASTING_RECORDED');
 
 void main() {
   late MockRecordsApi api;
@@ -80,6 +83,64 @@ void main() {
     expect(form.measuredAt, testNow);
     expect(find.byKey(const Key('opener')), findsOneWidget);
     expect(find.text('저장했어요'), findsOneWidget);
+  });
+
+  testWidgets('저장 뒤 새 별사탕 지급이 보이면 안내를 별사탕 수로 바꾼다', (tester) async {
+    final wallets = MockWalletApi();
+    var saved = false;
+    when(() => api.createGlucose(any())).thenAnswer((_) async {
+      saved = true;
+      return GlucoseSaved(valueMgDl: 112, measuredAt: DateTime.utc(2026, 12, 16, 6));
+    });
+    when(wallets.wallet).thenAnswer(
+      (_) async => Wallet(
+        balance: saved ? 12 : 10,
+        earnedToday: saved ? 2 : 0,
+        dailyCap: 15,
+        recent: [if (saved) entry(10, 2), entry(9, 10)],
+      ),
+    );
+    await pumpScreen(tester, const GlucoseWriteScreen(), recordsApi: api, walletApi: wallets, pushed: true);
+
+    await enterValue(tester, '112');
+    await save(tester);
+    await tester.pump(const Duration(seconds: 3));
+
+    expect(find.text('별사탕 +2'), findsOneWidget);
+  });
+
+  testWidgets('보내지 못해 기기에 남긴 기록은 별사탕 안내가 없다 (지갑을 다시 묻지 않음)', (tester) async {
+    final wallets = MockWalletApi();
+    when(wallets.wallet)
+        .thenAnswer((_) async => Wallet(balance: 10, earnedToday: 0, dailyCap: 15, recent: [entry(9, 10)]));
+    when(() => api.createGlucose(any()))
+        .thenAnswer((_) async => GlucoseSaved(valueMgDl: 112, measuredAt: DateTime.utc(2026, 12, 16, 6), queued: true));
+    await pumpScreen(tester, const GlucoseWriteScreen(), recordsApi: api, walletApi: wallets, pushed: true);
+
+    await enterValue(tester, '112');
+    await save(tester);
+    await tester.pump(const Duration(seconds: 3));
+
+    expect(find.text('연결되면 보낼게요'), findsOneWidget);
+    verify(wallets.wallet).called(1);
+  });
+
+  testWidgets('수치 안내 화면으로 가는 저장도 잠시 뒤 지갑을 새로 불러온다 (다음 저장의 별사탕 안내가 섞이지 않게, PR #75 리뷰)', (tester) async {
+    final wallets = MockWalletApi();
+    when(wallets.wallet)
+        .thenAnswer((_) async => Wallet(balance: 10, earnedToday: 0, dailyCap: 15, recent: [entry(9, 10)]));
+    when(() => api.createGlucose(any())).thenAnswer(
+      (_) async =>
+          GlucoseSaved(valueMgDl: 62, measuredAt: DateTime.utc(2026, 12, 16, 6, 20), safetyNotice: SafetyNotice.low),
+    );
+    await pumpScreen(tester, const GlucoseWriteScreen(), recordsApi: api, walletApi: wallets, pushed: true);
+
+    await enterValue(tester, '62');
+    await save(tester);
+    await tester.pump(const Duration(seconds: 3));
+
+    verify(wallets.wallet).called(2);
+    expect(find.textContaining('별사탕'), findsNothing);
   });
 
   testWidgets('낮은 수치면 낮은 수치 안내를 띄우고, 확인했어요를 누르면 닫는다', (tester) async {

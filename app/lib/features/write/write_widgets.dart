@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +8,7 @@ import '../../core/theme/gm_colors.dart';
 import '../../core/theme/gm_tokens.dart';
 import '../../core/widgets/gm_button.dart';
 import '../records/timeline_api.dart';
+import '../reward/wallet_api.dart';
 
 /// 기록 작성 화면 틀: 뒤로 + 제목, 스크롤되는 본문, 아래 저장 버튼 (하단 메뉴 없음)
 class WriteScaffold extends StatelessWidget {
@@ -229,15 +232,35 @@ String? saveErrorMessage(ApiException error) => switch (error) {
 /// 연결이 없어 기기 큐에 남겼을 때
 const queuedMessage = '연결되면 보낼게요';
 
-/// 저장 뒤: 타임라인 · 홈을 다시 불러오고, 화면을 닫고, 안내를 띄운다
-void closeAfterSave(BuildContext context, WidgetRef ref, String message) {
+const savedMessage = '저장했어요';
+
+/// 저장 뒤: 타임라인 · 홈을 다시 불러오고, 화면을 닫고, 안내를 띄운다.
+/// [reward]가 별사탕 안내를 주면 '저장했어요'는 그것으로 바꾸고, 다른 안내(식후 알림 시각 등)는 끝난 뒤 이어서 띄운다
+void closeAfterSave(
+  BuildContext context,
+  WidgetRef ref,
+  String message, {
+  Future<String?>? reward,
+  bool queued = false,
+}) {
   ref.invalidate(timelineProvider);
   final messenger = ScaffoldMessenger.of(context);
+  // 기기에 남긴 기록은 보낼 때 큐가 지갑을 새로 불러온다
+  if (reward == null && !queued) unawaited(refreshWalletSoon(ProviderScope.containerOf(context, listen: false)));
   Navigator.of(context).pop();
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
+  reward?.then((text) {
+    if (text == null) return;
+    if (message == savedMessage) messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(content: Text(text)));
+  });
 }
+
+/// 새 기록을 보냈을 때만 별사탕 안내를 기다린다 (고치기 · 기기에 남긴 기록은 지급이 없음)
+Future<String?>? rewardFor(BuildContext context, {required bool created, required bool queued, int? baselineId}) =>
+    created && !queued ? rewardAfterSave(ProviderScope.containerOf(context, listen: false), baselineId) : null;
 
 /// 고칠 기록을 불러오는 중이거나 못 불러왔을 때. [message]가 없으면 불러오는 중
 class LoadingOrMessage extends StatelessWidget {

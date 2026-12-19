@@ -8,6 +8,7 @@ import '../../core/widgets/gm_choice_chip.dart';
 import '../../core/widgets/gm_text_field.dart';
 import '../records/timeline.dart';
 import '../records/timeline_rows.dart';
+import '../reward/wallet_api.dart';
 import 'record_forms.dart';
 import 'records_api.dart';
 import 'write_widgets.dart';
@@ -37,6 +38,8 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
   @override
   void initState() {
     super.initState();
+    // 저장 직전 기준(마지막 지급)을 잡아 두려고 지갑을 미리 불러온다
+    ref.read(walletProvider);
     // 직접 입력해도 자주 먹는 메뉴 칩의 선택 표시가 따라오게
     _menu.addListener(_onMenuChanged);
     final now = ref.read(clockProvider)();
@@ -96,6 +99,7 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
             );
       _form = form;
       _sentContent = form.content;
+      final baseline = rewardBaseline(ref);
       final saved = _editing ? await api.updateMeal(form) : await api.createMeal(form);
       if (!mounted) return;
       final alarmAt = saved.postMealAlarmAt;
@@ -105,8 +109,10 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
         saved.queued
             ? queuedMessage
             : alarmAt == null
-            ? (_editing ? '고쳤어요' : '저장했어요')
+            ? (_editing ? '고쳤어요' : savedMessage)
             : '${formatTime(ref.read(localTimeProvider)(alarmAt))}에 식후 혈당을 알려드릴게요',
+        reward: rewardFor(context, created: !_editing, queued: saved.queued, baselineId: baseline),
+        queued: saved.queued,
       );
     } on ApiException catch (e) {
       if (!mounted) return;

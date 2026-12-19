@@ -11,6 +11,7 @@ import '../auth/auth_providers.dart';
 import '../auth/session.dart';
 import '../insight/insight_api.dart';
 import '../records/timeline_api.dart';
+import '../reward/wallet_api.dart';
 import 'outbox.dart';
 import 'outbox_sender.dart';
 import 'outbox_store.dart';
@@ -30,6 +31,8 @@ final outboxSenderProvider = Provider<OutboxSender>((ref) {
     onSent: (item, response) {
       ref.invalidate(timelineProvider);
       ref.invalidate(insightProgressProvider);
+      // 늦게 보낸 기록의 지급도 잔액 · 다음 저장의 안내 기준에 반영
+      unawaited(refreshWalletSoon(ref.container));
     },
   );
   ref.onDispose(sender.dispose);

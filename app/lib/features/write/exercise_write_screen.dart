@@ -9,6 +9,7 @@ import '../../core/theme/gm_colors.dart';
 import '../../core/theme/gm_tokens.dart';
 import '../../core/widgets/gm_choice_chip.dart';
 import '../records/timeline.dart';
+import '../reward/wallet_api.dart';
 import 'record_forms.dart';
 import 'records_api.dart';
 import 'write_widgets.dart';
@@ -46,6 +47,8 @@ class _ExerciseWriteScreenState extends ConsumerState<ExerciseWriteScreen> {
   @override
   void initState() {
     super.initState();
+    // 저장 직전 기준(마지막 지급)을 잡아 두려고 지갑을 미리 불러온다
+    ref.read(walletProvider);
     final edit = widget.edit;
     _form = edit != null
         ? (() {
@@ -95,13 +98,20 @@ class _ExerciseWriteScreenState extends ConsumerState<ExerciseWriteScreen> {
       _form = form;
       _sentContent = form.content;
       var queued = false;
+      final baseline = rewardBaseline(ref);
       if (_editing) {
         await api.updateExercise(form);
       } else {
         queued = (await api.createExercise(form)).queued;
       }
       if (!mounted) return;
-      closeAfterSave(context, ref, queued ? queuedMessage : (_editing ? '고쳤어요' : '저장했어요'));
+      closeAfterSave(
+        context,
+        ref,
+        queued ? queuedMessage : (_editing ? '고쳤어요' : savedMessage),
+        reward: rewardFor(context, created: !_editing, queued: queued, baselineId: baseline),
+        queued: queued,
+      );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {

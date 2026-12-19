@@ -16,10 +16,11 @@ import '../records/timeline.dart';
 import '../records/timeline_api.dart';
 import '../records/timeline_rows.dart';
 import '../records/write_routes.dart';
+import '../reward/wallet_api.dart';
 import 'home_text.dart';
 
 /// S05 홈(오늘 탭): 날짜, 말랑이 방, 오늘 할 일, 혈당 · 식사 적기.
-/// 별사탕 · 방 꾸미기 · 약 · 실험은 그 기능이 생기는 단계에서 붙인다.
+/// 방 꾸미기 · 약 · 실험은 그 기능이 생기는 단계에서 붙인다.
 /// 앱으로 돌아올 때마다 지금 시각을 다시 읽고 기록을 새로 불러온다 (켜 둔 채 자정이 지나도 맞게)
 class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key});
@@ -38,6 +39,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       onResume: () {
         ref.invalidate(timelineProvider);
         ref.invalidate(insightProgressProvider);
+        ref.invalidate(walletProvider);
         setState(() {});
       },
     );
@@ -57,6 +59,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final timeline = ref.watch(timelineProvider(today));
     final fasting = timeline.value?.fasting;
     final nextInsight = nearestProgress(ref.watch(insightProgressProvider).value ?? const []);
+    final balance = ref.watch(walletProvider).value?.balance;
     ref.watch(outboxItemsProvider);
     final hasStale = ref.watch(outboxSenderProvider).items.any((i) => i.isStale(now.toUtc()));
     return SafeArea(
@@ -71,12 +74,21 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               child: RefreshIndicator(
                 onRefresh: () {
                   ref.invalidate(insightProgressProvider);
+                  ref.invalidate(walletProvider);
                   return ref.refresh(timelineProvider(today).future);
                 },
                 child: ListView(
                   children: [
                     const SizedBox(height: GmSpace.s4),
-                    Text(homeDateLabel(today), style: GmText.titleXl.copyWith(color: c.ink)),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(homeDateLabel(today), style: GmText.titleXl.copyWith(color: c.ink)),
+                        ),
+                        // 못 불러오면 숨긴다 (잔액은 다음에 다시 불러올 때 보임)
+                        if (balance != null) _StarBalance(balance: balance),
+                      ],
+                    ),
                     const SizedBox(height: GmSpace.s4),
                     if (hasStale) ...[
                       UnsentBanner(text: '30일 넘게 보내지 못한 기록이 있어요', onTap: () => context.push(unsentPath)),
@@ -198,6 +210,35 @@ class _InsightProgressTile extends StatelessWidget {
               Text(progress.homeLine, style: GmText.bodySm.copyWith(color: c.inkSoft)),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 별사탕 잔액 (디자인 S05 머리의 '별사탕 24')
+class _StarBalance extends StatelessWidget {
+  const _StarBalance({required this.balance});
+
+  final int balance;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      label: '별사탕 $balance개',
+      excludeSemantics: true,
+      child: Container(
+        key: const Key('star-balance'),
+        padding: const EdgeInsets.symmetric(horizontal: GmSpace.s3, vertical: GmSpace.s1),
+        decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(GmRadius.pill)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.star_rounded, size: 18, color: c.star),
+            const SizedBox(width: GmSpace.s1),
+            Text('$balance', style: GmText.bodyStrong.copyWith(color: c.ink)),
+          ],
         ),
       ),
     );
