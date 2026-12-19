@@ -330,20 +330,4 @@ public class InsightEngine {
 
 	}
 
-	private enum TimeSlot {
-
-		DAWN("새벽"), MORNING("오전"), AFTERNOON("오후"), EVENING("저녁");
-
-		private final String label;
-
-		TimeSlot(String label) {
-			this.label = label;
-		}
-
-		String label() {
-			return label;
-		}
-
-	}
-
 }

@@ -5,6 +5,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import com.glucomate.common.error.ErrorCodes;
+import com.glucomate.mission.MissionErrorCode;
 import com.glucomate.mission.domain.MissionCopy;
 import com.glucomate.mission.domain.MissionJudge;
 import com.glucomate.mission.domain.MissionResultJudge;
@@ -26,6 +28,11 @@ class MissionConfig {
 				p.defaultTargetCount(), p.lowFrequencyTargetCount(), p.baselineWindowDays(), p.result().minSamples(),
 				p.result().minDiffMgDl(), p.walk().afterMealMinutes(), p.earlyDinnerCutoffHour(), lowThreshold,
 				p.walk().suggestedMinutes(), postMealTargetMinutes);
+	}
+
+	@Bean
+	ErrorCodes missionErrorCodes() {
+		return ErrorCodes.of(MissionErrorCode.values());
 	}
 
 	@Bean

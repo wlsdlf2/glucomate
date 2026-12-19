@@ -17,11 +17,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.glucomate.mission.MissionDayPerformed;
 import com.glucomate.mission.domain.MissionJudge;
+import com.glucomate.mission.domain.MissionResultJudge;
 import com.glucomate.mission.domain.MissionSettings;
 import com.glucomate.mission.domain.MissionStatus;
 import com.glucomate.mission.domain.PerformedDay;
 import com.glucomate.mission.store.MissionAttempt;
 import com.glucomate.mission.store.MissionAttemptRepository;
+import com.glucomate.mission.store.MissionLock;
 import com.glucomate.mission.store.UserMission;
 import com.glucomate.mission.store.UserMissionRepository;
 import com.glucomate.user.UserService;
@@ -36,7 +38,6 @@ public class MissionProgressService {
 	private static final Logger log = LoggerFactory.getLogger(MissionProgressService.class);
 
 	/** M-02: 기간 마지막 날 저녁 뒤 운동, M-07 결과용 다음 날 공복까지 읽는다 */
-	private static final Duration READ_AFTER_END = Duration.ofDays(1);
 
 	private final UserMissionRepository missions;
 
@@ -54,11 +55,13 @@ public class MissionProgressService {
 
 	private final TransactionTemplate tx;
 
+	private final MissionLock lock;
+
 	private final Clock clock;
 
 	MissionProgressService(UserMissionRepository missions, MissionAttemptRepository attempts,
 			MissionRecordsReader records, MissionJudge judge, MissionSettings settings, UserService userService,
-			ApplicationEventPublisher events, TransactionTemplate tx, Clock clock) {
+			ApplicationEventPublisher events, TransactionTemplate tx, MissionLock lock, Clock clock) {
 		this.missions = missions;
 		this.attempts = attempts;
 		this.records = records;
@@ -67,6 +70,7 @@ public class MissionProgressService {
 		this.userService = userService;
 		this.events = events;
 		this.tx = tx;
+		this.lock = lock;
 		this.clock = clock;
 	}
 
@@ -75,7 +79,10 @@ public class MissionProgressService {
 		if (!missions.existsByUserIdAndStatus(userId, MissionStatus.IN_PROGRESS)) {
 			return;
 		}
-		tx.executeWithoutResult(status -> refreshLocked(userId));
+		tx.executeWithoutResult(status -> {
+			lock.lock(userId);
+			refreshLocked(userId);
+		});
 	}
 
 	/** 기간이 끝난 진행 중 실험이 있는 사용자를 다시 계산 (목표를 못 채웠으면 FAILED). 매시 작업 */
@@ -91,7 +98,7 @@ public class MissionProgressService {
 		}
 	}
 
-	/** 잠근 채로 이미 계산하는 곳(수락 등)에서 부른다 */
+	/** 이미 사용자 잠금(MissionLock)을 잡은 트랜잭션에서 부른다 */
 	void refreshLocked(long userId) {
 		var running = missions.findForUpdate(userId, List.of(MissionStatus.IN_PROGRESS));
 		if (running.isEmpty()) {
@@ -101,7 +108,7 @@ public class MissionProgressService {
 		var now = clock.instant();
 		var from = running.stream().map(UserMission::getStartsAt).min(Comparator.naturalOrder()).orElseThrow();
 		var to = running.stream().map(UserMission::getEndsAt).max(Comparator.naturalOrder()).orElseThrow();
-		var read = records.read(userId, from, to.plus(READ_AFTER_END));
+		var read = records.read(userId, from, to.plus(Duration.ofDays(MissionResultJudge.NEXT_DAY)));
 		var today = LocalDate.ofInstant(now, zone);
 		for (var mission : running) {
 			var active = mission.toActive(settings.defaultDays());

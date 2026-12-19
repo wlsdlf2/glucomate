@@ -28,6 +28,12 @@ public interface UserMissionRepository extends JpaRepository<UserMission, Long> 
 
 	Optional<UserMission> findByIdAndUserId(Long id, Long userId);
 
+	List<UserMission> findByUserIdAndStatusOrderById(Long userId, MissionStatus status);
+
+	List<UserMission> findByUserIdAndSuggestedOn(Long userId, java.time.LocalDate suggestedOn);
+
+	long countByUserIdAndStatus(Long userId, MissionStatus status);
+
 	@Query("select m from UserMission m where m.userId = :userId and m.status in :statuses order by m.id desc")
 	List<UserMission> findByStatuses(Long userId, Collection<MissionStatus> statuses, Limit limit);
 

@@ -109,13 +109,11 @@ public class RecordReadService {
 	public MissionInput missionInput(long userId, Instant from, Instant to) {
 		var mealRecords = meals.findInRange(userId, from, to);
 		var base = insightInputOf(userId, from, to, mealRecords);
-		var missionIds = mealRecords.stream()
-			.filter(m -> m.getMissionId() != null)
-			.collect(Collectors.toMap(MealRecord::getId, MealRecord::getMissionId));
+		var byId = mealRecords.stream().collect(Collectors.toMap(MealRecord::getId, m -> m));
 		var mealViews = base.meals()
 			.stream()
 			.map(m -> new MissionInput.Meal(m.id(), m.mealType(), m.eatenAt(), m.carbsLevel(), m.favoriteMenuId(),
-					missionIds.get(m.id())))
+					byId.get(m.id()).getMenuText(), byId.get(m.id()).getMissionId()))
 			.toList();
 		var fastingReadings = glucoseRecords.findFasting(userId, from, to)
 			.stream()
@@ -160,9 +158,9 @@ public class RecordReadService {
 	public record MissionInput(List<Meal> meals, List<InsightInput.Pair> pairs, List<InsightInput.Reading> readings,
 			List<FastingDay> fastingDays, List<Exercise> exercises) {
 
-		/** missionId는 식사를 넣은 실험 (검증 전 값), 없으면 null */
+		/** menuText는 사용자가 적은 메뉴(실험 상세 화면용), missionId는 식사를 넣은 실험(검증 전 값), 없으면 null */
 		public record Meal(long id, String mealType, Instant eatenAt, String carbsLevel, Long favoriteMenuId,
-				Long missionId) {
+				String menuText, Long missionId) {
 		}
 
 		public record FastingDay(LocalDate date, int valueMgDl, Instant measuredAt, long recordId) {
