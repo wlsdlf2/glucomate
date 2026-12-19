@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:glucomate/core/api/api_exception.dart';
 import 'package:glucomate/features/reward/wallet.dart';
 import 'package:glucomate/features/shop/room.dart';
 import 'package:glucomate/features/shop/room_screen.dart';
@@ -82,6 +83,41 @@ void main() {
 
       verify(() => shop.purchase('PLANT_MONSTERA', any())).called(1);
       expect(find.text('갖고 있어요'), findsNWidgets(2));
+    });
+
+    testWidgets('구매 응답을 못 받아 다시 사면 같은 clientRequestId로 보낸다 (두 번 빠지지 않게)', (tester) async {
+      when(shop.items).thenAnswer((_) async => items);
+      final keys = <String>[];
+      var attempt = 0;
+      when(() => shop.purchase(any(), any())).thenAnswer((invocation) async {
+        keys.add(invocation.positionalArguments[1] as String);
+        if (attempt++ == 0) throw const NetworkException();
+        return 4;
+      });
+
+      await pumpScreen(tester, const ShopScreen(), walletApi: wallets, shopApi: shop);
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.text('몬스테라 화분'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('별사탕 20개로 사기'));
+        await tester.pumpAndSettle();
+      }
+
+      expect(keys, hasLength(2));
+      expect(keys[1], keys[0]);
+    });
+
+    testWidgets('잔액을 아직 모르면 가격만 보여 주고 사지 않는다', (tester) async {
+      when(shop.items).thenAnswer((_) async => items);
+      when(wallets.wallet).thenThrow(const NetworkException());
+
+      await pumpScreen(tester, const ShopScreen(), walletApi: wallets, shopApi: shop);
+
+      expect(find.textContaining('더 모으면'), findsNothing);
+      expect(find.text('30'), findsOneWidget);
+      await tester.tap(find.text('몬스테라 화분'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('로 사기'), findsNothing);
     });
 
     testWidgets('모자란 아이템은 눌러도 사지 않는다', (tester) async {

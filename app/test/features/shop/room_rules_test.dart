@@ -10,6 +10,8 @@ void main() {
       expect(shopLabel(item('A', 'FLOOR', owned: true), balance: 0), '갖고 있어요');
       expect(shopLabel(item('A', 'FLOOR', price: 20), balance: 24), '20');
       expect(shopLabel(item('A', 'FLOOR', price: 30), balance: 24), '6개 더 모으면');
+      // 잔액을 아직 모르면(불러오는 중 · 실패) 가격만
+      expect(shopLabel(item('A', 'FLOOR', price: 30), balance: null), '30');
     });
 
     test('사기 전 안내: 사면 남는 별사탕', () {
