@@ -6,6 +6,8 @@ import '../../core/api/api_exception.dart';
 import '../../core/clock.dart';
 import '../../core/widgets/gm_choice_chip.dart';
 import '../../core/widgets/gm_text_field.dart';
+import '../medication/medication.dart';
+import '../medication/medication_api.dart';
 import '../mission/mission_api.dart';
 import '../records/timeline.dart';
 import '../records/timeline_rows.dart';
@@ -32,6 +34,9 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
   final _menu = TextEditingController();
   bool _saving = false;
   String? _error;
+
+  /// 식사 흐름에서 '먹었어요'를 고른 복약 시점 (저장 뒤 체크)
+  int? _takenScheduleId;
 
   /// 마지막으로 보낸 내용 (실패 뒤 다시 보낼 때 멱등 키를 바꿀지)
   Map<String, Object?>? _sentContent;
@@ -102,6 +107,7 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
       _sentContent = form.content;
       final baseline = rewardBaseline(ref);
       final saved = _editing ? await api.updateMeal(form) : await api.createMeal(form);
+      await _checkMedication();
       if (!mounted) return;
       final alarmAt = saved.postMealAlarmAt;
       closeAfterSave(
@@ -124,6 +130,26 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
     }
   }
 
+  /// 고른 복약 시점을 식사 흐름으로 체크한다. 실패해도 식사 저장은 그대로 (홈에서 다시 체크할 수 있음)
+  Future<void> _checkMedication() async {
+    final item = _mealFlowItem;
+    final day = ref.read(medicationDayProvider).value;
+    if (item == null || day == null || _takenScheduleId != item.scheduleId) return;
+    try {
+      await ref.read(medicationApiProvider).check(item.scheduleId, day.date, 'TAKEN', 'MEAL_FLOW');
+      ref.invalidate(medicationDayProvider);
+    } on ApiException {
+      // 무시: 식사는 저장됐고 복약은 홈에서 체크할 수 있다
+    }
+  }
+
+  /// 오늘 먹은 끼니의 식전 · 식후 복약 시점 중 아직 체크 안 한 첫 번째 (새 기록만)
+  MedicationDayItem? get _mealFlowItem {
+    final day = ref.read(medicationDayProvider).value;
+    if (_editing || day == null || dateOnly(_form.eatenAt) != day.date) return null;
+    return mealFlowItems(day.items, _form.mealType).firstOrNull;
+  }
+
   void _onMenuChanged() => setState(() {});
 
   @override
@@ -131,6 +157,8 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
     final now = ref.watch(clockProvider)();
     final carbsG = _form.carbsG;
     final favorites = ref.watch(favoriteMenusProvider).value ?? const <String>[];
+    ref.watch(medicationDayProvider);
+    final medication = _mealFlowItem;
     // 새 기록만: 지금 고른 끼니와 이어지는 진행 중 실험
     final mission = _editing
         ? null
@@ -197,6 +225,20 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
             value: _form.missionId == mission.id,
             title: Text('이번 ${mission.targetMealType!.label}을 실험에 넣기'),
             onChanged: (checked) => setState(() => _form = _form.withMission(checked == true ? mission.id : null)),
+          ),
+        ],
+        if (medication != null) ...[
+          WriteLabel(mealFlowQuestion(medication)),
+          ChipRow(
+            children: [
+              GmChoiceChip(
+                label: '먹었어요',
+                selected: _takenScheduleId == medication.scheduleId,
+                onTap: () => setState(
+                  () => _takenScheduleId = _takenScheduleId == medication.scheduleId ? null : medication.scheduleId,
+                ),
+              ),
+            ],
           ),
         ],
         SettingsCard(

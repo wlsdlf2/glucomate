@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/medication/medication_schedule_screen.dart';
 import '../../features/auth/auth_providers.dart';
 import '../../features/consent/consent_screen.dart';
 import '../../features/home/today_screen.dart';
@@ -49,6 +50,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: unsentPath, builder: (context, state) => const UnsentScreen()),
       GoRoute(path: roomPath, builder: (context, state) => const RoomScreen()),
       GoRoute(path: themePath, builder: (context, state) => const ThemeScreen()),
+      GoRoute(path: medicationPath, builder: (context, state) => const MedicationScheduleScreen()),
       GoRoute(path: shopPath, builder: (context, state) => const ShopScreen()),
       GoRoute(
         path: Routes.insightDetailPattern,
