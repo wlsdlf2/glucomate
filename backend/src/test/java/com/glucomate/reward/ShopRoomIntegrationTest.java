@@ -183,6 +183,21 @@ class ShopRoomIntegrationTest {
 		}
 
 		@Test
+		@DisplayName("코드가 긴(30자) 아이템도 살 수 있다 (PR #76 리뷰)")
+		void longCode() throws Exception {
+			var code = "DECOR_" + "X".repeat(24);
+			jdbc.update("insert into room_items (code, kind, name, price, slot_type, asset_key, sort_order) "
+					+ "values (?, 'DECOR', '테스트 소품', 5, 'WALL', 'test', 999)", code);
+			try {
+				purchase(code, UUID.randomUUID()).andExpect(status().isCreated());
+			}
+			finally {
+				jdbc.update("delete from user_items where item_code = ?", code);
+				jdbc.update("delete from room_items where code = ?", code);
+			}
+		}
+
+		@Test
 		@DisplayName("요청 ID가 없으면 400")
 		void requestIdRequired() throws Exception {
 			mockMvc.perform(authed(MockMvcRequestBuilders.post("/shop/purchases")).contentType(MediaType.APPLICATION_JSON)
