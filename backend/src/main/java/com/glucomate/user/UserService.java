@@ -27,11 +27,23 @@ public class UserService {
 
 	private final Clock clock;
 
-	UserService(UserRepository users, ProfileService profileService, ConsentService consentService, Clock clock) {
+	private final org.springframework.context.ApplicationEventPublisher events;
+
+	UserService(UserRepository users, ProfileService profileService, ConsentService consentService, Clock clock,
+			org.springframework.context.ApplicationEventPublisher events) {
 		this.users = users;
 		this.profileService = profileService;
 		this.consentService = consentService;
 		this.clock = clock;
+		this.events = events;
+	}
+
+	/** 온보딩을 마친다. 처음일 때만 {@link OnboardingCompleted}를 알린다 (시작 선물) */
+	@Transactional
+	public void completeOnboarding(long userId) {
+		if (profileService.completeOnboarding(userId)) {
+			events.publishEvent(new OnboardingCompleted(userId));
+		}
 	}
 
 	/**
@@ -115,15 +127,20 @@ public class UserService {
 	public RoutineView routineOf(long userId) {
 		var r = profileService.routine(userId);
 		return new RoutineView(r.wake(), r.fasting(), r.breakfast(), r.lunch(), r.dinner(), r.bed(),
-				java.util.Set.copyOf(r.alarmMeals()));
+				java.util.Set.copyOf(r.alarmMeals()), r.primaryMeasure(), r.usesMedication());
 	}
 
 	public record UserView(long id, String status) {
 	}
 
+	/**
+	 * @param breakfast null = 안 먹음 (점심 · 저녁도 같음)
+	 * @param primaryMeasure 하루 1회 미만일 때 주로 재는 쪽 (null = 고르지 않음)
+	 * @param usesMedication false면 복약 알림 없음 (null = 아직 답하지 않음)
+	 */
 	public record RoutineView(java.time.LocalTime wake, java.time.LocalTime fasting, java.time.LocalTime breakfast,
 			java.time.LocalTime lunch, java.time.LocalTime dinner, java.time.LocalTime bed,
-			java.util.Set<String> alarmMeals) {
+			java.util.Set<String> alarmMeals, String primaryMeasure, Boolean usesMedication) {
 	}
 
 	public record FastingTargetView(int min, int max) {

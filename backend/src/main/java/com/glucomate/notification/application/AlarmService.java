@@ -103,6 +103,8 @@ public class AlarmService {
 		var dayEnd = today.plusDays(1).atStartOfDay(zone).toInstant();
 		var r = users.routineOf(userId);
 		var routine = new Routine(r.wake(), r.fasting(), r.breakfast(), r.lunch(), r.dinner(), r.bed(), r.alarmMeals());
+		// 약이 없다고 답했으면 복약 알림 없음
+		boolean medicationOn = !Boolean.FALSE.equals(r.usesMedication());
 		var input = records.missionInput(userId, dayStart, now.plusSeconds(1));
 		Map<String, Instant> eaten = new HashMap<>();
 		Map<Long, String> mealTypes = new HashMap<>();
@@ -116,8 +118,9 @@ public class AlarmService {
 			.stream()
 			.map(d -> new AlarmFacts.PostMealDue(d.mealRecordId(), mealTypes.get(d.mealRecordId()), d.alarmAt()))
 			.toList();
-		var meds = medicationsOn(userId, today);
-		var medsYesterday = medicationsOn(userId, today.minusDays(1));
+		var meds = medicationOn ? medicationsOn(userId, today) : java.util.List.<AlarmFacts.MedicationDue>of();
+		var medsYesterday = medicationOn ? medicationsOn(userId, today.minusDays(1))
+				: java.util.List.<AlarmFacts.MedicationDue>of();
 		var reminders = missions.mealReminders(userId, today)
 			.stream()
 			.map(m -> new AlarmFacts.MissionDue(m.missionId(), m.mealType(), m.performedToday()))
@@ -127,7 +130,8 @@ public class AlarmService {
 		var lastActive = records.lastRecordedAt(userId).orElseGet(() -> users.joinedAt(userId));
 		int daysSinceRecord = (int) java.time.temporal.ChronoUnit.DAYS.between(lastActive.atZone(zone).toLocalDate(),
 				today);
-		return new AlarmFacts(today, zone, routine, on, users.measureFrequencyOf(userId).name(), daysSinceRecord,
+		return new AlarmFacts(today, zone, routine, on, users.measureFrequencyOf(userId).name(), r.primaryMeasure(),
+				daysSinceRecord,
 				frequency.adjust(userId, zone), fasting, eaten, post, meds, medsYesterday, reminders,
 				new HashSet<>(logs.findKeys(userId, dayStart, dayEnd)), (int) logs.countSent(userId, dayStart, dayEnd));
 	}
