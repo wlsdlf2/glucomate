@@ -48,6 +48,15 @@ public class MissionTitles {
 		this.timeout = timeout;
 	}
 
+	/** AI 다듬기를 쓰는지 (켜짐 · 모델 있음) */
+	public boolean active() {
+		return enabled && model.isPresent();
+	}
+
+	public String template(MissionTarget target) {
+		return copy.title(target);
+	}
+
 	public String title(MissionTarget target) {
 		var template = copy.title(target);
 		if (!enabled || model.isEmpty()) {
