@@ -74,13 +74,55 @@ GitHub 이슈로 하나씩 옮겨서 진행한다. 묶음 순서대로 하고, �
 
 ## 4-5 한 주 실험(미션)
 
-### 33. 실험 제안 · 판정 규칙 (mission, 순수 도메인, TDD)
-- 템플릿 M-01 ~ M-07, 생성 규칙(인사이트 없으면 기록 습관, 영향도가 가장 큰 인사이트, 동시 2개 · 하루 제안 3개, 목표 횟수 ≤ 평소 측정 빈도), 판정(기준선 30일, 표본 · 차이가 작으면 "아직 차이를 말하기 어려워요")
+화면 문구는 '실험', 코드 · API는 mission. 기능 명세 F-06, 설정값 표 3절, ERD `user_missions` · `mission_attempts`, API 명세 '미션', 디자인 `Mission-Suggest` · `Mission-Progress` · `Mission`.
 
-### 34. 실험 저장 · 진행 · 이벤트 (mission)
+### 33. 실험 제안 · 진행 · 판정 규칙 (mission, 순수 도메인, TDD)
+- 템플릿 M-01 ~ M-07은 코드의 enum (ERD의 `mission_templates` 표는 두지 않음: 판정 규칙이 코드라 표가 이름 목록뿐이 됨, 결정 기록)
+- **제안** (`MissionSuggester`): 입력은 활성 인사이트(유형 · subjectKey · 그룹), 평소 측정 빈도, 진행 중 실험, 오늘 이미 만든 제안
+  - 인사이트 → 템플릿: I-02 → M-01(가장 많이 오른 끼니), I-01 → M-01(끼니 구분 없음, I-02에서 M-01이 나오면 생략), I-03 → M-02, I-04 → M-03(가장 많이 오른 메뉴), I-05 → M-05(범위 밖 비율이 가장 높은 시간대), I-07 → M-07(저녁 시각 · 저녁 탄수 각각). I-06은 연결 템플릿 없음
+  - 영향도 = 그 인사이트에서 가장 높은 그룹 값 − 가장 낮은 그룹 값(mg/dL, 그룹이 하나면 0). 상승폭 · 공복 차이(mg/dL) 인사이트를 영향도 순으로 먼저, 비율(%)인 I-05는 그 뒤, 기록 습관(M-04 · M-06)은 마지막에 채움. 측정 빈도가 '하루 3회 이상' · 'CGM'이면 M-04 먼저, 아니면 M-06 먼저
+  - 하루(사용자 현지 날짜) 제안 최대 3개(`mission.max-suggestions-per-day`), 4번째는 만들지 않음. 진행 중이 2개(`mission.max-concurrent`)면 제안하지 않음. 진행 중이거나 오늘 이미 제안한 것(같은 템플릿 + 같은 대상)은 다시 제안하지 않음
+  - 목표 횟수 3번(`mission.default-target-count`), 측정이 필요한 실험(M-04 · M-05 · M-06 · M-07)은 측정 빈도 '하루 1회 미만'이면 2번(새 키 `mission.low-frequency-target-count`)
+- **기간**: 수락한 날(현지)이 1일째, 7일째까지 진행, 8일째 끝(`mission.default-days`)
+- **하루 수행** (`MissionJudge`): 실험 기간 안의 기록으로 수행한 날(현지 날짜)을 계산. 하루에 여러 번 해도 1번
+  - M-01: 이 실험에 넣은(`missionId`) 대상 끼니 식사, 탄수 정도가 시작 때 평소 정도(기준선 기간 그 끼니에서 가장 많이 적은 정도)보다 낮거나 적지 않았음
+  - M-02: 대상 끼니(없으면 아침 · 점심 · 저녁) 식사 뒤 60분 안(포함, `mission.walk.after-meal-minutes`)에 시작한 운동
+  - M-03: 이 실험에 넣은 식사의 메뉴가 대상 메뉴와 다름
+  - M-04: 대상 끼니 식사에 식후 값이 연결됨(짝 완성)
+  - M-05: 대상 시간대에 잰 혈당
+  - M-06: 그날 공복 기록
+  - M-07: 이 실험에 넣은 저녁이 기준 시각(`mission.early-dinner-cutoff-hour` 20) 전에 먹었거나(저녁 시각 실험) 탄수 '많이'가 아님(저녁 탄수 실험)
+- **상태**: 제안 `SUGGESTED` → 수락하면 바로 `IN_PROGRESS`(ERD의 `ACCEPTED`는 저장하지 않음) → 수행한 날이 목표 횟수에 닿으면 `COMPLETED`, 기간이 끝났는데 못 닿으면 `FAILED`. 제안 · 진행 중에서 그만두면 `DISMISSED`. 지난날의 제안은 `EXPIRED`
+- **결과** (`MissionResultJudge`)
+  - 상승폭 실험(M-01 · M-02 · M-03): 기준선 = 시작 전 30일(`mission.baseline-window-days`) 대상(끼니 · 메뉴)의 식전 · 식후가 모두 있는 짝 상승폭 평균, 결과 = 수행한 식사의 상승폭 평균
+  - 공복 실험(M-07): 기준선 = 시작 전 30일 공복 평균, 결과 = 수행한 저녁 다음 날 공복 평균
+  - 결과 표본에서 식후 · 공복 값이 저혈당 기준(`glucomate.safety.low-threshold`) 미만인 것은 뺌(`mission.low-excluded`)
+  - 판정: 결과 · 기준선 중 하나라도 3건(`mission.result.min-samples`) 미만 → `NOT_ENOUGH_DATA`("아직 차이를 말하기 어려워요"), 차이 10(`mission.result.min-diff-mg-dl`) 미만 → `NO_CLEAR_DIFFERENCE`, 결과가 낮으면 `IMPROVED`, 높으면 `HIGHER`(API 명세에 없던 값: 더 오른 것도 솔직하게)
+  - 기록 습관 실험(M-04 · M-05 · M-06)은 비교 없이 `HABIT`("7일 동안 3번 쟀어요")
+- 문구는 질문형 템플릿(디자인 "저녁 밥을 반 공기로 줄이면 내 혈당은 어떨까?"), 결과 문구는 관찰 표현만
+- **완료 기준**: 설정값 표 '테스트 경계'(3번째 수락 거부는 35번, 4번째 제안 안 함, 7일째 진행 · 8일째 끝, 하루 1회 미만이면 낮춤, 시작 시점 경계, 2건 · 3건, 9 · 10, 60분 포함 · 61분 제외, 저혈당 값 제외) 통과
+
+### 34. 실험 저장 · 진행 · 이벤트 (mission · record)
+- Flyway: `user_missions`(ERD + 대상 `target_key` · `target_label` · 평소 탄수 `usual_carbs_level` · 기준선 표본 수 · 시작일 `start_date` · 제안한 날 `suggested_on` · 결과 확인 시각), `mission_attempts`(실험 · 날짜당 한 줄: 수행한 날, 근거 기록)
+- record: 식사 기록 생성 · 수정에 `missionId`(선택). record는 mission을 부르지 않고 그대로 저장만 하고, mission이 자기 실험(사용자 · 진행 중 · 대상 끼니)인지 따져 아니면 무시
+- record 공개 서비스에 실험 판정용 읽기(`missionInput`: 식사(`missionId` 포함) · 짝 · 혈당 · 공복 · 운동)
+- 진행: 기록 이벤트(생성 · 수정 · 삭제 · 짝 완성)가 오면 그 사용자의 진행 중 실험을 기록으로 다시 계산(수정 · 삭제도 그대로 반영). 새로 수행한 날이면 `MissionDayPerformed` 발행 → reward가 `MISSION_DAY:{실험 id}:{날짜}`로 +3(하루 1회 · 상한 안)
+- 기간이 끝난 실험은 조회할 때와 매시 작업(`mission.close-cron`)에서 `FAILED`로
+- **완료 기준**: 식사 → 실험에 넣기 → 진행 반영 → 별사탕, 기록을 지우면 수행한 날에서 빠짐(별사탕은 회수하지 않음), 남의 실험 id를 넣은 식사는 무시
+
 ### 35. 실험 API (mission)
-### 36. AI 문구 다듬기 (Spring AI, 실패 · 3초 초과 시 템플릿 문구, 수치 · 메모 · 사용자 식별자 보내지 않음)
-### 37. 실험 화면 (앱, 디자인 `Mission-Suggest` · `Mission` · `Mission-Progress`)
+- `GET /missions?status=`(없으면 오늘 제안 · 진행 중 · 최근 끝난 것), 제안은 조회할 때 오늘 몫을 채움(인사이트 이벤트 구독 대신, 결정 기록)
+- `GET /missions/{id}`(기간의 날짜별 수행 · 수행한 식사(날짜 · 메뉴 · 상승폭)), `POST /missions/{id}/accept`(진행 중 2개면 `409 MISSION_LIMIT_EXCEEDED`, 지난 제안 · 끝난 것은 `409 MISSION_INVALID_STATE`), `POST /missions/{id}/dismiss`, `POST /missions/{id}/retry`(끝난 실험을 같은 내용으로 한 주 더, 디자인 '한 주 더 해보기'), `GET /missions/{id}/result`
+- 결과를 처음 본 끝난 실험(`COMPLETED` · `FAILED`)에 `MissionResultChecked` → reward `MISSION_RESULT:{id}` +10(상한 밖, 결과가 어떻든)
+- 남의 실험은 404
+
+### 36. AI 문구 다듬기 (Spring AI)
+- 제안을 만들 때 템플릿 제목을 다듬음. 보내는 것은 템플릿 문장뿐(혈당 수치 · 메모 · 메뉴 이름 · 사용자 식별자 없음). 실패 · 3초(`glucomate.ai.timeout`) 초과 · 금지어(예측, 치료, 개선 효과, 위험해요, 비정상, 약 용량 · 복용) 포함 · 너무 긺이면 템플릿 문구
+- 기본은 꺼짐(`glucomate.ai.enabled=false`): API 키가 생기면 켬
+
+### 37. 실험 화면 (앱)
+- 홈 실험 카드, 제안(`Mission-Suggest`: 이번 주에 해볼게요 · 다른 실험 보기 · 이번 주는 쉬게요), 진행(`Mission-Progress`: 요일별 체크 · 실험한 식사 · 그만두기), 결과(`Mission`: 평소 vs 실험 · 표본 적음 안내 · 한 주 더 · 다음 실험), 식사 적기의 '실험에 넣기'
+- 진행 화면의 "실험한 두 날 받은 별사탕 +6"은 뺌(하루 상한 때문에 실험별로 정확히 셀 수 없음)
 
 ## 4-6 복약 체크
 
