@@ -5,6 +5,8 @@ import java.time.ZoneId;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
@@ -39,6 +41,10 @@ public class UserProfile {
 	@Column(nullable = false)
 	private String measureFrequency = "DAILY_1_2";
 
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private Theme theme = Theme.SKY;
+
 	@Column(nullable = false)
 	private Instant createdAt;
 
@@ -63,6 +69,7 @@ public class UserProfile {
 		postMealTargetMin = settings.postMealTarget().min();
 		postMealTargetMax = settings.postMealTarget().max();
 		postMealAlarmMinutes = settings.postMealAlarmMinutes();
+		theme = settings.theme();
 		updatedAt = now;
 	}
 
@@ -72,7 +79,7 @@ public class UserProfile {
 
 	public ProfileSettings settings() {
 		return new ProfileSettings(ZoneId.of(timezone), new TargetRange(fastingTargetMin, fastingTargetMax),
-				new TargetRange(postMealTargetMin, postMealTargetMax), postMealAlarmMinutes);
+				new TargetRange(postMealTargetMin, postMealTargetMax), postMealAlarmMinutes, theme);
 	}
 
 }
