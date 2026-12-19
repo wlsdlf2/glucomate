@@ -16,6 +16,9 @@ import '../records/timeline.dart';
 import '../records/timeline_api.dart';
 import '../records/timeline_rows.dart';
 import '../records/write_routes.dart';
+import '../reward/star_balance.dart';
+import '../shop/room_screen.dart';
+import '../shop/shop_api.dart';
 import '../reward/wallet_api.dart';
 import 'home_text.dart';
 
@@ -40,6 +43,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         ref.invalidate(timelineProvider);
         ref.invalidate(insightProgressProvider);
         ref.invalidate(walletProvider);
+        ref.invalidate(roomProvider);
         setState(() {});
       },
     );
@@ -60,6 +64,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final fasting = timeline.value?.fasting;
     final nextInsight = nearestProgress(ref.watch(insightProgressProvider).value ?? const []);
     final balance = ref.watch(walletProvider).value?.balance;
+    final placements = ref.watch(roomProvider).value?.placedAssets ?? const <String, String>{};
     ref.watch(outboxItemsProvider);
     final hasStale = ref.watch(outboxSenderProvider).items.any((i) => i.isStale(now.toUtc()));
     return SafeArea(
@@ -86,7 +91,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                           child: Text(homeDateLabel(today), style: GmText.titleXl.copyWith(color: c.ink)),
                         ),
                         // 못 불러오면 숨긴다 (잔액은 다음에 다시 불러올 때 보임)
-                        if (balance != null) _StarBalance(balance: balance),
+                        if (balance != null) StarBalance(balance: balance),
                       ],
                     ),
                     const SizedBox(height: GmSpace.s4),
@@ -94,9 +99,19 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       UnsentBanner(text: '30일 넘게 보내지 못한 기록이 있어요', onTap: () => context.push(unsentPath)),
                       const SizedBox(height: GmSpace.s3),
                     ],
-                    MallangRoom(
-                      key: const Key('mallang-room'),
-                      line: mallangLine(now, fastingDone: fasting != null),
+                    Stack(
+                      children: [
+                        MallangRoom(
+                          key: const Key('mallang-room'),
+                          line: mallangLine(now, fastingDone: fasting != null),
+                          placements: placements,
+                        ),
+                        Positioned(
+                          right: GmSpace.s3,
+                          bottom: GmSpace.s3,
+                          child: _RoomButton(onPressed: () => context.push(roomPath)),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: GmSpace.s5),
                     Text('오늘 할 일', style: GmText.title.copyWith(color: c.ink)),
@@ -216,29 +231,30 @@ class _InsightProgressTile extends StatelessWidget {
   }
 }
 
-/// 별사탕 잔액 (디자인 S05 머리의 '별사탕 24')
-class _StarBalance extends StatelessWidget {
-  const _StarBalance({required this.balance});
+/// 방 오른쪽 아래의 '방 꾸미기' (작은 알약 버튼, 터치 영역 44)
+class _RoomButton extends StatelessWidget {
+  const _RoomButton({required this.onPressed});
 
-  final int balance;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Semantics(
-      label: '별사탕 $balance개',
-      excludeSemantics: true,
-      child: Container(
-        key: const Key('star-balance'),
-        padding: const EdgeInsets.symmetric(horizontal: GmSpace.s3, vertical: GmSpace.s1),
-        decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(GmRadius.pill)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.star_rounded, size: 18, color: c.star),
-            const SizedBox(width: GmSpace.s1),
-            Text('$balance', style: GmText.bodyStrong.copyWith(color: c.ink)),
-          ],
+    return Material(
+      color: c.surface,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onPressed,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: GmSize.minTouch),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: GmSpace.s4),
+            child: Center(
+              widthFactor: 1,
+              child: Text('방 꾸미기', style: GmText.bodyStrong.copyWith(color: c.ink)),
+            ),
+          ),
         ),
       ),
     );
