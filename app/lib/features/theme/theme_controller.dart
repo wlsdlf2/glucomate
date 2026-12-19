@@ -18,13 +18,18 @@ extension GmThemeIdServer on GmThemeId {
 
 /// 지금 화면 테마 (F-10). 로그인하면 프로필에서 불러오고, 로그아웃하면 하늘
 class ThemeController extends Notifier<GmThemeId> {
+  /// 로그아웃할 때마다 올린다. 요청을 보낸 뒤 바뀌었으면 늦게 온 응답을 버린다 (이전 사용자의 테마가 남지 않게)
+  int _generation = 0;
+
   @override
   GmThemeId build() => GmThemeId.defaultTheme;
 
   /// 실패하면(오프라인 등) 지금 테마를 그대로 둔다
   Future<void> load() async {
+    final generation = _generation;
     try {
-      state = GmThemeIdServer.fromServer(await ref.read(userApiProvider).theme());
+      final theme = GmThemeIdServer.fromServer(await ref.read(userApiProvider).theme());
+      if (generation == _generation) state = theme;
     } on ApiException {
       // 다음 앱 시작 때 다시 불러온다
     }
@@ -32,11 +37,15 @@ class ThemeController extends Notifier<GmThemeId> {
 
   /// 서버에 저장한 뒤 바꾼다. 실패하면 그대로 두고 예외를 던진다
   Future<void> choose(GmThemeId theme) async {
+    final generation = _generation;
     await ref.read(userApiProvider).updateTheme(theme.serverName);
-    state = theme;
+    if (generation == _generation) state = theme;
   }
 
-  void reset() => state = GmThemeId.defaultTheme;
+  void reset() {
+    _generation++;
+    state = GmThemeId.defaultTheme;
+  }
 }
 
 final themeProvider = NotifierProvider<ThemeController, GmThemeId>(ThemeController.new);

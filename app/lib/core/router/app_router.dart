@@ -9,20 +9,20 @@ import '../../features/insight/insight_detail_screen.dart';
 import '../../features/insight/insight_screen.dart';
 import '../../features/login/login_screen.dart';
 import '../../features/my/my_screen.dart';
+import '../../features/outbox/unsent_screen.dart';
 import '../../features/records/records_screen.dart';
 import '../../features/records/timeline.dart';
 import '../../features/records/timeline_rows.dart';
 import '../../features/records/write_routes.dart';
+import '../../features/shop/room_screen.dart';
+import '../../features/shop/shop_screen.dart';
+import '../../features/splash/splash_screen.dart';
+import '../../features/theme/theme_screen.dart';
 import '../../features/write/exercise_write_screen.dart';
 import '../../features/write/glucose_write_screen.dart';
 import '../../features/write/meal_write_screen.dart';
-import '../../features/splash/splash_screen.dart';
-import '../../features/outbox/unsent_screen.dart';
-import '../../features/shop/room_screen.dart';
-import '../../features/shop/shop_screen.dart';
 import '../widgets/gm_bottom_nav.dart';
 import 'redirect.dart';
-import '../../features/theme/theme_screen.dart';
 
 abstract final class Routes {
   static const splash = '/splash';
