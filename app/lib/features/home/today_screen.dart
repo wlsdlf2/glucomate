@@ -2,15 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/widgets/show_error.dart';
-import '../../core/widgets/gm_choice_chip.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/clock.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/gm_colors.dart';
 import '../../core/theme/gm_tokens.dart';
 import '../../core/widgets/gm_button.dart';
+import '../../core/widgets/gm_choice_chip.dart';
 import '../../core/widgets/mallang_room.dart';
+import '../../core/widgets/show_error.dart';
 import '../insight/insight.dart';
 import '../insight/insight_api.dart';
 import '../medication/medication.dart';
@@ -27,9 +27,9 @@ import '../records/timeline_api.dart';
 import '../records/timeline_rows.dart';
 import '../records/write_routes.dart';
 import '../reward/star_balance.dart';
+import '../reward/wallet_api.dart';
 import '../shop/room_screen.dart';
 import '../shop/shop_api.dart';
-import '../reward/wallet_api.dart';
 import 'home_text.dart';
 
 /// S05 홈(오늘 탭): 날짜, 말랑이 방, 오늘 할 일, 혈당 · 식사 적기.

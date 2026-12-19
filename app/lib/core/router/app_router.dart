@@ -2,13 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../features/medication/medication_schedule_screen.dart';
 import '../../features/auth/auth_providers.dart';
 import '../../features/consent/consent_screen.dart';
 import '../../features/home/today_screen.dart';
 import '../../features/insight/insight_detail_screen.dart';
 import '../../features/insight/insight_screen.dart';
 import '../../features/login/login_screen.dart';
+import '../../features/medication/medication_schedule_screen.dart';
 import '../../features/my/my_screen.dart';
 import '../../features/outbox/unsent_screen.dart';
 import '../../features/records/records_screen.dart';

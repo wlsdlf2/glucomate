@@ -132,7 +132,7 @@ class MedicationDayItem {
   final DateTime? checkedAt;
 
   /// 홈 · 알림에는 약 이름(별칭) 대신 시점만
-  String get title => '${slot == MedicationSlot.custom ? customTime : slot.label} 약';
+  String get title => '${slot == MedicationSlot.custom ? customTime ?? slot.label : slot.label} 약';
 
   String statusLine(DateTime Function(DateTime utc) toLocal) => switch (status) {
     'TAKEN' => '${formatTime(toLocal(checkedAt!))}에 먹었어요',
