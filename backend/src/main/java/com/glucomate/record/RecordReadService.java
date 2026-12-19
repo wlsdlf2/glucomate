@@ -62,7 +62,10 @@ public class RecordReadService {
 	 */
 	@Transactional(readOnly = true)
 	public InsightInput insightInput(long userId, Instant from, Instant to) {
-		var mealRecords = meals.findInRange(userId, from, to);
+		return insightInputOf(userId, from, to, meals.findInRange(userId, from, to));
+	}
+
+	private InsightInput insightInputOf(long userId, Instant from, Instant to, List<MealRecord> mealRecords) {
 		var names = favoriteNames(mealRecords);
 		var mealViews = mealRecords.stream()
 			.map(m -> new InsightInput.Meal(m.getId(), m.getMealType().name(), m.getEatenAt(),
@@ -104,9 +107,9 @@ public class RecordReadService {
 	 */
 	@Transactional(readOnly = true)
 	public MissionInput missionInput(long userId, Instant from, Instant to) {
-		var base = insightInput(userId, from, to);
-		var missionIds = meals.findInRange(userId, from, to)
-			.stream()
+		var mealRecords = meals.findInRange(userId, from, to);
+		var base = insightInputOf(userId, from, to, mealRecords);
+		var missionIds = mealRecords.stream()
 			.filter(m -> m.getMissionId() != null)
 			.collect(Collectors.toMap(MealRecord::getId, MealRecord::getMissionId));
 		var mealViews = base.meals()
