@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/core/api/api_exception.dart';
 import 'package:glucomate/features/auth/auth_api.dart';
@@ -158,5 +160,50 @@ void main() {
     await session.start();
 
     expect(notified, 1);
+  });
+
+  group('기기 등록', () {
+    test('준비 상태가 되면 기기를 등록하고, 로그아웃하면 토큰을 지우기 전에 기기를 지운다', () async {
+      final calls = <String>[];
+      session = Session(
+        store: store,
+        authApi: authApi,
+        userApi: userApi,
+        timezoneSync: timezoneSync,
+        onReady: () async => calls.add('register'),
+        beforeSignOut: () async => calls.add('unregister:${store.tokens != null}'),
+      );
+      store.tokens = _tokens;
+      when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => true);
+      when(() => authApi.logout(any())).thenAnswer((_) async {});
+
+      await session.start();
+      await session.signOut();
+
+      expect(calls, ['register', 'unregister:true']);
+    });
+
+    test('기기 지우기가 실패하거나 끝나지 않아도 로그아웃은 된다', () async {
+      for (final hook in <Future<void> Function()>[
+        () async => throw Exception('offline'),
+        () => Completer<void>().future,
+      ]) {
+        session = Session(
+          store: store,
+          authApi: authApi,
+          userApi: userApi,
+          timezoneSync: timezoneSync,
+          beforeSignOut: hook,
+          beforeSignOutTimeout: const Duration(milliseconds: 10),
+        );
+        store.tokens = _tokens;
+        when(() => authApi.logout(any())).thenAnswer((_) async {});
+
+        await session.signOut();
+
+        expect(store.tokens, isNull);
+        expect(session.status, SessionStatus.signedOut);
+      }
+    });
   });
 }

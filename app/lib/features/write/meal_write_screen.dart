@@ -18,9 +18,12 @@ import 'write_widgets.dart';
 
 /// S07 식사 적기. 끼니는 시간대로 기본값, 메뉴 · 탄수 정도는 고르지 않아도 된다. [edit]가 있으면 고치기 · 지우기
 class MealWriteScreen extends ConsumerStatefulWidget {
-  const MealWriteScreen({super.key, this.edit});
+  const MealWriteScreen({super.key, this.edit, this.initialMealType});
 
   final MealItem? edit;
+
+  /// 새 기록의 끼니 (끼니 확인 알림에서 열 때). 없으면 시각으로 고른다
+  final MealType? initialMealType;
 
   @override
   ConsumerState<MealWriteScreen> createState() => _MealWriteScreenState();
@@ -55,7 +58,11 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
             final form = MealForm.edit(edit);
             return form.copyWith(eatenAt: ref.read(localTimeProvider)(form.eatenAt));
           })()
-        : MealForm(clientRequestId: const Uuid().v4(), mealType: mealTypeFor(now), eatenAt: now);
+        : MealForm(
+            clientRequestId: const Uuid().v4(),
+            mealType: widget.initialMealType ?? mealTypeFor(now),
+            eatenAt: now,
+          );
     _menu.text = _form.menu;
   }
 
