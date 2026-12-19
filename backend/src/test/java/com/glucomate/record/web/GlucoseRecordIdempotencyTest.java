@@ -150,7 +150,10 @@ class GlucoseRecordIdempotencyTest {
 				.andExpect(status().isConflict())
 				.andReturn().getResponse().getContentAsString();
 
-		assertThat(response).doesNotContain("487").doesNotContain("168").doesNotContain("비밀메모-K2P");
+		// 응답의 traceId(16진수)에 숫자가 우연히 들어갈 수 있어 수치는 단어 경계로 찾는다
+		assertThat(response).doesNotContain("비밀메모-K2P");
+		LogAssertions.assertNoValue(response, 487);
+		LogAssertions.assertNoValue(response, 168);
 		assertThat(output.getAll().substring(start)).doesNotContain("비밀메모-K2P");
 		LogAssertions.assertNoValue(output.getAll().substring(start), 487);
 	}
