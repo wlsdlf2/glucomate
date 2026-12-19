@@ -88,13 +88,14 @@ public class MealRecordService {
 				command.carbsLevel(), command.source(), Micros.of(command.recordedAt()));
 		validate(input, now);
 		var replayed = IdempotentCreator.replay(records.findByUserIdAndClientRequestId(userId, command.clientRequestId()),
-				MealRecord::isDeleted, record -> record.sameContentAs(input), MealRecordService::viewOf);
+				MealRecord::isDeleted, record -> record.sameContentAs(input, command.missionId()), MealRecordService::viewOf);
 		if (replayed.isPresent()) {
 			return replayed.get();
 		}
 		var recordedAt = input.recordedAt() != null ? input.recordedAt() : Micros.of(now);
 		// 유니크 제약 위반을 이벤트 발행 전에 알 수 있게 바로 반영한다
-		var created = MealRecord.create(userId, command.clientRequestId(), input, recordedAt, Micros.of(now));
+		var created = MealRecord.create(userId, command.clientRequestId(), input, command.missionId(), recordedAt,
+				Micros.of(now));
 		favoriteMenus.link(created, Micros.of(now));
 		var record = records.saveAndFlush(created);
 		events.publishEvent(new MealRecorded(record.getId(), userId, record.getMealType().name(), record.getEatenAt(),
@@ -132,7 +133,7 @@ public class MealRecordService {
 		var input = new MealInput(update.mealType(), Micros.of(update.eatenAt()), update.menuText(), update.carbsG(),
 				update.carbsLevel(), null, null);
 		validate(input, now);
-		if (record.sameContentAs(input)) {
+		if (record.sameContentAs(input, record.getMissionId())) {
 			return viewOf(record);
 		}
 		var changes = new PairingChanges().meal(record.getEatenAt()).meal(input.eatenAt());

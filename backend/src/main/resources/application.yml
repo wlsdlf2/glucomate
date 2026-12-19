@@ -122,6 +122,28 @@ glucomate:
     ledger-max-page-size: 100
     # 지갑 잔액 = 원장 합 매일 확인 (UTC 19:30 = 서울 04:30, 인사이트 전체 재계산 뒤)
     reconcile-cron: "0 30 19 * * *"
+  mission:
+    # 설정값 표 3절 (가정값). 3번째 수락 거부 · 4번째 제안 안 함
+    max-concurrent: 2
+    max-suggestions-per-day: 3
+    # 수락한 날이 1일째, 7일째까지 진행 · 8일째 끝
+    default-days: 7
+    default-target-count: 3
+    # 측정 빈도 '하루 1회 미만'일 때 측정 실험의 목표 횟수 (설정값 표에 값이 없던 것, docs/decisions.md)
+    low-frequency-target-count: 2
+    # 기준선: 시작 전 30일
+    baseline-window-days: 30
+    result:
+      # 결과 · 기준선이 이보다 적으면 NOT_ENOUGH_DATA, 차이가 이보다 작으면 NO_CLEAR_DIFFERENCE (제안값)
+      min-samples: 3
+      min-diff-mg-dl: 10
+    walk:
+      # M-02: 식사 뒤 이 시간 안(포함)에 시작한 운동
+      after-meal-minutes: 60
+    # M-07 저녁 시각 실험: 이 시각 전에 먹은 저녁 (insight.dinner-fasting.cutoff-hour와 같은 값으로 둔다)
+    early-dinner-cutoff-hour: 20
+    # 기간이 끝난 진행 중 실험을 FAILED로 (매시 5분, UTC)
+    close-cron: "0 5 * * * *"
   insight:
     # 설정값 표 2절. 30일 전 포함 · 31일 전 제외
     window-days: 30

@@ -98,6 +98,38 @@ public class RecordReadService {
 		return new InsightInput(mealViews, pairViews, readingViews, fastingDays);
 	}
 
+	/**
+	 * 실험 판정용: 기간 [from, to)의 지워지지 않은 식사(넣은 실험 포함) · 짝 · 혈당 · 일별 공복 값(측정 시각 · 기록 id 포함) ·
+	 * 운동. 짝 · 공복 값은 인사이트와 같은 규칙.
+	 */
+	@Transactional(readOnly = true)
+	public MissionInput missionInput(long userId, Instant from, Instant to) {
+		var base = insightInput(userId, from, to);
+		var missionIds = meals.findInRange(userId, from, to)
+			.stream()
+			.filter(m -> m.getMissionId() != null)
+			.collect(Collectors.toMap(MealRecord::getId, MealRecord::getMissionId));
+		var mealViews = base.meals()
+			.stream()
+			.map(m -> new MissionInput.Meal(m.id(), m.mealType(), m.eatenAt(), m.carbsLevel(), m.favoriteMenuId(),
+					missionIds.get(m.id())))
+			.toList();
+		var fastingReadings = glucoseRecords.findFasting(userId, from, to)
+			.stream()
+			.map(r -> new GlucoseReading(r.getId(), r.getValueMgDl(), r.getMeasuredAt()))
+			.toList();
+		var fastingDays = fastingPicker.pick(fastingReadings, userService.zoneOf(userId))
+			.stream()
+			.map(day -> new MissionInput.FastingDay(day.date(), day.reading().valueMgDl(), day.reading().measuredAt(),
+					day.reading().id()))
+			.toList();
+		var exerciseViews = exercises.findInRange(userId, from, to)
+			.stream()
+			.map(e -> new MissionInput.Exercise(e.getId(), e.getStartedAt()))
+			.toList();
+		return new MissionInput(mealViews, base.pairs(), base.readings(), fastingDays, exerciseViews);
+	}
+
 	/** since 이후(포함) 시각의 지워지지 않은 기록(혈당 · 식사 · 운동)이 있는 사용자 (하루 1회 전체 재계산 대상) */
 	@Transactional(readOnly = true)
 	public List<Long> usersWithRecordsSince(Instant since) {
@@ -119,6 +151,23 @@ public class RecordReadService {
 		return glucoseRecords.findByIdInAndUserIdAndDeletedAtIsNull(ids, userId)
 			.stream()
 			.collect(Collectors.toMap(GlucoseRecord::getId, GlucoseRecord::getValueMgDl, (a, b) -> a));
+	}
+
+	/** 실험 판정에 쓰는 기록. 문자열 값은 API와 같은 코드 */
+	public record MissionInput(List<Meal> meals, List<InsightInput.Pair> pairs, List<InsightInput.Reading> readings,
+			List<FastingDay> fastingDays, List<Exercise> exercises) {
+
+		/** missionId는 식사를 넣은 실험 (검증 전 값), 없으면 null */
+		public record Meal(long id, String mealType, Instant eatenAt, String carbsLevel, Long favoriteMenuId,
+				Long missionId) {
+		}
+
+		public record FastingDay(LocalDate date, int valueMgDl, Instant measuredAt, long recordId) {
+		}
+
+		public record Exercise(long id, Instant startedAt) {
+		}
+
 	}
 
 	/** 인사이트 계산에 쓰는 기록. 문자열 값은 API와 같은 코드 (BREAKFAST, HIGH, FASTING …) */
