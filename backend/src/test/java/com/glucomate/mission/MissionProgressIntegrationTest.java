@@ -59,13 +59,22 @@ class MissionProgressIntegrationTest {
 
 	String access;
 
+	String socialToken;
+
 	long userId;
 
 	@BeforeEach
 	void setUp() throws Exception {
 		clock.setInstant(NOW);
-		access = new TestUsers(mockMvc).consented();
+		socialToken = "fake-" + UUID.randomUUID();
+		access = new TestUsers(mockMvc).consented(socialToken);
 		userId = userIdOf(access);
+	}
+
+	/** 시계를 옮기고 새 Access 토큰을 받는다 (30분이 지나면 만료) */
+	void moveClock(Instant instant) throws Exception {
+		clock.setInstant(instant);
+		access = new TestUsers(mockMvc).loggedIn(socialToken);
 	}
 
 	@Nested
@@ -99,7 +108,7 @@ class MissionProgressIntegrationTest {
 			post("/meal-records", linkedDinner("2026-12-16T10:00:00Z", "HIGH", missionId));
 			post("/meal-records", linkedDinner("2026-12-16T10:30:00Z", "LOW", null));
 			// 진행 계산이 끝난 것을 알기 위해 수행이 되는 기록을 마지막에 하나 넣는다
-			clock.setInstant(NOW.plus(Duration.ofDays(1)));
+			moveClock(NOW.plus(Duration.ofDays(1)));
 			post("/meal-records", linkedDinner("2026-12-17T10:00:00Z", "LOW", missionId));
 
 			awaitAttempts(missionId, 1);
@@ -136,7 +145,7 @@ class MissionProgressIntegrationTest {
 		@DisplayName("서로 다른 3일에 수행하면 목표 횟수에 닿아 끝남(COMPLETED)")
 		void completed() throws Exception {
 			for (int d = 0; d < 3; d++) {
-				clock.setInstant(NOW.plus(Duration.ofDays(d)));
+				moveClock(NOW.plus(Duration.ofDays(d)));
 				post("/meal-records", linkedDinner(STARTS.plus(Duration.ofDays(d)).plus(Duration.ofHours(10)).toString(),
 						"LOW", missionId));
 				awaitAttempts(missionId, d + 1);
