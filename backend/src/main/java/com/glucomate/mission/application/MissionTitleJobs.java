@@ -36,6 +36,11 @@ class MissionTitleJobs implements MissionTitlePolisher.Store {
 		this.clock = clock;
 	}
 
+	@jakarta.annotation.PreDestroy
+	void close() {
+		executor.shutdownNow();
+	}
+
 	@TransactionalEventListener
 	void on(MissionTitlePolisher.Requested event) {
 		executor.submit(() -> polisher.polish(event.missionIds()));
