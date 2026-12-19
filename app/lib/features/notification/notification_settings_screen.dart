@@ -26,11 +26,18 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
     setState(() => _busy = true);
     try {
       await action();
-      ref.invalidate(notificationSettingsProvider);
     } on ApiException catch (e) {
       if (mounted) showApiError(context, e);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('알림 설정을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요')));
+      }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      // 실패해도 서버에는 반영됐을 수 있어 다시 읽는다
+      if (mounted) {
+        ref.invalidate(notificationSettingsProvider);
+        setState(() => _busy = false);
+      }
     }
   }
 
@@ -83,7 +90,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
               ),
             const SizedBox(height: GmSpace.s3),
             Text(
-              '알림에는 질환명 · 약 이름 · 수치를 넣지 않아요. 하루 최대 4번, 답이 없는 알림은 저절로 줄어들어요.',
+              '알림에는 질환명 · 약 이름 · 수치를 넣지 않아요. 하루에 보내는 수는 정해져 있고, 답이 없는 알림은 저절로 줄어들어요.',
               style: GmText.bodySm.copyWith(color: c.inkSoft),
             ),
           ],

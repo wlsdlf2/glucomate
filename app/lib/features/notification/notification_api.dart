@@ -40,8 +40,12 @@ class NotificationApi {
   Future<void> deleteToken(String token) => callApi(() => _dio.delete<void>('/device-tokens', data: {'token': token}));
 
   /// 알림 열람 · 버튼 응답 (OPENED 등). 자동 빈도 조절에 쓰인다
-  Future<void> respond(String notificationId, String response) =>
-      callApi(() => _dio.post<void>('/notifications/$notificationId/responses', data: {'response': response}));
+  Future<void> respond(String notificationId, String response) => callApi(
+    () => _dio.post<void>(
+      '/notifications/${Uri.encodeComponent(notificationId)}/responses',
+      data: {'response': response},
+    ),
+  );
 }
 
 final notificationApiProvider = Provider<NotificationApi>((ref) => NotificationApi(ref.watch(dioProvider)));

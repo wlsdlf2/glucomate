@@ -28,7 +28,11 @@ class Session extends ChangeNotifier {
     required this._timezoneSync,
     this.onReady,
     this.beforeSignOut,
+    this.beforeSignOutTimeout = const Duration(seconds: 3),
   });
+
+  /// 기기 지우기가 오래 걸려도(오프라인 등) 로그아웃은 이만큼만 기다린다
+  final Duration beforeSignOutTimeout;
 
   /// 준비 상태가 될 때마다 (기기 토큰 등록)
   final Future<void> Function()? onReady;
@@ -70,7 +74,13 @@ class Session extends ChangeNotifier {
   /// 서버 로그아웃이 실패해도(오프라인 등) 기기의 토큰은 지운다
   Future<void> signOut() async {
     final tokens = await _store.read();
-    if (tokens != null && beforeSignOut != null) await beforeSignOut!();
+    if (tokens != null && beforeSignOut != null) {
+      try {
+        await beforeSignOut!().timeout(beforeSignOutTimeout);
+      } catch (_) {
+        // 기기 지우기가 실패하거나 늦어도 로그아웃은 막지 않는다
+      }
+    }
     if (tokens != null) {
       try {
         await _authApi.logout(tokens.refreshToken);
