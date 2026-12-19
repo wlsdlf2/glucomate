@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -173,11 +175,13 @@ class _GlucoseWriteScreenState extends ConsumerState<GlucoseWriteScreen> {
           ref,
           saved.queued ? queuedMessage : (_editing ? '고쳤어요' : savedMessage),
           reward: rewardFor(context, created: !_editing, queued: saved.queued, baselineId: baseline),
+          queued: saved.queued,
         );
         return;
       }
       // 안내는 이 화면 안에서 보여 준다. 새 경로로 바꾸면 go_router가 관리하는 이 화면이 스택에 남는다
       ref.invalidate(timelineProvider);
+      unawaited(refreshWalletSoon(ProviderScope.containerOf(context, listen: false)));
       setState(() {
         _saving = false;
         _saved = saved;

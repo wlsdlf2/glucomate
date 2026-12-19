@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -234,9 +236,17 @@ const savedMessage = '저장했어요';
 
 /// 저장 뒤: 타임라인 · 홈을 다시 불러오고, 화면을 닫고, 안내를 띄운다.
 /// [reward]가 별사탕 안내를 주면 '저장했어요'는 그것으로 바꾸고, 다른 안내(식후 알림 시각 등)는 끝난 뒤 이어서 띄운다
-void closeAfterSave(BuildContext context, WidgetRef ref, String message, {Future<String?>? reward}) {
+void closeAfterSave(
+  BuildContext context,
+  WidgetRef ref,
+  String message, {
+  Future<String?>? reward,
+  bool queued = false,
+}) {
   ref.invalidate(timelineProvider);
   final messenger = ScaffoldMessenger.of(context);
+  // 기기에 남긴 기록은 보낼 때 큐가 지갑을 새로 불러온다
+  if (reward == null && !queued) unawaited(refreshWalletSoon(ProviderScope.containerOf(context, listen: false)));
   Navigator.of(context).pop();
   messenger
     ..hideCurrentSnackBar()

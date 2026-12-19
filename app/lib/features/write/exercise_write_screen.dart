@@ -110,6 +110,7 @@ class _ExerciseWriteScreenState extends ConsumerState<ExerciseWriteScreen> {
         ref,
         queued ? queuedMessage : (_editing ? '고쳤어요' : savedMessage),
         reward: rewardFor(context, created: !_editing, queued: queued, baselineId: baseline),
+        queued: queued,
       );
     } on ApiException catch (e) {
       if (!mounted) return;

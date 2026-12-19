@@ -112,6 +112,7 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
             ? (_editing ? '고쳤어요' : savedMessage)
             : '${formatTime(ref.read(localTimeProvider)(alarmAt))}에 식후 혈당을 알려드릴게요',
         reward: rewardFor(context, created: !_editing, queued: saved.queued, baselineId: baseline),
+        queued: saved.queued,
       );
     } on ApiException catch (e) {
       if (!mounted) return;
