@@ -49,11 +49,20 @@ class MedicationApiIntegrationTest {
 
 	long userId;
 
+	String socialToken;
+
 	@BeforeEach
 	void setUp() throws Exception {
 		clock.setInstant(NOW);
-		access = new TestUsers(mockMvc).consented("fake-" + UUID.randomUUID());
+		socialToken = "fake-" + UUID.randomUUID();
+		access = new TestUsers(mockMvc).consented(socialToken);
 		userId = userIdOf(access);
+	}
+
+	/** 시계를 옮기고 새 Access 토큰을 받는다 (30분이 지나면 만료) */
+	void moveClock(Instant instant) throws Exception {
+		clock.setInstant(instant);
+		access = new TestUsers(mockMvc).loggedIn(socialToken);
 	}
 
 	static String schedule(String slot, String labels, String repeat, String days) {
@@ -108,7 +117,34 @@ class MedicationApiIntegrationTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
 				.andExpect(jsonPath("$.errors[*].field").value(org.hamcrest.Matchers.containsInAnyOrder("customTime",
-						"daysOfWeek")));
+						"daysOfWeek")))
+				.andExpect(jsonPath("$.errors[*].code").value(org.hamcrest.Matchers
+					.containsInAnyOrder("MEDICATION_TIME_REQUIRED", "MEDICATION_DAYS_ONE_DAY")));
+		}
+
+		@Test
+		@DisplayName("같은 시점을 동시에 만들어도 일정은 하나, 응답은 201 하나와 200 (500 없음)")
+		void concurrentSameSlot() throws Exception {
+			var pool = java.util.concurrent.Executors.newFixedThreadPool(4);
+			try {
+				var futures = new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+				for (int i = 0; i < 4; i++) {
+					futures.add(pool.submit(() -> perform(post("/medication-schedules", MORNING)).andReturn()
+						.getResponse()
+						.getStatus()));
+				}
+				var statuses = new java.util.ArrayList<Integer>();
+				for (var f : futures) {
+					statuses.add(f.get());
+				}
+				assertThat(statuses).containsOnly(201, 200).containsOnlyOnce(201);
+			}
+			finally {
+				pool.shutdown();
+			}
+			assertThat(jdbc.queryForObject("select count(*) from medication_schedules where user_id = ?", Integer.class,
+					userId))
+				.isEqualTo(1);
 		}
 
 		@Test
@@ -219,6 +255,23 @@ class MedicationApiIntegrationTest {
 				.andExpect(jsonPath("$.code").value("MEDICATION_DATE_NOT_EDITABLE"));
 			perform(put("/medication-logs", check(sunday, "2026-12-16", "TAKEN"))).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("MEDICATION_NOT_DUE"));
+		}
+
+		@Test
+		@DisplayName("지난 날짜는 그날 있던 일정 기준: 그 뒤에 지운 일정은 보이고, 그 뒤에 만든 일정은 안 보인다")
+		void pastDay() throws Exception {
+			long deleted = idOf(perform(post("/medication-schedules", MORNING)));
+			perform(put("/medication-logs", check(deleted, "2026-12-16", "TAKEN")));
+
+			moveClock(Instant.parse("2026-12-17T03:00:00Z"));
+			perform(delete("/medication-schedules/" + deleted));
+			perform(post("/medication-schedules", schedule("BEDTIME", "[]", "DAILY", "[]")));
+
+			perform(get("/medication-logs?date=2026-12-16")).andExpect(jsonPath("$.items.length()").value(1))
+				.andExpect(jsonPath("$.items[0].scheduleId").value(deleted))
+				.andExpect(jsonPath("$.items[0].status").value("TAKEN"));
+			perform(get("/medication-logs")).andExpect(jsonPath("$.items.length()").value(1))
+				.andExpect(jsonPath("$.items[0].slot").value("BEDTIME"));
 		}
 
 		@Test
