@@ -1,6 +1,11 @@
 package com.glucomate.user.profile;
 
 import java.time.Instant;
+import java.time.LocalTime;
+import java.util.List;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.ZoneId;
 
 import jakarta.persistence.Column;
@@ -46,6 +51,28 @@ public class UserProfile {
 	private Theme theme = Theme.SKY;
 
 	@Column(nullable = false)
+	private LocalTime wakeTime = LocalTime.of(7, 0);
+
+	@Column(nullable = false)
+	private LocalTime fastingTime = LocalTime.of(7, 30);
+
+	@Column(nullable = false)
+	private LocalTime breakfastTime = LocalTime.of(8, 0);
+
+	@Column(nullable = false)
+	private LocalTime lunchTime = LocalTime.of(12, 30);
+
+	@Column(nullable = false)
+	private LocalTime dinnerTime = LocalTime.of(19, 0);
+
+	@Column(nullable = false)
+	private LocalTime bedTime = LocalTime.of(23, 0);
+
+	@JdbcTypeCode(SqlTypes.ARRAY)
+	@Column(nullable = false)
+	private String[] alarmMeals = { "DINNER" };
+
+	@Column(nullable = false)
 	private Instant createdAt;
 
 	@Column(nullable = false)
@@ -75,6 +102,23 @@ public class UserProfile {
 
 	public String measureFrequency() {
 		return measureFrequency;
+	}
+
+	public RoutineSettings routine() {
+		return new RoutineSettings(wakeTime, fastingTime, breakfastTime, lunchTime, dinnerTime, bedTime,
+				List.of(alarmMeals), measureFrequency);
+	}
+
+	public void applyRoutine(RoutineSettings routine, Instant now) {
+		wakeTime = routine.wake();
+		fastingTime = routine.fasting();
+		breakfastTime = routine.breakfast();
+		lunchTime = routine.lunch();
+		dinnerTime = routine.dinner();
+		bedTime = routine.bed();
+		alarmMeals = routine.alarmMeals().toArray(String[]::new);
+		measureFrequency = routine.measureFrequency();
+		updatedAt = now;
 	}
 
 	public ProfileSettings settings() {

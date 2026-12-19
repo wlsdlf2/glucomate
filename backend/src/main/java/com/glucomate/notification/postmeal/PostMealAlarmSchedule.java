@@ -32,6 +32,14 @@ class PostMealAlarmSchedule {
 	protected PostMealAlarmSchedule() {
 	}
 
+	Long getMealRecordId() {
+		return mealRecordId;
+	}
+
+	Instant getAlarmAt() {
+		return alarmAt;
+	}
+
 	PostMealAlarmState state() {
 		return new PostMealAlarmState(alarmAt, sequence);
 	}
