@@ -150,9 +150,32 @@ GitHub 이슈로 하나씩 옮겨서 진행한다. 묶음 순서대로 하고, �
 ## 4-7 알림 발송
 
 ### 40. 기기 토큰 · FCM 발송
-### 41. 공복 · 끼니 확인 · 식후 측정 알림 스케줄러
+- `device_tokens`(user_id · platform ANDROID/IOS · token UNIQUE · last_seen_at), `POST /device-tokens` `{platform, token}`: 같은 토큰이면 주인 · 시각을 갱신(기기를 다른 계정으로 로그인한 경우), 형식이 틀리면 `400 DEVICE_TOKEN_INVALID`. `DELETE /device-tokens/{token}`(로그아웃)
+- `notification_logs`(ERD): type · meal_type · meal_record_id · schedule_id · status SCHEDULED/SENT/CANCELED/SKIPPED_BY_CAP · scheduled_at · sent_at · response · responded_at
+- 발송 포트 `PushSender`: 기본은 가짜(`glucomate.push.provider=fake`, 보낸 것을 메모리에만 남기고 로그는 유형 · 알림 id만), `fcm`이면 FCM HTTP v1(`GOOGLE_APPLICATION_CREDENTIALS` 서비스 계정, `FCM_PROJECT_ID`). 키 발급은 사용자 몫
+- FCM이 토큰을 모른다고 하면(UNREGISTERED · 404) 그 토큰을 지움
+- `POST /notifications/{id}/responses` `{response}`(OPENED · ACTION_LOW · ACTION_MEDIUM · ACTION_HIGH · ACTION_TAKEN · ACTION_MISSED · ACTION_SKIPPED_MEAL): 첫 응답만 남김, 남의 알림 404
+- 푸시 문구에 혈당 수치 · 약 이름 · 메모를 넣지 않음(제목 · 본문은 유형별 고정 문구 + 끼니 · 시점 이름). 데이터에 type · notificationId · mealType · mealRecordId · scheduleId
+
+### 41. 공복 · 끼니 확인 · 식후 측정 · 복약 · 실험 알림 스케줄러
+- 생활 시간은 프로필(`PATCH /users/me/profile`, API 명세): 기상 07:00 · 공복 측정 07:30 · 아침 08:00 · 점심 12:30 · 저녁 19:00 · 취침 23:00, 알림 대상 끼니(기본 저녁). 4-8 온보딩이 채움
+- 10분마다(`alarm.scheduler-interval-minutes`) 기기 토큰이 있는 사용자마다 순수 규칙 `AlarmPlanner`로 지금 보낼 알림을 고름: 예정 시각이 지났고 지난 30분 안(`alarm.send-window-minutes`, 서버가 멈췄다 켜져도 오래된 알림을 몰아 보내지 않게)이며 오늘 같은 알림(유형 · 끼니 · 식사 · 일정)을 보낸 적 없는 것
+  - 공복: 공복 측정 시각, 오늘 공복 기록이 없을 때
+  - 끼니 확인: 대상 끼니 시각 + 60분(`alarm.meal-check-delay-minutes`), 오늘 그 끼니 기록이 없을 때
+  - 식후 측정: 14번 예약(`post_meal_alarm_schedules.alarm_at`)
+  - 복약: 오늘 해당하고 체크 안 한 시점마다. 기상 직후 = 기상 시각, 식전 = 끼니 시각 − 30분, 식후 = 그 끼니 기록 시각(없으면 끼니 시각) + 30분, 취침 전 = 취침 시각, 직접 시각
+  - 실험: 진행 중 실험의 대상 끼니 시각 − 30분, 오늘 수행 전일 때(하루 1번)
+- 방해 금지 22:00 ~ 08:00(`alarm.quiet-hours`): 공복 · 식후 측정 · 복약은 사용자가 정한 시각이라 보냄, 끼니 확인 · 실험은 건너뜀
+- 하루 상한 4회(`alarm.daily-cap`, 복약은 세지 않고 상한을 넘어도 보냄). 같은 회차에 여럿이면 우선순위 복약 > 공복 · 식후 > 끼니 확인 > 실험, 넘친 것은 `SKIPPED_BY_CAP`으로 남김
+- 유형별 켜기/끄기 `GET / PATCH /notification-settings`(기본 모두 켬, 복약은 일정이 있을 때만 의미)
+
 ### 42. 측정 빈도 맞춤 · 기록 공백 대응 · 자동 빈도 조절
+- 측정 빈도 맞춤(기능 명세 표): 하루 1회 미만이면 공복 · 끼니 확인은 주 3회(월 · 수 · 금), 하루 3회 이상 · CGM은 끼니 확인 모든 끼니
+- 기록 공백: 마지막 기록 후 3~7일은 하루 1번 가치 상기(평소 알림 대신), 8~28일은 주 1번, 29일 이상은 푸시 중단(`reengage.stage-days`)
+- 자동 빈도 조절: 같은 유형(끼니 확인은 끼니별) 연속 5회 무응답이면 FULL → HALF(이틀에 한 번), 응답하면 한 단계씩 복구, 복약은 제외. `POST /notification-settings/reset-frequency`
+
 ### 43. 알림 받기 · 알림에서 바로 기록 (앱)
+- Firebase 설정 파일이 생기기 전까지는 푸시 토큰 공급자를 비워 두고(토큰 없음 → 등록 안 함) 나머지 흐름(토큰 등록 · 알림 설정 화면 · 알림 탭 → 해당 화면)을 만듦
 
 ## 4-8 남은 온보딩
 
