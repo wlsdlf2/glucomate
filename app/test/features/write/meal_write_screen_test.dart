@@ -173,7 +173,9 @@ void main() {
       when(missions.list).thenAnswer(
         (_) async => [
           Mission.fromJson(inProgressJson()),
-          Mission.fromJson(missionJson(id: 30, templateCode: 'M-06', status: 'IN_PROGRESS', linksMeal: false, targetMealType: null)),
+          Mission.fromJson(
+            missionJson(id: 30, templateCode: 'M-06', status: 'IN_PROGRESS', linksMeal: false, targetMealType: null),
+          ),
         ],
       );
     });

@@ -18,7 +18,17 @@ void main() {
   setUp(() => api = MockMissionApi());
 
   group('제안', () {
-    final second = missionJson(id: 12, templateCode: 'M-06', title: '일어나서 공복 혈당을 재 보면 어떨까?', reason: '기록이 쌓이면 내 기록에 맞춘 실험을 골라 드려요', linksMeal: false, comparison: 'HABIT', targetMealType: null, baseline: null, insightId: null);
+    final second = missionJson(
+      id: 12,
+      templateCode: 'M-06',
+      title: '일어나서 공복 혈당을 재 보면 어떨까?',
+      reason: '기록이 쌓이면 내 기록에 맞춘 실험을 골라 드려요',
+      linksMeal: false,
+      comparison: 'HABIT',
+      targetMealType: null,
+      baseline: null,
+      insightId: null,
+    );
 
     void stubSuggestions() => when(() => api.list()).thenAnswer(
       (_) async => [Mission.fromJson(missionJson()), Mission.fromJson(second), Mission.fromJson(inProgressJson(id: 9))],
@@ -68,7 +78,9 @@ void main() {
 
     testWidgets('진행 중 실험이 가득 찼으면 서버 안내', (tester) async {
       stubSuggestions();
-      when(() => api.accept(11)).thenThrow(const ServerException(statusCode: 409, code: 'MISSION_LIMIT_EXCEEDED', message: '동시에 할 수 있는 실험 수를 넘었어요.'));
+      when(() => api.accept(11)).thenThrow(
+        const ServerException(statusCode: 409, code: 'MISSION_LIMIT_EXCEEDED', message: '동시에 할 수 있는 실험 수를 넘었어요.'),
+      );
       await pumpScreen(tester, const MissionSuggestScreen(), missionApi: api);
 
       await tester.tap(find.text('이번 주에 해볼게요'));
@@ -140,7 +152,11 @@ void main() {
 
     testWidgets('끝난 실험이면 결과 보기', (tester) async {
       when(() => api.detail(11)).thenAnswer(
-        (_) async => MissionDetail.fromJson(detailJson(mission: missionJson(status: 'COMPLETED', successCount: 3, startDate: '2026-12-14', endDate: '2026-12-20'))),
+        (_) async => MissionDetail.fromJson(
+          detailJson(
+            mission: missionJson(status: 'COMPLETED', successCount: 3, startDate: '2026-12-14', endDate: '2026-12-20'),
+          ),
+        ),
       );
 
       await pumpScreen(tester, const MissionProgressScreen(id: 11), missionApi: api);
@@ -153,7 +169,8 @@ void main() {
   group('결과', () {
     testWidgets('머리말 · 제목 · 서버 문구 · 평소와 이번 주 값 · 표본 적음 안내 · 고지 문구', (tester) async {
       when(() => api.result(11)).thenAnswer((_) async => MissionResult.fromJson(resultJson()));
-      when(() => api.detail(11)).thenAnswer((_) async => MissionDetail.fromJson(detailJson(mission: missionJson(status: 'COMPLETED'))));
+      when(() => api.detail(11))
+          .thenAnswer((_) async => MissionDetail.fromJson(detailJson(mission: missionJson(status: 'COMPLETED'))));
 
       await pumpScreen(tester, const MissionResultScreen(id: 11), missionApi: api);
 
@@ -169,9 +186,12 @@ void main() {
 
     testWidgets('한 주 더 해보기: 같은 실험을 다시 시작하고 진행 화면으로', (tester) async {
       when(() => api.result(11)).thenAnswer((_) async => MissionResult.fromJson(resultJson()));
-      when(() => api.detail(11)).thenAnswer((_) async => MissionDetail.fromJson(detailJson(mission: missionJson(status: 'COMPLETED'))));
+      when(() => api.detail(11))
+          .thenAnswer((_) async => MissionDetail.fromJson(detailJson(mission: missionJson(status: 'COMPLETED'))));
       when(() => api.retry(11)).thenAnswer((_) async => Mission.fromJson(inProgressJson(id: 20, successCount: 0)));
-      when(() => api.detail(20)).thenAnswer((_) async => MissionDetail.fromJson(detailJson(mission: inProgressJson(id: 20, successCount: 0))));
+      when(
+        () => api.detail(20),
+      ).thenAnswer((_) async => MissionDetail.fromJson(detailJson(mission: inProgressJson(id: 20, successCount: 0))));
 
       await pumpScreen(tester, const MissionResultScreen(id: 11), missionApi: api);
       await tester.tap(find.text('한 주 더 해보기'));

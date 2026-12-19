@@ -8,9 +8,7 @@ void main() {
     test('비교 기준: 식후 상승폭은 "평소 저녁 평균 +62", 공복은 "평소 공복 평균 112", 습관 실험 · 기준 없음은 없음', () {
       expect(Mission.fromJson(missionJson()).baselineLine, '평소 저녁 평균 +62');
       expect(
-        Mission.fromJson(
-          missionJson(templateCode: 'M-03', targetMealType: null, targetLabel: '짜장면'),
-        ).baselineLine,
+        Mission.fromJson(missionJson(templateCode: 'M-03', targetMealType: null, targetLabel: '짜장면')).baselineLine,
         '평소 짜장면 평균 +62',
       );
       expect(
@@ -19,7 +17,10 @@ void main() {
         ).baselineLine,
         '평소 공복 평균 112',
       );
-      expect(Mission.fromJson(missionJson(templateCode: 'M-06', comparison: 'HABIT', baseline: null)).baselineLine, isNull);
+      expect(
+        Mission.fromJson(missionJson(templateCode: 'M-06', comparison: 'HABIT', baseline: null)).baselineLine,
+        isNull,
+      );
       expect(Mission.fromJson(missionJson(baseline: null)).baselineLine, isNull);
     });
 
