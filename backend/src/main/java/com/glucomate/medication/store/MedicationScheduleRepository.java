@@ -13,6 +13,8 @@ public interface MedicationScheduleRepository extends JpaRepository<MedicationSc
 
 	List<MedicationSchedule> findByUserIdAndActiveTrueOrderById(long userId);
 
+	List<MedicationSchedule> findByUserIdOrderById(long userId);
+
 	Optional<MedicationSchedule> findByIdAndUserIdAndActiveTrue(long id, long userId);
 
 	/** 같은 일정의 체크를 줄 세운다 (처음 체크 판정 · upsert) */

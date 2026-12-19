@@ -11,6 +11,8 @@ CREATE TABLE medication_schedules (
     -- 1 = 월 ~ 7 = 일 (ISO)
     days_of_week SMALLINT[]   NOT NULL DEFAULT '{}',
     active       BOOLEAN      NOT NULL DEFAULT TRUE,
+    -- 지운(비활성화한) 시각: 지난 날짜를 그날 있던 일정 기준으로 보여 줄 때
+    deactivated_at TIMESTAMPTZ,
     created_at   TIMESTAMPTZ  NOT NULL,
     updated_at   TIMESTAMPTZ  NOT NULL,
     CHECK ((slot = 'CUSTOM') = (custom_time IS NOT NULL))

@@ -93,6 +93,13 @@ class MedicationController {
 					: daysOfWeek.stream().map(DayOfWeek::of).collect(Collectors.toSet()));
 		}
 
+		/** 별칭(약 이름)은 개수만 */
+		@Override
+		public String toString() {
+			return "ScheduleRequest[slot=" + slot + ", repeat=" + repeat + ", labels="
+					+ (labels == null ? 0 : labels.size()) + "]";
+		}
+
 	}
 
 	record CheckRequest(@NotNull Long scheduleId, @NotNull LocalDate date,
@@ -113,6 +120,12 @@ class MedicationController {
 					s.daysOfWeek().stream().map(DayOfWeek::getValue).sorted().toList());
 		}
 
+		/** 별칭(약 이름)은 개수만 */
+		@Override
+		public String toString() {
+			return "ScheduleResponse[id=" + id + ", slot=" + slot + ", labels=" + labels.size() + "]";
+		}
+
 	}
 
 	record DayResponse(LocalDate date, List<LogResponse> items) {
@@ -126,6 +139,12 @@ class MedicationController {
 			var s = view.spec();
 			return new LogResponse(view.scheduleId(), s.slot(), s.slot().label(), s.customTime(), s.labels(),
 					view.status(), view.checkedAt());
+		}
+
+		/** 별칭(약 이름)은 개수만 */
+		@Override
+		public String toString() {
+			return "LogResponse[scheduleId=" + scheduleId + ", slot=" + slot + ", status=" + status + "]";
 		}
 
 	}

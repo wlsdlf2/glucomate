@@ -20,6 +20,7 @@ import com.glucomate.medication.MedicationChecked;
 import com.glucomate.medication.MedicationErrorCode;
 import com.glucomate.medication.domain.MedicationRules;
 import com.glucomate.medication.domain.ScheduleSpec;
+import com.glucomate.medication.store.MedicationLock;
 import com.glucomate.medication.store.MedicationLog;
 import com.glucomate.medication.store.MedicationLogRepository;
 import com.glucomate.medication.store.MedicationSchedule;
@@ -41,6 +42,8 @@ public class MedicationService {
 
 	private final MedicationRules rules;
 
+	private final MedicationLock lock;
+
 	private final UserService users;
 
 	private final ApplicationEventPublisher events;
@@ -48,10 +51,11 @@ public class MedicationService {
 	private final Clock clock;
 
 	MedicationService(MedicationScheduleRepository schedules, MedicationLogRepository logs, MedicationRules rules,
-			UserService users, ApplicationEventPublisher events, Clock clock) {
+			MedicationLock lock, UserService users, ApplicationEventPublisher events, Clock clock) {
 		this.schedules = schedules;
 		this.logs = logs;
 		this.rules = rules;
+		this.lock = lock;
 		this.users = users;
 		this.events = events;
 		this.clock = clock;
@@ -77,6 +81,7 @@ public class MedicationService {
 	/** 같은 자리에 같은 내용이 있으면 그 일정(created=false), 다른 내용이면 409 */
 	public Created create(long userId, ScheduleSpec input) {
 		var spec = valid(input);
+		lock.lock(userId);
 		var existing = active(userId);
 		for (var schedule : existing) {
 			if (schedule.spec().sameSlot(spec)) {
@@ -94,6 +99,7 @@ public class MedicationService {
 
 	/** 별칭 · 주기 · 요일 · 시각만 바꾼다 (시점은 그대로) */
 	public ScheduleView update(long userId, long id, ScheduleSpec input) {
+		lock.lock(userId);
 		var schedule = found(userId, id);
 		var current = schedule.spec();
 		var spec = valid(new ScheduleSpec(current.slot(), input.customTime(), input.labels(), input.repeat(),
@@ -111,14 +117,20 @@ public class MedicationService {
 		found(userId, id).deactivate(clock.instant());
 	}
 
-	/** 그날 해당하는 활성 일정과 체크 (date가 없으면 오늘) */
+	/**
+	 * 그날 해당하는 일정과 체크. 그날이 끝날 때 있던 일정(그날 지운 일정은 그날 체크했을 때만) 기준. 일정 내용은 지금 내용(고친 이력은
+	 * 남기지 않음)
+	 */
 	@Transactional(readOnly = true)
 	public List<LogView> day(long userId, LocalDate date) {
+		var zone = users.zoneOf(userId);
+		var dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant();
 		Map<Long, MedicationLog> checked = logs.findByUserIdAndScheduledDate(userId, date)
 			.stream()
 			.collect(Collectors.toMap(MedicationLog::getScheduleId, Function.identity()));
-		return active(userId).stream()
-			.filter(s -> s.spec().dueOn(date))
+		return schedules.findByUserIdOrderById(userId)
+			.stream()
+			.filter(s -> (s.presentAtEndOf(dayEnd) || checked.containsKey(s.getId())) && s.spec().dueOn(date))
 			.sorted(Comparator.comparing(MedicationSchedule::spec, DAY_ORDER))
 			.map(s -> {
 				var log = checked.get(s.getId());
@@ -159,10 +171,22 @@ public class MedicationService {
 		var violations = rules.validate(spec);
 		if (!violations.isEmpty()) {
 			throw new GlucomateException(CommonErrorCode.VALIDATION_FAILED, violations.stream()
-				.map(v -> new FieldViolation(v.field(), CommonErrorCode.VALIDATION_FAILED))
+				.map(v -> new FieldViolation(v.field(), fieldCode(v)))
 				.toList());
 		}
 		return spec;
+	}
+
+	private static MedicationErrorCode fieldCode(MedicationRules.Violation v) {
+		return switch (v.field() + ":" + v.code()) {
+			case "customTime:REQUIRED" -> MedicationErrorCode.MEDICATION_TIME_REQUIRED;
+			case "customTime:NOT_ALLOWED" -> MedicationErrorCode.MEDICATION_TIME_NOT_ALLOWED;
+			case "daysOfWeek:REQUIRED" -> MedicationErrorCode.MEDICATION_DAYS_REQUIRED;
+			case "daysOfWeek:NOT_ALLOWED" -> MedicationErrorCode.MEDICATION_DAYS_NOT_ALLOWED;
+			case "daysOfWeek:ONE_DAY" -> MedicationErrorCode.MEDICATION_DAYS_ONE_DAY;
+			case "labels:TOO_MANY" -> MedicationErrorCode.MEDICATION_LABELS_TOO_MANY;
+			default -> MedicationErrorCode.MEDICATION_LABEL_LENGTH;
+		};
 	}
 
 	private static boolean sameContent(ScheduleSpec a, ScheduleSpec b) {

@@ -56,6 +56,8 @@ public class MedicationSchedule {
 	@Column(nullable = false)
 	private boolean active;
 
+	private Instant deactivatedAt;
+
 	@Column(nullable = false)
 	private Instant createdAt;
 
@@ -86,6 +88,7 @@ public class MedicationSchedule {
 
 	public void deactivate(Instant now) {
 		this.active = false;
+		this.deactivatedAt = now;
 		this.updatedAt = now;
 	}
 
@@ -104,6 +107,11 @@ public class MedicationSchedule {
 
 	public boolean isActive() {
 		return active;
+	}
+
+	/** 그날(끝 시각 dayEnd 전)에 만들었고, 그날이 끝날 때까지 지우지 않았는지 */
+	public boolean presentAtEndOf(Instant dayEnd) {
+		return createdAt.isBefore(dayEnd) && (deactivatedAt == null || !deactivatedAt.isBefore(dayEnd));
 	}
 
 }
