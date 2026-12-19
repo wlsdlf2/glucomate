@@ -49,7 +49,6 @@ public class MissionService {
 	private static final int MAX_LIST = 50;
 
 	/** M-02 마지막 날 저녁 뒤 운동, M-07 마지막 날 저녁 다음 날 공복까지 */
-	private static final Duration READ_AFTER_END = Duration.ofDays(1);
 
 	private final UserMissionRepository missions;
 
@@ -229,7 +228,7 @@ public class MissionService {
 	private MissionRecords readForMission(UserMission mission) {
 		return records.read(mission.getUserId(),
 				mission.getStartsAt().minus(Duration.ofDays(settings.baselineWindowDays())),
-				mission.getEndsAt().plus(READ_AFTER_END));
+				mission.getEndsAt().plus(Duration.ofDays(MissionResultJudge.NEXT_DAY)));
 	}
 
 	private UserMission found(long userId, long id) {

@@ -17,6 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.glucomate.mission.MissionDayPerformed;
 import com.glucomate.mission.domain.MissionJudge;
+import com.glucomate.mission.domain.MissionResultJudge;
 import com.glucomate.mission.domain.MissionSettings;
 import com.glucomate.mission.domain.MissionStatus;
 import com.glucomate.mission.domain.PerformedDay;
@@ -37,7 +38,6 @@ public class MissionProgressService {
 	private static final Logger log = LoggerFactory.getLogger(MissionProgressService.class);
 
 	/** M-02: 기간 마지막 날 저녁 뒤 운동, M-07 결과용 다음 날 공복까지 읽는다 */
-	private static final Duration READ_AFTER_END = Duration.ofDays(1);
 
 	private final UserMissionRepository missions;
 
@@ -108,7 +108,7 @@ public class MissionProgressService {
 		var now = clock.instant();
 		var from = running.stream().map(UserMission::getStartsAt).min(Comparator.naturalOrder()).orElseThrow();
 		var to = running.stream().map(UserMission::getEndsAt).max(Comparator.naturalOrder()).orElseThrow();
-		var read = records.read(userId, from, to.plus(READ_AFTER_END));
+		var read = records.read(userId, from, to.plus(Duration.ofDays(MissionResultJudge.NEXT_DAY)));
 		var today = LocalDate.ofInstant(now, zone);
 		for (var mission : running) {
 			var active = mission.toActive(settings.defaultDays());
