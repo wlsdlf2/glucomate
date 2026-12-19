@@ -45,6 +45,8 @@ class RecordDayService {
 		if (!policy.onTime(action)) {
 			return;
 		}
+		// 다른 날 기록이 동시에 처리돼도(오프라인 기록을 한꺼번에 보낼 때) 서로의 날을 보고 세게 한다
+		grants.lockWallet(userId);
 		var day = action.effectiveAt().atZone(users.zoneOf(userId)).toLocalDate();
 		jdbc.update("insert into reward_record_days (user_id, local_date) values (?, ?) on conflict do nothing", userId,
 				Date.valueOf(day));
