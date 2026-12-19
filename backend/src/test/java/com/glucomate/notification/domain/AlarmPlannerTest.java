@@ -1,0 +1,263 @@
+package com.glucomate.notification.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+class AlarmPlannerTest {
+
+	static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+
+	static final LocalDate TODAY = LocalDate.of(2026, 12, 16);
+
+	static final AlarmSettings SETTINGS = new AlarmSettings(60, 30, LocalTime.of(22, 0), LocalTime.of(8, 0), 4, 30, 30);
+
+	/** 기상 07:00 · 공복 07:30 · 아침 08:00 · 점심 12:30 · 저녁 19:00 · 취침 23:00, 대상 끼니 저녁 */
+	static final Routine ROUTINE = new Routine(LocalTime.of(7, 0), LocalTime.of(7, 30), LocalTime.of(8, 0),
+			LocalTime.of(12, 30), LocalTime.of(19, 0), LocalTime.of(23, 0), Set.of("DINNER"));
+
+	final AlarmPlanner planner = new AlarmPlanner(SETTINGS);
+
+	static Instant at(int hour, int minute) {
+		return LocalDateTime.of(TODAY, LocalTime.of(hour, minute)).atZone(SEOUL).toInstant();
+	}
+
+	/** 사실 묶음 빌더: 기본은 아무 기록 · 알림 없음, 모든 유형 켬 */
+	static class Facts {
+
+		Routine routine = ROUTINE;
+
+		Set<AlarmType> enabled = EnumSet.allOf(AlarmType.class);
+
+		boolean fastingRecorded;
+
+		Map<String, Instant> meals = new HashMap<>();
+
+		List<AlarmFacts.PostMealDue> postMeals = new ArrayList<>();
+
+		List<AlarmFacts.MedicationDue> medications = new ArrayList<>();
+
+		List<AlarmFacts.MissionDue> missions = new ArrayList<>();
+
+		Set<String> sentKeys = new HashSet<>();
+
+		int sentCount;
+
+		AlarmFacts build() {
+			return new AlarmFacts(TODAY, SEOUL, routine, enabled, fastingRecorded, meals, postMeals, medications,
+					missions, sentKeys, sentCount);
+		}
+
+	}
+
+	List<String> sent(Facts facts, Instant now) {
+		return planner.plan(facts.build(), now).send().stream().map(Alarm::key).toList();
+	}
+
+	@Nested
+	class Fasting {
+
+		@Test
+		@DisplayName("공복 측정 시각이 지나면 공복 알림, 오늘 공복 기록이 있으면 없음")
+		void fasting() {
+			var facts = new Facts();
+			assertThat(sent(facts, at(7, 29))).isEmpty();
+			assertThat(sent(facts, at(7, 30))).containsExactly("FASTING:2026-12-16");
+
+			facts.fastingRecorded = true;
+			assertThat(sent(facts, at(7, 30))).isEmpty();
+		}
+
+		@ParameterizedTest(name = "예정 {0}분 뒤 → {1}")
+		@CsvSource({ "29, true", "30, false" })
+		@DisplayName("예정 시각에서 30분 안에만 보낸다 (서버가 멈췄다 켜져도 오래된 알림을 몰아 보내지 않게)")
+		void window(int minutesLate, boolean sends) {
+			assertThat(sent(new Facts(), at(7, 30).plusSeconds(minutesLate * 60L))).hasSize(sends ? 1 : 0);
+		}
+
+		@Test
+		@DisplayName("오늘 이미 보낸 알림은 다시 보내지 않고, 끈 유형도 보내지 않는다")
+		void dedupAndDisabled() {
+			var facts = new Facts();
+			facts.sentKeys.add("FASTING:2026-12-16");
+			assertThat(sent(facts, at(7, 40))).isEmpty();
+
+			var off = new Facts();
+			off.enabled = EnumSet.complementOf(EnumSet.of(AlarmType.FASTING));
+			assertThat(sent(off, at(7, 40))).isEmpty();
+		}
+
+	}
+
+	@Nested
+	class MealCheck {
+
+		@ParameterizedTest(name = "저녁 시각 + {0}분 → {1}")
+		@CsvSource({ "59, false", "60, true" })
+		@DisplayName("대상 끼니 시각 + 60분까지 기록이 없으면 끼니 확인")
+		void delay(int minutes, boolean sends) {
+			assertThat(sent(new Facts(), at(19, 0).plusSeconds(minutes * 60L)))
+				.isEqualTo(sends ? List.of("MEAL_CHECK:DINNER:2026-12-16") : List.of());
+		}
+
+		@Test
+		@DisplayName("오늘 그 끼니를 적었거나 대상 끼니가 아니면 없음")
+		void recordedOrNotTarget() {
+			var facts = new Facts();
+			facts.meals.put("DINNER", at(19, 10));
+			assertThat(sent(facts, at(20, 0))).isEmpty();
+
+			assertThat(sent(new Facts(), at(13, 30))).isEmpty();
+		}
+
+		@ParameterizedTest(name = "끼니 확인 {0} → {1}")
+		@CsvSource({ "20:59, true", "21:00, false", "06:59, false", "07:00, true" })
+		@DisplayName("방해 금지(22:00 ~ 08:00)에는 끼니 확인을 보내지 않는다")
+		void quietHours(LocalTime dinner, boolean sends) {
+			var facts = new Facts();
+			facts.fastingRecorded = true;
+			facts.routine = new Routine(ROUTINE.wake(), ROUTINE.fasting(), ROUTINE.breakfast(), ROUTINE.lunch(), dinner,
+					ROUTINE.bed(), Set.of("DINNER"));
+			var due = LocalDateTime.of(TODAY, dinner).plusMinutes(60).atZone(SEOUL).toInstant();
+
+			assertThat(sent(facts, due)).hasSize(sends ? 1 : 0);
+		}
+
+	}
+
+	@Nested
+	class PostMeal {
+
+		@Test
+		@DisplayName("식후 측정은 예약 시각에, 방해 금지 시간에도 보낸다 (사용자가 정한 시각)")
+		void postMeal() {
+			var facts = new Facts();
+			facts.postMeals.add(new AlarmFacts.PostMealDue(77, "DINNER", at(22, 30)));
+
+			assertThat(sent(facts, at(22, 29))).isEmpty();
+			var plan = planner.plan(facts.build(), at(22, 30));
+			assertThat(plan.send()).singleElement().satisfies(a -> {
+				assertThat(a.key()).isEqualTo("POST_MEAL:77");
+				assertThat(a.mealRecordId()).isEqualTo(77L);
+			});
+		}
+
+	}
+
+	@Nested
+	class Medication {
+
+		@ParameterizedTest(name = "{0} → {1}")
+		@CsvSource({ "WAKE_UP, 07:00", "BEFORE_BREAKFAST, 07:30", "AFTER_BREAKFAST, 08:30", "AFTER_LUNCH, 13:00",
+				"BEFORE_DINNER, 18:30", "AFTER_DINNER, 19:30", "BEDTIME, 23:00" })
+		@DisplayName("복약 시각: 기상 · 취침 시각, 식전은 끼니 − 30분, 식후는 끼니 + 30분 (끼니를 안 적었을 때)")
+		void slotTimes(String slot, LocalTime expected) {
+			var facts = new Facts();
+			facts.medications.add(new AlarmFacts.MedicationDue(5, slot, null, false));
+			var due = LocalDateTime.of(TODAY, expected).atZone(SEOUL).toInstant();
+
+			assertThat(sent(facts, due.minusSeconds(60))).isEmpty();
+			assertThat(sent(facts, due)).containsExactly("MEDICATION:5:2026-12-16");
+		}
+
+		@Test
+		@DisplayName("식후 시점은 그 끼니를 적었으면 먹은 시각 + 30분, 직접 시각은 그 시각")
+		void afterRecordedMealAndCustom() {
+			var facts = new Facts();
+			facts.meals.put("LUNCH", at(11, 50));
+			facts.medications.add(new AlarmFacts.MedicationDue(6, "AFTER_LUNCH", null, false));
+			facts.medications.add(new AlarmFacts.MedicationDue(7, "CUSTOM", LocalTime.of(12, 20), false));
+
+			assertThat(sent(facts, at(12, 20))).containsExactlyInAnyOrder("MEDICATION:6:2026-12-16",
+					"MEDICATION:7:2026-12-16");
+		}
+
+		@Test
+		@DisplayName("이미 체크한 시점은 보내지 않는다")
+		void checked() {
+			var facts = new Facts();
+			facts.medications.add(new AlarmFacts.MedicationDue(5, "BEDTIME", null, true));
+
+			assertThat(sent(facts, at(23, 0))).isEmpty();
+		}
+
+	}
+
+	@Nested
+	class Mission {
+
+		@Test
+		@DisplayName("진행 중 실험의 대상 끼니 시각 − 30분, 오늘 이미 했으면 없음")
+		void mission() {
+			var facts = new Facts();
+			facts.missions.add(new AlarmFacts.MissionDue(11, "DINNER", false));
+			assertThat(sent(facts, at(18, 30))).containsExactly("MISSION:11:2026-12-16");
+
+			var done = new Facts();
+			done.missions.add(new AlarmFacts.MissionDue(11, "DINNER", true));
+			assertThat(sent(done, at(18, 30))).isEmpty();
+		}
+
+	}
+
+	@Nested
+	class Cap {
+
+		@ParameterizedTest(name = "오늘 {0}번 보냈으면 → 보냄 {1}")
+		@CsvSource({ "3, 1", "4, 0" })
+		@DisplayName("하루 4번 넘게 보내지 않고 넘친 것은 SKIPPED_BY_CAP")
+		void cap(int alreadySent, int sends) {
+			var facts = new Facts();
+			facts.sentCount = alreadySent;
+
+			var plan = planner.plan(facts.build(), at(7, 30));
+
+			assertThat(plan.send()).hasSize(sends);
+			assertThat(plan.skipped()).hasSize(1 - sends);
+		}
+
+		@Test
+		@DisplayName("복약은 상한에 세지 않고 넘어도 보내며, 같은 회차에서는 우선순위 순(복약 > 공복 · 식후 > 끼니 확인 > 실험)")
+		void priority() {
+			var facts = new Facts();
+			facts.sentCount = 3;
+			facts.routine = new Routine(ROUTINE.wake(), ROUTINE.fasting(), ROUTINE.breakfast(), ROUTINE.lunch(),
+					LocalTime.of(19, 0), ROUTINE.bed(), Set.of("DINNER"));
+			facts.medications.add(new AlarmFacts.MedicationDue(5, "CUSTOM", LocalTime.of(20, 0), false));
+			facts.postMeals.add(new AlarmFacts.PostMealDue(77, "LUNCH", at(20, 0)));
+			facts.missions.add(new AlarmFacts.MissionDue(11, "DINNER", false));
+
+			var plan = planner.plan(facts.build(), at(20, 0));
+
+			assertThat(plan.send().stream().map(Alarm::key)).containsExactly("MEDICATION:5:2026-12-16", "POST_MEAL:77");
+			assertThat(plan.skipped().stream().map(Alarm::key)).containsExactly("MEAL_CHECK:DINNER:2026-12-16");
+		}
+
+	}
+
+	@Test
+	@DisplayName("설정값이 맞지 않으면 시작하지 않는다")
+	void settings() {
+		org.assertj.core.api.Assertions
+			.assertThatThrownBy(() -> new AlarmSettings(0, 30, LocalTime.of(22, 0), LocalTime.of(8, 0), 4, 30, 30))
+			.isInstanceOf(IllegalArgumentException.class);
+	}
+
+}
