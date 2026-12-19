@@ -36,7 +36,6 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
   String? _error;
 
   /// 식사 흐름에서 '먹었어요'를 고른 복약 시점 (저장 뒤 체크)
-  /// 식사 흐름에서 '먹었어요'를 고른 복약 시점
   final Set<int> _takenScheduleIds = {};
 
   /// 마지막으로 보낸 내용 (실패 뒤 다시 보낼 때 멱등 키를 바꿀지)
