@@ -8,4 +8,6 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
 
 	Optional<NotificationLog> findByIdAndUserId(long id, long userId);
 
+	Optional<NotificationLog> findByUserIdAndDedupKey(long userId, String dedupKey);
+
 }

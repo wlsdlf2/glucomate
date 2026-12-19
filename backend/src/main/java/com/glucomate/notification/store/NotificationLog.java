@@ -66,6 +66,16 @@ public class NotificationLog {
 		return log;
 	}
 
+	/** 보낸 결과 (SENT · FAILED · NO_DEVICE). 하루 상한은 SENT만 센다 */
+	public void delivered(String status, Instant now) {
+		this.status = status;
+		this.sentAt = "SENT".equals(status) ? now : null;
+	}
+
+	public String getStatus() {
+		return status;
+	}
+
 	/** 첫 응답만 남긴다 */
 	public boolean respond(String response, Instant now) {
 		if (this.response != null) {

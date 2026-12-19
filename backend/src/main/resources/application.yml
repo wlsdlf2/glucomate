@@ -89,6 +89,8 @@ glucomate:
     fcm:
       project-id: ${FCM_PROJECT_ID:unset}
       credentials: ${GOOGLE_APPLICATION_CREDENTIALS:unset}
+      connect-timeout: 5s
+      read-timeout: 10s
   profile:
     default-timezone: Asia/Seoul
   fasting:
