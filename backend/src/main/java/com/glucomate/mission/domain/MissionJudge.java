@@ -2,8 +2,8 @@ package com.glucomate.mission.domain;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -29,20 +29,20 @@ public class MissionJudge {
 	public MissionProgress progress(ActiveMission mission, MissionRecords records, ZoneId zone) {
 		var target = mission.target();
 		return switch (target.template()) {
-			case M01 -> byMeals(records, zone, linked(mission, records, zone).stream()
+			case M01 -> byMeals(zone, linked(mission, records, zone).stream()
 				.filter(m -> target.coversMeal(m.type()))
 				.filter(m -> carbsLowered(m.carbs(), mission.usualCarbs()))
 				.toList());
-			case M02 -> byMeals(records, zone, mealsInPeriod(mission, records, zone).stream()
+			case M02 -> byMeals(zone, mealsInPeriod(mission, records, zone).stream()
 				.filter(m -> target.coversMeal(m.type()))
 				.filter(m -> walkedAfter(m, records))
 				.toList());
-			case M03 -> byMeals(records, zone, linked(mission, records, zone).stream()
+			case M03 -> byMeals(zone, linked(mission, records, zone).stream()
 				.filter(m -> m.menuId() == null || !m.menuId().equals(target.menuId()))
 				.toList());
 			case M04 -> {
 				Set<Long> paired = records.pairs().stream().map(MissionRecords.Pair::mealId).collect(Collectors.toSet());
-				yield byMeals(records, zone, mealsInPeriod(mission, records, zone).stream()
+				yield byMeals(zone, mealsInPeriod(mission, records, zone).stream()
 					.filter(m -> target.coversMeal(m.type()))
 					.filter(m -> paired.contains(m.id()))
 					.toList());
@@ -58,7 +58,7 @@ public class MissionJudge {
 				.filter(f -> inPeriod(mission, f.measuredAt(), zone))
 				.map(f -> new PerformedDay(f.date(), "GLUCOSE", f.recordId(), f.measuredAt()))
 				.toList()), List.of());
-			case M07 -> byMeals(records, zone, linked(mission, records, zone).stream()
+			case M07 -> byMeals(zone, linked(mission, records, zone).stream()
 				.filter(m -> m.type() == MealKind.DINNER)
 				.filter(m -> MissionTarget.DINNER_TIME.equals(target.key())
 						? m.eatenAt().atZone(zone).getHour() < settings.earlyDinnerCutoffHour()
@@ -68,7 +68,7 @@ public class MissionJudge {
 	}
 
 	/** 수행한 날이 목표 횟수에 닿으면 끝남, 기간이 끝났는데 못 닿으면 못 채움 */
-	public MissionStatus statusAfter(ActiveMission mission, int performedDays, java.time.LocalDate today) {
+	public MissionStatus statusAfter(ActiveMission mission, int performedDays, LocalDate today) {
 		if (performedDays >= mission.targetCount()) {
 			return MissionStatus.COMPLETED;
 		}
@@ -118,7 +118,7 @@ public class MissionJudge {
 		return !at.isBefore(mission.startsAt()) && mission.period().contains(at.atZone(zone).toLocalDate());
 	}
 
-	private static MissionProgress byMeals(MissionRecords records, ZoneId zone, List<Meal> performed) {
+	private static MissionProgress byMeals(ZoneId zone, List<Meal> performed) {
 		var sorted = performed.stream().sorted(Comparator.comparing(Meal::eatenAt).thenComparing(Meal::id)).toList();
 		var days = firstPerDay(sorted.stream()
 			.map(m -> new PerformedDay(m.eatenAt().atZone(zone).toLocalDate(), "MEAL", m.id(), m.eatenAt()))
@@ -127,11 +127,11 @@ public class MissionJudge {
 	}
 
 	private static List<PerformedDay> firstPerDay(List<PerformedDay> days) {
-		var first = new TreeMap<java.time.LocalDate, PerformedDay>();
+		var first = new TreeMap<LocalDate, PerformedDay>();
 		for (var day : days) {
 			first.merge(day.date(), day, (a, b) -> b.performedAt().isBefore(a.performedAt()) ? b : a);
 		}
-		return new ArrayList<>(first.values());
+		return List.copyOf(first.values());
 	}
 
 }

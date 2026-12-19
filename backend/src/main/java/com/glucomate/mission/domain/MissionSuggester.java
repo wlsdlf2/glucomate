@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import com.glucomate.mission.domain.InsightCandidate.Group;
 import com.glucomate.user.MeasureFrequency;
@@ -58,8 +59,9 @@ public class MissionSuggester {
 		var ordered = fromInsights.stream()
 			.filter(c -> !(mealSpecificM01 && c.target().template() == MissionTemplate.M01
 					&& c.target().mealType() == null))
-			.sorted(Comparator.comparing(Candidate::ratio).thenComparing(Comparator.comparingInt(Candidate::impact).reversed()))
-			.collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+			.sorted(Comparator.comparing(Candidate::ratio)
+				.thenComparing(Comparator.comparingInt(Candidate::impact).reversed()))
+			.collect(Collectors.toCollection(ArrayList::new));
 		var habits = context.frequency().everyMeal() ? List.of(MissionTemplate.M04, MissionTemplate.M06)
 				: List.of(MissionTemplate.M06, MissionTemplate.M04);
 		for (var template : habits) {
