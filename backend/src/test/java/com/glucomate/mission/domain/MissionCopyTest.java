@@ -53,6 +53,17 @@ class MissionCopyTest {
 	}
 
 	@Test
+	@DisplayName("걷기 시간 · 식후 측정 시각은 설정값으로 쓴다 (60분 단위가 아니면 분으로)")
+	void numbersFromSettings() {
+		var other = new MissionCopy(new MissionSettings(2, 3, 7, 3, 2, 30, 3, 10, 60, 19, 70, 20, 90));
+
+		assertThat(other.title(target(MissionTemplate.M02, MealKind.LUNCH))).isEqualTo("점심 먹고 20분 걸으면 내 혈당은 어떨까?");
+		assertThat(other.title(target(MissionTemplate.M04, null))).isEqualTo("식사하고 90분 뒤 혈당을 재 보면 어떨까?");
+		assertThat(other.title(new MissionTarget(MissionTemplate.M07, MealKind.DINNER, "DINNER_TIME", null, null)))
+			.isEqualTo("저녁을 19시 전에 끝내면 다음 날 공복 혈당은 어떨까?");
+	}
+
+	@Test
 	@DisplayName("기록 습관 실험의 근거 문구는 인사이트 대신 기록 안내")
 	void habitReason() {
 		assertThat(copy.habitReason()).isEqualTo("기록이 쌓이면 내 기록에 맞춘 실험을 골라 드려요");

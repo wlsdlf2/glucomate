@@ -83,6 +83,17 @@ class MissionResultJudgeTest {
 		}
 
 		@Test
+		@DisplayName("기준선은 저혈당 기준 미만 값도 그대로 쓴다 (빼는 것은 결과 표본만: '성공으로 판정하지 않음')")
+		void baselineKeepsLowValues() {
+			var records = new Records();
+			var low = records.meal(MealKind.DINNER, day(-1, 19, 0));
+			records.pair(low, 60, 65);
+
+			assertThat(resultJudge.baseline(DINNER_CARBS.target(), records.build(), STARTS_AT))
+				.isEqualTo(new Stat(5, 1));
+		}
+
+		@Test
 		@DisplayName("메뉴 실험(M-03)의 기준선은 대상 메뉴를 먹은 식사")
 		void menuBaseline() {
 			var records = new Records();

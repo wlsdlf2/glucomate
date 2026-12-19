@@ -18,8 +18,8 @@ final class MissionSamples {
 
 	static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
-	/** 설정값 표 3절 + 저혈당 기준 70, 이른 저녁 기준 20시 */
-	static final MissionSettings SETTINGS = new MissionSettings(2, 3, 7, 3, 2, 30, 3, 10, 60, 20, 70);
+	/** 설정값 표 3절 + 저혈당 기준 70, 이른 저녁 기준 20시, 걷기 권유 15분, 식후 측정 목표 120분 */
+	static final MissionSettings SETTINGS = new MissionSettings(2, 3, 7, 3, 2, 30, 3, 10, 60, 20, 70, 15, 120);
 
 	/** 실험 시작: 2026-12-14(월) 09:00 서울 */
 	static final LocalDate START_DATE = LocalDate.of(2026, 12, 14);
