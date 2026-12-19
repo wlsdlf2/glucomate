@@ -20,6 +20,9 @@ VALUES ('PLANT_MONSTERA', 'PLANT', '몬스테라 화분', 20, 'FLOOR', 'plant_mo
        ('CUSHION', 'FURNITURE', '쿠션', 25, 'FLOOR', 'cushion', 50),
        ('LAMP_STAND', 'FURNITURE', '스탠드 조명', 35, 'FLOOR', 'lamp_stand', 60);
 
+-- 구매 원장 행의 detail에 아이템 코드를 남기므로 코드 길이(30)만큼 넓힌다
+ALTER TABLE reward_ledger ALTER COLUMN detail TYPE VARCHAR(30);
+
 -- 가진 아이템: 같은 아이템은 한 번만
 CREATE TABLE user_items
 (

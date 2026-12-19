@@ -50,6 +50,7 @@ public class ShopService {
 
 	/**
 	 * 같은 요청 ID · 같은 아이템이면 이미 한 구매를 돌려준다 (created = false), 다른 아이템이면 409.
+	 * 다시 보낸 응답의 잔액은 구매 당시가 아니라 지금 잔액이다 (앱이 그대로 화면에 보여 주므로)
 	 */
 	@Transactional
 	public PurchaseResult purchase(long userId, String itemCode, UUID clientRequestId) {
