@@ -115,6 +115,13 @@ glucomate:
     backfill-cutoff-hours: 24
     # 기기 입력 시각이 서버 수신 시각보다 이만큼 넘게 이르면 보상 없음 (기기 시계 조작 방지, API 명세)
     clock-skew-limit-days: 7
+    # GET /wallet의 최근 지급 수 (기록 직후 토스트용, 가정값)
+    recent-limit: 10
+    # GET /reward-ledger 기본 · 최대 size (API 명세 공통 규칙: size=20)
+    ledger-page-size: 20
+    ledger-max-page-size: 100
+    # 지갑 잔액 = 원장 합 매일 확인 (UTC 19:30 = 서울 04:30, 인사이트 전체 재계산 뒤)
+    reconcile-cron: "0 30 19 * * *"
   insight:
     # 설정값 표 2절. 30일 전 포함 · 31일 전 제외
     window-days: 30

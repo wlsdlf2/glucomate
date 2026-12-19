@@ -67,7 +67,8 @@ public class RewardGrantService {
 		return amount;
 	}
 
-	private void lockWallet(long userId) {
+	/** 사용자 지갑 행을 만들고 잠근다: 같은 사용자의 지급 · 기록한 날 처리를 한 줄로 세운다 (트랜잭션 끝까지) */
+	void lockWallet(long userId) {
 		jdbc.update("""
 				insert into user_wallets (user_id, balance, version, updated_at) values (?, 0, 0, ?)
 				on conflict (user_id) do nothing""", userId, Timestamp.from(clock.instant()));

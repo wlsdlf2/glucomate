@@ -21,7 +21,7 @@ public class RewardPolicy {
 	 * @param today 행동한 날(사용자 현지 날짜)에 이미 준 별사탕
 	 */
 	public int amountFor(RewardAction action, List<Grant> today, UserLimits limits) {
-		if (backfilled(action) || kindCapReached(action, today, limits)) {
+		if (!onTime(action) || kindCapReached(action, today, limits)) {
 			return 0;
 		}
 		int base = settings.baseAmount(action.reason());
@@ -32,10 +32,10 @@ public class RewardPolicy {
 		return Math.clamp(settings.dailyCap() - earned, 0, base);
 	}
 
-	/** 몰아 적기 · 기기 시계 조작: 기록은 저장하되 보상 없음 */
-	private boolean backfilled(RewardAction action) {
-		return action.effectiveAt().isBefore(action.recordedAt().minus(settings.backfillCutoff()))
-				|| action.recordedAt().isBefore(action.receivedAt().minus(settings.clockSkewLimit()));
+	/** 몰아 적기 · 기기 시계 조작이 아닌지. 아니면 기록은 저장하되 보상 없음 (주간 목표의 기록한 날로도 세지 않음) */
+	public boolean onTime(RewardAction action) {
+		return !(action.effectiveAt().isBefore(action.recordedAt().minus(settings.backfillCutoff()))
+				|| action.recordedAt().isBefore(action.receivedAt().minus(settings.clockSkewLimit())));
 	}
 
 	private boolean kindCapReached(RewardAction action, List<Grant> today, UserLimits limits) {

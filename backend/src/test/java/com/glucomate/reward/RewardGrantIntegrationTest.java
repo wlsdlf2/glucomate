@@ -43,6 +43,8 @@ class RewardGrantIntegrationTest {
 	/** 서울 2026-12-16 09:00 */
 	static final Instant NOW = Instant.parse("2026-12-16T00:00:00Z");
 
+	static final int WELCOME = 10;
+
 	@Autowired
 	MockMvc mockMvc;
 
@@ -65,6 +67,8 @@ class RewardGrantIntegrationTest {
 		access = new TestUsers(mockMvc).consented();
 		long glucose = post("/glucose-records", glucoseJson("OTHER", "2026-12-15T22:00:00Z"));
 		userId = jdbc.queryForObject("select user_id from glucose_records where id = ?", Long.class, glucose);
+		// 필수 동의를 마치면 받는 시작 선물(+10, 상한 밖)이 들어온 뒤에 시작한다
+		awaitLedger("WELCOME");
 	}
 
 	@Nested
@@ -207,15 +211,17 @@ class RewardGrantIntegrationTest {
 				LocalDate.class, userId, key);
 	}
 
+	/** 시작 선물을 뺀 잔액 */
 	int balance() {
 		List<Integer> rows = jdbc.queryForList("select balance from user_wallets where user_id = ?", Integer.class,
 				userId);
-		return rows.isEmpty() ? 0 : rows.getFirst();
+		return (rows.isEmpty() ? 0 : rows.getFirst()) - WELCOME;
 	}
 
+	/** 시작 선물을 뺀 원장 합 */
 	int ledgerSum() {
 		return jdbc.queryForObject("select coalesce(sum(amount), 0) from reward_ledger where user_id = ?",
-				Integer.class, userId);
+				Integer.class, userId) - WELCOME;
 	}
 
 	static String glucoseJson(String context, String measuredAt) {

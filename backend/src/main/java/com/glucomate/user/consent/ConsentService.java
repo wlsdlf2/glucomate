@@ -7,11 +7,13 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.glucomate.common.error.CommonErrorCode;
 import com.glucomate.common.error.GlucomateException;
+import com.glucomate.user.RequiredConsentsCompleted;
 
 /**
  * 필수 동의 완료 = 필수 항목마다 한 번이라도 동의한 행이 있음.
@@ -28,9 +30,12 @@ public class ConsentService {
 
 	private final Clock clock;
 
-	ConsentService(ConsentRepository consents, Clock clock) {
+	private final ApplicationEventPublisher events;
+
+	ConsentService(ConsentRepository consents, Clock clock, ApplicationEventPublisher events) {
 		this.consents = consents;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	@Transactional(readOnly = true)
@@ -62,9 +67,14 @@ public class ConsentService {
 	@Transactional
 	public ConsentStatus save(long userId, List<ConsentItem> items) {
 		validate(userId, items);
+		boolean completedBefore = isRequiredCompleted(userId);
 		var now = clock.instant();
 		items.forEach(item -> consents.save(Consent.of(userId, item.type(), item.version(), item.agreed(), now)));
-		return status(userId);
+		var status = status(userId);
+		if (!completedBefore && status.requiredCompleted()) {
+			events.publishEvent(new RequiredConsentsCompleted(userId));
+		}
+		return status;
 	}
 
 	private void validate(long userId, List<ConsentItem> items) {
