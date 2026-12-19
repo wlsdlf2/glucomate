@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 import com.glucomate.insight.InsightReadService;
 import com.glucomate.mission.domain.HourRange;
 import com.glucomate.mission.domain.InsightCandidate;
-import com.glucomate.mission.domain.MissionCopy;
 import com.glucomate.mission.domain.MissionResultJudge;
 import com.glucomate.mission.domain.MissionSettings;
 import com.glucomate.mission.domain.MissionStatus;
@@ -33,7 +32,7 @@ class MissionSuggestions {
 
 	private final MissionResultJudge resultJudge;
 
-	private final MissionCopy copy;
+	private final MissionTitles titles;
 
 	private final MissionSettings settings;
 
@@ -44,12 +43,12 @@ class MissionSuggestions {
 	private final UserService userService;
 
 	MissionSuggestions(UserMissionRepository missions, MissionSuggester suggester, MissionResultJudge resultJudge,
-			MissionCopy copy, MissionSettings settings, MissionRecordsReader records, InsightReadService insights,
+			MissionTitles titles, MissionSettings settings, MissionRecordsReader records, InsightReadService insights,
 			UserService userService) {
 		this.missions = missions;
 		this.suggester = suggester;
 		this.resultJudge = resultJudge;
-		this.copy = copy;
+		this.titles = titles;
 		this.settings = settings;
 		this.records = records;
 		this.insights = insights;
@@ -86,7 +85,7 @@ class MissionSuggestions {
 		var baselineRecords = records.read(userId, now.minus(Duration.ofDays(settings.baselineWindowDays())), now);
 		for (var plan : plans) {
 			var baseline = resultJudge.baseline(plan.target(), baselineRecords, now);
-			missions.save(UserMission.suggest(userId, plan, copy.title(plan.target()), baseline, today, now));
+			missions.save(UserMission.suggest(userId, plan, titles.title(plan.target()), baseline, today, now));
 		}
 	}
 
