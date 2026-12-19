@@ -37,6 +37,14 @@ void main() {
       );
     });
 
+    test('직접 시각인데 시각이 없으면 시점 이름으로 ("null 약" 아님)', () {
+      expect(MedicationDayItem.fromJson(logJson(slot: 'CUSTOM', slotLabel: '직접 시각')).title, '직접 시각 약');
+      expect(
+        MedicationDayItem.fromJson(logJson(slot: 'CUSTOM', slotLabel: '직접 시각', customTime: '21:30')).title,
+        '21:30 약',
+      );
+    });
+
     test('식사 흐름: 그 끼니의 식전 · 식후 시점 중 아직 체크하지 않은 것', () {
       final items = [
         MedicationDayItem.fromJson(logJson(scheduleId: 1, slot: 'AFTER_BREAKFAST')),

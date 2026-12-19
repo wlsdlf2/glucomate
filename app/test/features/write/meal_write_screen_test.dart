@@ -245,6 +245,31 @@ void main() {
       verify(() => meds.check(5, DateTime(2026, 12, 16), 'TAKEN', 'MEAL_FLOW')).called(1);
     });
 
+    testWidgets('그 끼니에 남은 시점이 둘이면(식전 · 식후) 각각 묻고 고른 것만 체크한다', (tester) async {
+      when(() => meds.day()).thenAnswer(
+        (_) async => MedicationDay.fromJson({
+          'date': '2026-12-16',
+          'items': [
+            logJson(scheduleId: 4, slot: 'BEFORE_DINNER', slotLabel: '저녁 식전'),
+            logJson(scheduleId: 5, slot: 'AFTER_DINNER', slotLabel: '저녁 식후'),
+          ],
+        }),
+      );
+      await pumpScreen(tester, const MealWriteScreen(), recordsApi: api, medicationApi: meds, pushed: true);
+
+      await tester.tap(find.text('저녁'));
+      await tester.pumpAndSettle();
+      expect(find.text('저녁 식전 약도 드셨어요?'), findsOneWidget);
+      expect(find.text('저녁 식후 약도 드셨어요?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('meal-medication-5')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('save')));
+      await tester.pumpAndSettle();
+
+      verify(() => meds.check(5, DateTime(2026, 12, 16), 'TAKEN', 'MEAL_FLOW')).called(1);
+      verifyNever(() => meds.check(4, any(), any(), any()));
+    });
+
     testWidgets('고르지 않으면 체크하지 않는다', (tester) async {
       await pumpScreen(tester, const MealWriteScreen(), recordsApi: api, medicationApi: meds, pushed: true);
 
