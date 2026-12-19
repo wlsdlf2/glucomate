@@ -25,6 +25,8 @@ import com.glucomate.notification.store.NotificationLogRepository;
 @Service
 public class NotificationDispatcher {
 
+	private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(NotificationDispatcher.class);
+
 	private final DeviceTokenRepository tokens;
 
 	private final NotificationLogRepository logs;
@@ -68,20 +70,38 @@ public class NotificationDispatcher {
 			return raced;
 		}
 		var withId = message.with("notificationId", id);
-		var devices = tx.execute(status -> tokens.findByUserId(userId));
-		boolean anySent = false;
-		for (var device : devices) {
-			var result = sender.send(device.getToken(), withId);
-			if (result == PushResult.SENT) {
-				anySent = true;
+		var outcome = "FAILED";
+		try {
+			var devices = tx.execute(status -> tokens.findByUserId(userId));
+			boolean anySent = false;
+			for (var device : devices) {
+				var result = sendTo(device.getToken(), withId);
+				if (result == PushResult.SENT) {
+					anySent = true;
+				}
+				else if (result == PushResult.UNREGISTERED) {
+					tx.executeWithoutResult(status -> tokens.deleteByToken(device.getToken()));
+				}
 			}
-			else if (result == PushResult.UNREGISTERED) {
-				tx.executeWithoutResult(status -> tokens.deleteByToken(device.getToken()));
-			}
+			outcome = devices.isEmpty() ? "NO_DEVICE" : anySent ? "SENT" : "FAILED";
 		}
-		var outcome = devices.isEmpty() ? "NO_DEVICE" : anySent ? "SENT" : "FAILED";
-		tx.executeWithoutResult(status -> logs.findById(id).orElseThrow().delivered(outcome, clock.instant()));
+		finally {
+			// 중간에 예외가 나도 SCHEDULED로 남기지 않는다
+			var finalOutcome = outcome;
+			tx.executeWithoutResult(status -> logs.findById(id).orElseThrow().delivered(finalOutcome, clock.instant()));
+		}
 		return id;
+	}
+
+	/** 발송기의 예상 밖 예외는 그 기기만 실패로 (토큰 · 문구는 로그에 남기지 않음) */
+	private PushResult sendTo(String token, PushMessage message) {
+		try {
+			return sender.send(token, message);
+		}
+		catch (RuntimeException e) {
+			log.warn("푸시 발송 예외 type={} error={}", message.get("type"), e.getClass().getSimpleName());
+			return PushResult.FAILED;
+		}
 	}
 
 	private Long existing(long userId, String key) {
