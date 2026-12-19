@@ -75,6 +75,9 @@ public class MealRecord {
 	@Column(nullable = false)
 	private Instant recordedAt;
 
+	/** 식사를 넣은 실험 (식사 적기의 '실험에 넣기'). 만들 때만 정하고 수정으로 바꾸지 않는다 */
+	private Long missionId;
+
 	@Version
 	@Column(nullable = false)
 	private Long version;
@@ -93,8 +96,8 @@ public class MealRecord {
 	/**
 	 * 새 식사 기록. 식후 알림은 없음 · 순번 0으로 시작하고, 저장 뒤 페어링 결과와 함께 계산한다 (알림이 생기면 순번 1).
 	 */
-	public static MealRecord create(long userId, UUID clientRequestId, MealInput input, Instant recordedAt,
-			Instant now) {
+	public static MealRecord create(long userId, UUID clientRequestId, MealInput input, Long missionId,
+			Instant recordedAt, Instant now) {
 		var record = new MealRecord();
 		record.userId = userId;
 		record.clientRequestId = clientRequestId;
@@ -107,6 +110,7 @@ public class MealRecord {
 		record.postMealAlarmAt = null;
 		record.postMealAlarmSeq = 0L;
 		record.recordedAt = recordedAt;
+		record.missionId = missionId;
 		record.createdAt = now;
 		record.updatedAt = now;
 		return record;
@@ -114,16 +118,17 @@ public class MealRecord {
 
 	/**
 	 * 같은 clientRequestId로 다시 온 요청이 처음과 같은 내용인지. 시각은 순간으로 비교하고,
-	 * 서버가 기본값을 채우는 source(APP) · recordedAt(받은 시각)은 요청에 있을 때만 비교한다.
+	 * 서버가 기본값을 채우는 source(APP) · recordedAt(받은 시각)은 요청에 있을 때만 비교한다. 넣은 실험도 같아야 한다.
 	 */
-	public boolean sameContentAs(MealInput input) {
+	public boolean sameContentAs(MealInput input, Long missionId) {
 		return mealType == input.mealType()
 				&& eatenAt.equals(input.eatenAt())
 				&& Objects.equals(menuText, input.menuText())
 				&& Objects.equals(carbsG, input.carbsG())
 				&& carbsLevel == input.carbsLevel()
 				&& (input.source() == null || source == input.source())
-				&& (input.recordedAt() == null || recordedAt.equals(input.recordedAt()));
+				&& (input.recordedAt() == null || recordedAt.equals(input.recordedAt()))
+				&& Objects.equals(this.missionId, missionId);
 	}
 
 	/**
@@ -156,6 +161,10 @@ public class MealRecord {
 
 	public void linkFavoriteMenu(Long favoriteMenuId) {
 		this.favoriteMenuId = favoriteMenuId;
+	}
+
+	public Long getMissionId() {
+		return missionId;
 	}
 
 	public Long getFavoriteMenuId() {
