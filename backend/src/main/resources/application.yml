@@ -83,6 +83,12 @@ glucomate:
     high-threshold: 300
   alarm:
     post-meal-minutes: 120
+  push:
+    # fake(기본): 보내지 않고 메모리에만, fcm: FCM HTTP v1 (키 발급은 사용자 몫, 키 파일은 커밋하지 않음)
+    provider: ${PUSH_PROVIDER:fake}
+    fcm:
+      project-id: ${FCM_PROJECT_ID:unset}
+      credentials: ${GOOGLE_APPLICATION_CREDENTIALS:unset}
   profile:
     default-timezone: Asia/Seoul
   fasting:
