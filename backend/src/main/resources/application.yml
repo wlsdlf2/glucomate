@@ -140,6 +140,8 @@ glucomate:
     walk:
       # M-02: 식사 뒤 이 시간 안(포함)에 시작한 운동
       after-meal-minutes: 60
+      # M-02 제목에 쓰는 걷기 시간 (기능 명세 '식후 15분 걷기', 판정은 운동 길이와 무관)
+      suggested-minutes: 15
     # M-07 저녁 시각 실험: 이 시각 전에 먹은 저녁 (insight.dinner-fasting.cutoff-hour와 같은 값으로 둔다)
     early-dinner-cutoff-hour: 20
     # 기간이 끝난 진행 중 실험을 FAILED로 (매시 5분, UTC)

@@ -20,7 +20,7 @@ public record MissionProperties(@Min(1) int maxConcurrent, @Min(1) int maxSugges
 	public record Result(@Min(1) int minSamples, @Min(1) int minDiffMgDl) {
 	}
 
-	public record Walk(@Min(1) int afterMealMinutes) {
+	public record Walk(@Min(1) int afterMealMinutes, @Min(1) int suggestedMinutes) {
 	}
 
 }
