@@ -233,6 +233,20 @@ class RewardApiIntegrationTest {
 			.isEqualTo(10);
 	}
 
+	@Test
+	@DisplayName("매일 확인: 원장이 비어 있는 지갑도 잔액을 0으로 고치고, 고친 시각은 서버 시계를 따른다")
+	void reconcileEmptyLedger() throws Exception {
+		new TestUsers(mockMvc).loggedIn();
+		long other = jdbc.queryForObject("select max(id) from users", Long.class);
+		jdbc.update("insert into user_wallets (user_id, balance, version, updated_at) values (?, 7, 0, now())", other);
+
+		reconciliation.run();
+
+		assertThat(jdbc.queryForMap("select balance, updated_at from user_wallets where user_id = ?", other))
+			.containsEntry("balance", 0)
+			.containsEntry("updated_at", Timestamp.from(clock.instant()));
+	}
+
 	void insertLedger(String key, int amount) {
 		jdbc.update("""
 				insert into reward_ledger (user_id, amount, reason, idempotency_key, local_date, created_at)
