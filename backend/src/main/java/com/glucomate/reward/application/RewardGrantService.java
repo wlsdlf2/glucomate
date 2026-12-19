@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.glucomate.medication.MedicationReadService;
 import com.glucomate.reward.domain.Grant;
 import com.glucomate.reward.domain.RewardAction;
 import com.glucomate.reward.domain.RewardPolicy;
@@ -31,12 +32,16 @@ public class RewardGrantService {
 
 	private final UserService users;
 
+	private final MedicationReadService medications;
+
 	private final Clock clock;
 
-	RewardGrantService(JdbcTemplate jdbc, RewardPolicy policy, UserService users, Clock clock) {
+	RewardGrantService(JdbcTemplate jdbc, RewardPolicy policy, UserService users, MedicationReadService medications,
+			Clock clock) {
 		this.jdbc = jdbc;
 		this.policy = policy;
 		this.users = users;
+		this.medications = medications;
 		this.clock = clock;
 	}
 
@@ -50,8 +55,8 @@ public class RewardGrantService {
 			return 0;
 		}
 		var localDate = action.effectiveAt().atZone(users.zoneOf(userId)).toLocalDate();
-		// 복약 시점 수는 복약 묶음(Phase 4 4-6)에서 채운다
-		var limits = new UserLimits(UserLimits.pairMealsFor(users.measureFrequencyOf(userId).everyMeal()), 0);
+		var limits = new UserLimits(UserLimits.pairMealsFor(users.measureFrequencyOf(userId).everyMeal()),
+				medications.dueCountOn(userId, localDate));
 		int amount = policy.amountFor(action, grantsOn(userId, localDate), limits);
 		if (amount == 0) {
 			return 0;

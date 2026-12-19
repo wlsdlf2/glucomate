@@ -131,7 +131,21 @@ GitHub 이슈로 하나씩 옮겨서 진행한다. 묶음 순서대로 하고, �
 ## 4-6 복약 체크
 
 ### 38. 복약 일정 · 체크 (서버, F-09)
+- 표: `medication_schedules`(시점 `slot` · `custom_time` · 별칭 `labels varchar[]` · 주기 `repeat_type` DAILY/DAYS_OF_WEEK/WEEKLY · `days_of_week smallint[]`(1=월 ~ 7=일) · `active`), `medication_logs`(`schedule_id` · `user_id` · `scheduled_date` · `status` TAKEN/MISSED · `source` NOTIFICATION/HOME/MEAL_FLOW · `checked_at`, UNIQUE(schedule_id, scheduled_date))
+- 사용 여부는 따로 저장하지 않고 **활성 일정이 있는지**로 봄(없으면 앱이 복약 화면 · 알림을 숨김, 결정 기록)
+- 일정 규칙(순수 도메인): CUSTOM이면 시각 필수 · 다른 시점이면 시각 없음, DAILY는 요일 없음 · DAYS_OF_WEEK는 요일 1개 이상 · WEEKLY는 요일 정확히 1개, 별칭은 3개까지 · 각 20자까지(`glucomate.medication.max-labels`, `label-max-length`), 활성 일정은 8개까지(`max-schedules`). 그날 해당하는지(DAILY 매일, 나머지는 요일)
+- 같은 시점(CUSTOM은 같은 시각)의 활성 일정은 하나. 같은 시점으로 다시 만들면 내용이 같으면 200 기존 일정, 다르면 `409 MEDICATION_SLOT_DUPLICATED`(생성 멱등을 시점으로, 결정 기록)
+- `PATCH /medication-schedules/{id}`는 별칭 · 주기 · 요일 · 시각만(시점은 못 바꿈), `DELETE`는 비활성화(체크 기록 보존). 남의 일정 404
+- `GET /medication-logs?date=`(없으면 오늘): 그날 해당하는 활성 일정마다 시점 · 시각 · 별칭 · 체크 상태(없으면 null) · 체크 시각
+- `PUT /medication-logs` `{scheduleId, date, status, source}`: (일정, 날짜)로 upsert, 오늘(사용자 현지)이 아니면 `400 MEDICATION_DATE_NOT_EDITABLE`, 그날 해당하지 않는 일정이면 `400 MEDICATION_NOT_DUE`. 처음 체크한 때만 `MedicationChecked` → reward `MEDICATION:{일정 id}:{날짜}` +1(먹었어요 · 못 먹었어요 모두, 하루 복약 몫 = 그날 해당하는 일정 수). 상태를 바꿔도 다시 주지 않음
+- reward의 하루 복약 몫은 medication 공개 서비스 `MedicationReadService.dueCountOn(userId, date)`
+- 로그 · 예외 메시지에 별칭(약 이름)을 남기지 않음. 문구에 복용 지시 · 꾸짖는 표현 없음
+
 ### 39. 복약 화면 (앱, 디자인 `Medication`)
+- 마이 › 복약 일정: 시점 고르기(칩) · 별칭(선택) · 매일/요일, 저장 · 삭제. 안내 "알림과 잠금 화면에는 약 이름이 나오지 않아요. 앱은 드셨는지만 적고, 복용 방법은 의료진·약사 안내를 따르세요."
+- 홈 '오늘 할 일'에 오늘 해당하는 복약 시점 타일(먹었어요 · 못 먹었어요, 체크하면 완료와 시각). 일정이 없으면 숨김
+- 식사 적기: 그 끼니의 식전 · 식후 복약 시점이 있고 아직 체크 안 했으면 "식후 약도 드셨어요?" 먹었어요 칩(저장할 때 `source: MEAL_FLOW`로 체크)
+- 온보딩 4/6 화면은 4-8에서
 
 ## 4-7 알림 발송
 
