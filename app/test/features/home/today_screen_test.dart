@@ -127,6 +127,7 @@ void main() {
 
     await pumpScreen(tester, const TodayScreen(), timelineApi: api, insightApi: insightApi);
 
+    await tester.scrollUntilVisible(find.text('자주 먹는 메뉴 반응까지 1번 남았어요'), 200);
     expect(find.text('자주 먹는 메뉴 반응까지 1번 남았어요'), findsOneWidget);
   });
 
