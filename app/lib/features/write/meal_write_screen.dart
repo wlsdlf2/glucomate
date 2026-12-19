@@ -6,6 +6,7 @@ import '../../core/api/api_exception.dart';
 import '../../core/clock.dart';
 import '../../core/widgets/gm_choice_chip.dart';
 import '../../core/widgets/gm_text_field.dart';
+import '../mission/mission_api.dart';
 import '../records/timeline.dart';
 import '../records/timeline_rows.dart';
 import '../reward/wallet_api.dart';
@@ -130,6 +131,14 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
     final now = ref.watch(clockProvider)();
     final carbsG = _form.carbsG;
     final favorites = ref.watch(favoriteMenusProvider).value ?? const <String>[];
+    // 새 기록만: 지금 고른 끼니와 이어지는 진행 중 실험
+    final mission = _editing
+        ? null
+        : ref
+              .watch(missionListProvider)
+              .value
+              ?.where((m) => m.inProgress && m.linksMeal && m.targetMealType == _form.mealType)
+              .firstOrNull;
     return WriteScaffold(
       title: _editing ? '식사 고치기' : '식사 적기',
       onDelete: _editing ? _delete : null,
@@ -178,6 +187,18 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
             padding: const EdgeInsets.only(top: 8),
             child: Text('탄수 ${carbsG}g로 적었어요. 정도를 고르면 바뀌어요.', style: Theme.of(context).textTheme.bodySmall),
           ),
+        if (mission != null) ...[
+          const WriteLabel('이번 주 실험과 연결할까요?'),
+          Text(mission.title, style: Theme.of(context).textTheme.bodyMedium),
+          CheckboxListTile(
+            key: const Key('meal-mission'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _form.missionId == mission.id,
+            title: Text('이번 ${mission.targetMealType!.label}을 실험에 넣기'),
+            onChanged: (checked) => setState(() => _form = _form.withMission(checked == true ? mission.id : null)),
+          ),
+        ],
         SettingsCard(
           rows: [
             SettingsRow(

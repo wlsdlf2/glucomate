@@ -110,6 +110,7 @@ class MissionApiIntegrationTest {
 				.andExpect(jsonPath("$.items[0].reason").value("지난 기록에서는 저녁 뒤 혈당이 가장 많이 올랐어요"))
 				.andExpect(jsonPath("$.items[0].linksMeal").value(true))
 				.andExpect(jsonPath("$.items[0].comparison").value("RISE"))
+				.andExpect(jsonPath("$.items[0].periodDays").value(7))
 				.andExpect(jsonPath("$.items[0].baseline.averageMgDl").value(62))
 				.andExpect(jsonPath("$.items[0].baseline.sampleSize").value(2));
 		}

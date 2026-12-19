@@ -10,6 +10,11 @@ import '../../core/widgets/gm_button.dart';
 import '../../core/widgets/mallang_room.dart';
 import '../insight/insight.dart';
 import '../insight/insight_api.dart';
+import '../mission/mission.dart';
+import '../mission/mission_api.dart';
+import '../mission/mission_progress_screen.dart';
+import '../mission/mission_result_screen.dart';
+import '../mission/mission_suggest_screen.dart';
 import '../outbox/outbox_providers.dart';
 import '../outbox/unsent_screen.dart';
 import '../records/timeline.dart';
@@ -42,6 +47,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       onResume: () {
         ref.invalidate(timelineProvider);
         ref.invalidate(insightProgressProvider);
+        ref.invalidate(missionListProvider);
         ref.invalidate(walletProvider);
         ref.invalidate(roomProvider);
         setState(() {});
@@ -63,6 +69,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final timeline = ref.watch(timelineProvider(today));
     final fasting = timeline.value?.fasting;
     final nextInsight = nearestProgress(ref.watch(insightProgressProvider).value ?? const []);
+    final mission = homeMission(ref.watch(missionListProvider).value ?? const []);
     final balance = ref.watch(walletProvider).value?.balance;
     final placements = ref.watch(roomProvider).value?.placedAssets ?? const <String, String>{};
     ref.watch(outboxItemsProvider);
@@ -79,6 +86,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               child: RefreshIndicator(
                 onRefresh: () {
                   ref.invalidate(insightProgressProvider);
+                  ref.invalidate(missionListProvider);
                   ref.invalidate(walletProvider);
                   return ref.refresh(timelineProvider(today).future);
                 },
@@ -119,6 +127,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       failed: timeline.hasError && !timeline.hasValue,
                       onRetry: () => ref.invalidate(timelineProvider(today)),
                     ),
+                    if (mission != null) ...[const SizedBox(height: GmSpace.s2), _MissionCard(mission: mission)],
                     if (nextInsight != null) ...[
                       const SizedBox(height: GmSpace.s2),
                       _InsightProgressTile(progress: nextInsight),
@@ -188,6 +197,65 @@ class _FastingTile extends ConsumerWidget {
               ),
               const SizedBox(height: GmSpace.s2),
               Text(detail, style: GmText.bodySm.copyWith(color: c.inkSoft)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 홈 실험 카드 (디자인 Main '이번 주 실험'): 결과 안내 → 진행 중 → 오늘 제안
+class _MissionCard extends StatelessWidget {
+  const _MissionCard({required this.mission});
+
+  final Mission mission;
+
+  Widget get _screen => mission.ended
+      ? MissionResultScreen(id: mission.id)
+      : mission.inProgress
+      ? MissionProgressScreen(id: mission.id)
+      : const MissionSuggestScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final label = mission.ended
+        ? '실험 결과가 나왔어요'
+        : mission.inProgress
+        ? '이번 주 실험'
+        : '이번 주 실험 제안';
+    return Material(
+      key: const Key('mission-card'),
+      color: c.primaryTint,
+      borderRadius: BorderRadius.circular(GmRadius.lg),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(GmRadius.lg),
+        // 탭 바 위로 연다 (실험 화면끼리는 서로 바꿔 연다)
+        onTap: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => _screen)),
+        child: Padding(
+          padding: const EdgeInsets.all(GmSpace.s4),
+          child: Row(
+            children: [
+              if (mission.inProgress) ...[
+                Column(
+                  children: [
+                    Text('${mission.dayNumber ?? 1}/${mission.periodDays}', style: GmText.title.copyWith(color: c.ink)),
+                    Text('일째', style: GmText.label.copyWith(color: c.inkSoft)),
+                  ],
+                ),
+                const SizedBox(width: GmSpace.s4),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: GmText.label.copyWith(color: c.inkSoft)),
+                    const SizedBox(height: GmSpace.s1),
+                    Text(mission.title, style: GmText.cardTitle.copyWith(color: c.ink)),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
