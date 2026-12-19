@@ -9,17 +9,18 @@ import '../../features/insight/insight_detail_screen.dart';
 import '../../features/insight/insight_screen.dart';
 import '../../features/login/login_screen.dart';
 import '../../features/my/my_screen.dart';
+import '../../features/outbox/unsent_screen.dart';
 import '../../features/records/records_screen.dart';
 import '../../features/records/timeline.dart';
 import '../../features/records/timeline_rows.dart';
 import '../../features/records/write_routes.dart';
+import '../../features/shop/room_screen.dart';
+import '../../features/shop/shop_screen.dart';
+import '../../features/splash/splash_screen.dart';
+import '../../features/theme/theme_screen.dart';
 import '../../features/write/exercise_write_screen.dart';
 import '../../features/write/glucose_write_screen.dart';
 import '../../features/write/meal_write_screen.dart';
-import '../../features/splash/splash_screen.dart';
-import '../../features/outbox/unsent_screen.dart';
-import '../../features/shop/room_screen.dart';
-import '../../features/shop/shop_screen.dart';
 import '../widgets/gm_bottom_nav.dart';
 import 'redirect.dart';
 
@@ -47,6 +48,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.consent, builder: (context, state) => const ConsentScreen()),
       GoRoute(path: unsentPath, builder: (context, state) => const UnsentScreen()),
       GoRoute(path: roomPath, builder: (context, state) => const RoomScreen()),
+      GoRoute(path: themePath, builder: (context, state) => const ThemeScreen()),
       GoRoute(path: shopPath, builder: (context, state) => const ShopScreen()),
       GoRoute(
         path: Routes.insightDetailPattern,

@@ -1,25 +1,77 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/gm_colors.dart';
+import '../../core/theme/gm_tokens.dart';
 import '../../core/widgets/gm_button.dart';
 import '../../core/widgets/gm_screen.dart';
 import '../auth/auth_providers.dart';
+import '../shop/room_screen.dart';
+import '../theme/theme_controller.dart';
+import '../theme/theme_screen.dart';
 
-/// S13 마이 · 설정. 지금은 로그아웃만 (설정 항목은 각 기능을 만들 때)
+/// S13 마이 · 설정. 지금은 꾸미기와 로그아웃 (다른 설정 항목은 각 기능을 만들 때)
 class MyScreen extends ConsumerWidget {
   const MyScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final theme = ref.watch(themeProvider);
     return GmScreen(
       key: const Key('screen-my'),
       title: '마이',
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: GmButton.secondary(
-          key: const Key('sign-out'),
-          label: '로그아웃',
-          onPressed: () => ref.read(sessionProvider).signOut(),
+      child: ListView(
+        children: [
+          Text('꾸미기', style: GmText.label.copyWith(color: c.inkSoft)),
+          const SizedBox(height: GmSpace.s2),
+          _Row(key: const Key('my-theme'), title: '화면 테마', value: theme.label, onTap: () => context.push(themePath)),
+          const SizedBox(height: GmSpace.s2),
+          _Row(key: const Key('my-room'), title: '말랑이의 방', onTap: () => context.push(roomPath)),
+          const SizedBox(height: GmSpace.s5),
+          GmButton.secondary(
+            key: const Key('sign-out'),
+            label: '로그아웃',
+            onPressed: () => ref.read(sessionProvider).signOut(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({super.key, required this.title, this.value, required this.onTap});
+
+  final String title;
+  final String? value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: c.surface,
+      borderRadius: BorderRadius.circular(GmRadius.md),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(GmRadius.md),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: GmSpace.s4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(title, style: GmText.bodyStrong.copyWith(color: c.ink)),
+                ),
+                if (value != null) Text(value!, style: GmText.body.copyWith(color: c.inkSoft)),
+                const SizedBox(width: GmSpace.s1),
+                Icon(Icons.chevron_right, color: c.inkSoft),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -52,6 +52,7 @@ void main() {
       (_) async => TimelineDay.fromJson({'date': '2026-12-16', 'timezone': 'Asia/Seoul', 'fasting': null, 'items': []}),
     );
     when(() => userApi.timezone()).thenAnswer((_) async => 'Asia/Seoul');
+    when(() => userApi.theme()).thenAnswer((_) async => 'SKY');
     when(() => authApi.logout(any())).thenAnswer((_) async {});
   });
 

@@ -16,6 +16,8 @@ import 'package:glucomate/features/shop/room.dart';
 import 'package:glucomate/features/shop/shop_api.dart';
 import 'package:glucomate/features/write/records_api.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:glucomate/features/auth/auth_providers.dart';
+import 'package:glucomate/features/user/user_api.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'memory_outbox_store.dart';
@@ -27,6 +29,8 @@ class MockRecordsApi extends Mock implements RecordsApi {}
 class MockWalletApi extends Mock implements WalletApi {}
 
 class MockShopApi extends Mock implements ShopApi {}
+
+class MockUserApi extends Mock implements UserApi {}
 
 /// 상점 · 방을 쓰지 않는 화면 테스트: 빈 방
 class _EmptyShopApi extends Mock implements ShopApi {
@@ -77,6 +81,7 @@ Future<void> pumpScreen(
   InsightApi? insightApi,
   WalletApi? walletApi,
   ShopApi? shopApi,
+  UserApi? userApi,
   OutboxSender? outbox,
   DateTime? now,
   DateTime Function()? clock,
@@ -92,6 +97,7 @@ Future<void> pumpScreen(
         insightApiProvider.overrideWithValue(insightApi ?? _EmptyInsightApi()),
         walletApiProvider.overrideWithValue(walletApi ?? _QuietWalletApi()),
         shopApiProvider.overrideWithValue(shopApi ?? _EmptyShopApi()),
+        userApiProvider.overrideWithValue(userApi ?? MockUserApi()),
         // 저장 뒤 지갑을 다시 볼 때 기다리지 않는다 (테스트가 끝난 뒤 남는 타이머가 없게)
         rewardSleepProvider.overrideWithValue((delay) async {}),
         // 기기 DB 대신 메모리 큐 (보내기는 하지 않음)
