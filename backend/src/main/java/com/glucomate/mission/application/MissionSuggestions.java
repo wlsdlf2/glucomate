@@ -3,6 +3,7 @@ package com.glucomate.mission.application;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
@@ -10,7 +11,6 @@ import org.springframework.stereotype.Component;
 import com.glucomate.insight.InsightReadService;
 import com.glucomate.mission.domain.HourRange;
 import com.glucomate.mission.domain.InsightCandidate;
-import com.glucomate.mission.domain.MissionCopy;
 import com.glucomate.mission.domain.MissionResultJudge;
 import com.glucomate.mission.domain.MissionSettings;
 import com.glucomate.mission.domain.MissionStatus;
@@ -33,7 +33,7 @@ class MissionSuggestions {
 
 	private final MissionResultJudge resultJudge;
 
-	private final MissionCopy copy;
+	private final MissionTitles titles;
 
 	private final MissionSettings settings;
 
@@ -43,17 +43,20 @@ class MissionSuggestions {
 
 	private final UserService userService;
 
+	private final org.springframework.context.ApplicationEventPublisher events;
+
 	MissionSuggestions(UserMissionRepository missions, MissionSuggester suggester, MissionResultJudge resultJudge,
-			MissionCopy copy, MissionSettings settings, MissionRecordsReader records, InsightReadService insights,
-			UserService userService) {
+			MissionTitles titles, MissionSettings settings, MissionRecordsReader records, InsightReadService insights,
+			UserService userService, org.springframework.context.ApplicationEventPublisher events) {
 		this.missions = missions;
 		this.suggester = suggester;
 		this.resultJudge = resultJudge;
-		this.copy = copy;
+		this.titles = titles;
 		this.settings = settings;
 		this.records = records;
 		this.insights = insights;
 		this.userService = userService;
+		this.events = events;
 	}
 
 	void expireAndFill(long userId, LocalDate today, Instant now) {
@@ -84,9 +87,15 @@ class MissionSuggestions {
 			return;
 		}
 		var baselineRecords = records.read(userId, now.minus(Duration.ofDays(settings.baselineWindowDays())), now);
+		var saved = new java.util.ArrayList<Long>();
 		for (var plan : plans) {
 			var baseline = resultJudge.baseline(plan.target(), baselineRecords, now);
-			missions.save(UserMission.suggest(userId, plan, copy.title(plan.target()), baseline, today, now));
+			// 잠금 안에서는 템플릿 제목으로 저장하고, AI 다듬기는 커밋 뒤 잠금 밖에서 (MissionTitlePolisher)
+			saved.add(missions.save(UserMission.suggest(userId, plan, titles.template(plan.target()), baseline, today, now))
+				.getId());
+		}
+		if (titles.active()) {
+			events.publishEvent(new MissionTitlePolisher.Requested(List.copyOf(saved)));
 		}
 	}
 

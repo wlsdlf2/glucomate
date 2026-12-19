@@ -63,6 +63,16 @@ class MissionCopyTest {
 			.isEqualTo("저녁을 19시 전에 끝내면 다음 날 공복 혈당은 어떨까?");
 	}
 
+	@ParameterizedTest(name = "{1}")
+	@MethodSource("titles")
+	@DisplayName("AI에 보내는 제목 틀은 대상 이름(끼니 · 메뉴 · 시간대)을 {대상}으로 비우고, 채우면 원래 제목이 된다")
+	void titleFrame(MissionTarget target, String expected) {
+		var frame = copy.titleFrame(target);
+
+		assertThat(frame.text()).doesNotContain("짜장면", "오후", "아침", "점심");
+		assertThat(frame.fill(frame.text())).isEqualTo(expected);
+	}
+
 	@Test
 	@DisplayName("기록 습관 실험의 근거 문구는 인사이트 대신 기록 안내")
 	void habitReason() {

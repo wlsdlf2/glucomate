@@ -20,6 +20,22 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
+  ai:
+    # 실험 제목 다듬기에만 쓴다. 키가 생기기 전에는 none(모델 빈 없음): AI_CHAT_MODEL=openai, OPENAI_API_KEY로 켬
+    model:
+      chat: ${AI_CHAT_MODEL:none}
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+    openai:
+      api-key: ${OPENAI_API_KEY:unset}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+      chat:
+        options:
+          model: ${OPENAI_CHAT_MODEL:gpt-4o-mini}
   modulith:
     events:
       # 처리 중 서버가 죽어 완료되지 않은 이벤트를 재시작 때 다시 처리한다 (리스너는 순번으로 중복을 거름)
@@ -147,6 +163,12 @@ glucomate:
     max-schedules: 8
     max-labels: 3
     label-max-length: 20
+  ai:
+    # 실험 제목 다듬기 (docs/phase4-issues.md 36번). 꺼져 있거나 모델이 없으면 템플릿 문구
+    enabled: ${AI_ENABLED:false}
+    # 이 시간이 지나면 템플릿 문구 (설정값 표 'AI 타임아웃' 제안값)
+    timeout: 3s
+    title-max-length: 60
   mission:
     # 설정값 표 3절 (가정값). 3번째 수락 거부 · 4번째 제안 안 함
     max-concurrent: 2

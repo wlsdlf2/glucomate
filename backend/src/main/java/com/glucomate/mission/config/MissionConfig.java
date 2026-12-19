@@ -1,5 +1,10 @@
 package com.glucomate.mission.config;
 
+import java.time.Duration;
+import java.util.Optional;
+
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -7,6 +12,10 @@ import org.springframework.context.annotation.Configuration;
 
 import com.glucomate.common.error.ErrorCodes;
 import com.glucomate.mission.MissionErrorCode;
+import com.glucomate.mission.application.MissionTitles;
+import com.glucomate.mission.application.SpringAiTextModel;
+import com.glucomate.mission.application.TextModel;
+import com.glucomate.mission.domain.PolishedTitleRule;
 import com.glucomate.mission.domain.MissionCopy;
 import com.glucomate.mission.domain.MissionJudge;
 import com.glucomate.mission.domain.MissionResultJudge;
@@ -48,6 +57,15 @@ class MissionConfig {
 	@Bean
 	MissionResultJudge missionResultJudge(MissionSettings settings) {
 		return new MissionResultJudge(settings);
+	}
+
+	/** AI가 꺼져 있거나 모델 빈이 없으면(spring.ai.model.chat=none) 템플릿 문구만 */
+	@Bean
+	MissionTitles missionTitles(MissionCopy copy, ObjectProvider<ChatModel> chatModel,
+			@Value("${glucomate.ai.enabled}") boolean enabled, @Value("${glucomate.ai.timeout}") Duration timeout,
+			@Value("${glucomate.ai.title-max-length}") int maxLength) {
+		Optional<TextModel> model = Optional.ofNullable(chatModel.getIfAvailable()).map(SpringAiTextModel::new);
+		return new MissionTitles(copy, new PolishedTitleRule(maxLength), model, enabled, timeout);
 	}
 
 	@Bean
