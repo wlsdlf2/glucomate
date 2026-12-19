@@ -64,6 +64,18 @@ void main() {
       );
     });
 
+    test('실험에 넣으면 실험 id를 함께 보내고, 내용 비교 · 새 멱등 키에도 남는다. 끼니를 바꾸면 빠진다', () {
+      final form = MealForm(clientRequestId: 'r', mealType: MealType.dinner, eatenAt: _at).withMission(11);
+
+      expect(form.toRequest(recordedAt: _now)['missionId'], 11);
+      expect(form.content['missionId'], 11);
+      expect(form.withClientRequestId('r2').missionId, 11);
+      expect(form.toggleCarbs(CarbsLevel.low).missionId, 11);
+      expect(form.copyWith(menu: '국수').missionId, 11);
+      expect(form.copyWith(mealType: MealType.lunch).missionId, isNull);
+      expect(form.withMission(null).toRequest(recordedAt: _now).containsKey('missionId'), isFalse);
+    });
+
     test('같은 탄수 정도를 다시 누르면 고른 것이 풀린다', () {
       final form = MealForm(clientRequestId: 'r', mealType: MealType.lunch, eatenAt: _at);
 

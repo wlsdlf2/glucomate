@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/core/api/api_exception.dart';
+import 'package:glucomate/features/mission/mission.dart';
 import 'package:glucomate/features/records/timeline.dart';
 import 'package:glucomate/features/write/meal_write_screen.dart';
 import 'package:glucomate/features/write/record_forms.dart';
@@ -9,6 +10,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../support/chips.dart';
 import '../../support/screen_harness.dart';
+import '../mission/mission_fixture.dart';
 
 void main() {
   late MockRecordsApi api;
@@ -161,5 +163,53 @@ void main() {
 
     expect(find.byKey(const Key('opener')), findsOneWidget);
     expect(find.text('연결되면 보낼게요'), findsOneWidget);
+  });
+
+  group('실험에 넣기', () {
+    late MockMissionApi missions;
+
+    setUp(() {
+      missions = MockMissionApi();
+      when(missions.list).thenAnswer(
+        (_) async => [
+          Mission.fromJson(inProgressJson()),
+          Mission.fromJson(
+            missionJson(id: 30, templateCode: 'M-06', status: 'IN_PROGRESS', linksMeal: false, targetMealType: null),
+          ),
+        ],
+      );
+    });
+
+    testWidgets('진행 중인 저녁 실험이 있으면 저녁을 고를 때만 실험에 넣기가 보이고, 체크하면 실험 id를 함께 보낸다', (tester) async {
+      await pumpScreen(tester, const MealWriteScreen(), recordsApi: api, missionApi: missions, pushed: true);
+      expect(find.text('이번 주 실험과 연결할까요?'), findsNothing);
+
+      await tester.tap(find.text('저녁'));
+      await tester.pumpAndSettle();
+      expect(find.text('이번 주 실험과 연결할까요?'), findsOneWidget);
+      expect(find.text('저녁 탄수화물을 한 단계 줄이면 내 혈당은 어떨까?'), findsOneWidget);
+      await tester.tap(find.text('이번 저녁을 실험에 넣기'));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('save')));
+      await tester.pumpAndSettle();
+
+      final form = verify(() => api.createMeal(captureAny())).captured.single as MealForm;
+      expect(form.missionId, 11);
+    });
+
+    testWidgets('체크하지 않거나 끼니를 바꾸면 실험 id를 보내지 않는다', (tester) async {
+      await pumpScreen(tester, const MealWriteScreen(), recordsApi: api, missionApi: missions, pushed: true);
+
+      await tester.tap(find.text('저녁'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('이번 저녁을 실험에 넣기'));
+      await tester.tap(find.text('아침'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('save')));
+      await tester.pumpAndSettle();
+
+      final form = verify(() => api.createMeal(captureAny())).captured.single as MealForm;
+      expect(form.missionId, isNull);
+    });
   });
 }
