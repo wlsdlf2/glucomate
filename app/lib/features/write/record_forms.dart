@@ -115,6 +115,7 @@ class MealForm {
     this.carbsG,
     this.recordId,
     this.version,
+    this.missionId,
   });
 
   /// 타임라인 값으로 채운다. 그램으로 적은 탄수는 정도를 새로 고르기 전까지 그대로 둔다
@@ -140,6 +141,10 @@ class MealForm {
   final CarbsLevel? carbs;
   final DateTime eatenAt;
 
+  /// '실험에 넣기'로 연결한 진행 중 실험 (새 기록만. 서버는 그 실험에서 이 식사를 센다)
+  final int? missionId;
+
+  /// 끼니를 바꾸면 실험 연결은 풀린다 (실험은 끼니마다 다름)
   MealForm copyWith({MealType? mealType, String? menu, DateTime? eatenAt}) => MealForm(
     clientRequestId: clientRequestId,
     mealType: mealType ?? this.mealType,
@@ -149,6 +154,19 @@ class MealForm {
     eatenAt: eatenAt ?? this.eatenAt,
     recordId: recordId,
     version: version,
+    missionId: mealType == null || mealType == this.mealType ? missionId : null,
+  );
+
+  MealForm withMission(int? id) => MealForm(
+    clientRequestId: clientRequestId,
+    mealType: mealType,
+    menu: menu,
+    carbs: carbs,
+    carbsG: carbsG,
+    eatenAt: eatenAt,
+    recordId: recordId,
+    version: version,
+    missionId: id,
   );
 
   /// 같은 것을 다시 누르면 고른 것이 풀린다. 정도를 고르면 그램으로 적은 값은 지운다 (둘 다 보내면 서버가 거절)
@@ -161,6 +179,7 @@ class MealForm {
     eatenAt: eatenAt,
     recordId: recordId,
     version: version,
+    missionId: missionId,
   );
 
   /// 저장 요청 내용 (멱등 키 · 입력 시각 빼고). 실패 뒤 내용이 바뀌었는지 볼 때 쓴다
@@ -168,8 +187,14 @@ class MealForm {
       toRequest(recordedAt: DateTime.utc(0))..removeWhere((key, _) => key == 'clientRequestId' || key == 'recordedAt');
 
   /// 같은 내용을 새 멱등 키로
-  MealForm withClientRequestId(String id) =>
-      MealForm(clientRequestId: id, mealType: mealType, menu: menu, carbs: carbs, eatenAt: eatenAt);
+  MealForm withClientRequestId(String id) => MealForm(
+    clientRequestId: id,
+    mealType: mealType,
+    menu: menu,
+    carbs: carbs,
+    eatenAt: eatenAt,
+    missionId: missionId,
+  );
 
   /// `PATCH /meal-records/{id}`: 수정 가능한 항목 전체 + 불러온 version (출처는 바꿀 수 없음)
   Map<String, Object?> toUpdateRequest() => {
@@ -189,6 +214,7 @@ class MealForm {
     'carbsLevel': carbs?.code,
     'source': 'APP',
     'recordedAt': _utc(recordedAt),
+    if (missionId != null) 'missionId': missionId,
   };
 }
 

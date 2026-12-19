@@ -22,6 +22,9 @@ public class FakePushSender implements PushSender {
 	/** 이 접두어로 시작하는 토큰은 발송 실패로 답한다 */
 	public static final String FAILING_PREFIX = "failing-";
 
+	/** 이 접두어로 시작하는 토큰은 예상 밖 예외를 던진다 */
+	public static final String THROWING_PREFIX = "throwing-";
+
 	private static final Logger log = LoggerFactory.getLogger(FakePushSender.class);
 
 	/** 토큰마다 최근 것만 */
@@ -36,6 +39,9 @@ public class FakePushSender implements PushSender {
 		}
 		if (token.startsWith(FAILING_PREFIX)) {
 			return PushResult.FAILED;
+		}
+		if (token.startsWith(THROWING_PREFIX)) {
+			throw new IllegalStateException("fake push failure");
 		}
 		var list = sent.computeIfAbsent(token, t -> new ArrayList<>());
 		synchronized (list) {

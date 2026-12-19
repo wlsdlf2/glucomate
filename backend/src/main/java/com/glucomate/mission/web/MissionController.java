@@ -65,12 +65,12 @@ class MissionController {
 
 	record MissionResponse(long id, String templateCode, String title, String reason, String status,
 			String targetMealType, String targetLabel, boolean linksMeal, String comparison, int targetCount,
-			int successCount, LocalDate startDate, LocalDate endDate, Integer dayNumber, Average baseline,
+			int periodDays, int successCount, LocalDate startDate, LocalDate endDate, Integer dayNumber, Average baseline,
 			boolean resultChecked, Long insightId) {
 
 		static MissionResponse of(MissionView v) {
 			return new MissionResponse(v.id(), v.templateCode(), v.title(), v.reason(), v.status(), v.targetMealType(),
-					v.targetLabel(), v.linksMeal(), v.comparison(), v.targetCount(), v.successCount(), v.startDate(),
+					v.targetLabel(), v.linksMeal(), v.comparison(), v.targetCount(), v.periodDays(), v.successCount(), v.startDate(),
 					v.endDate(), v.dayNumber(), Average.of(v.baseline()), v.resultChecked(), v.insightId());
 		}
 

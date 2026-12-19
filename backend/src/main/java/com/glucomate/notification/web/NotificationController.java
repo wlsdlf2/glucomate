@@ -83,6 +83,12 @@ class NotificationController {
 	}
 
 	record DeleteTokenRequest(@jakarta.validation.constraints.NotBlank String token) {
+
+		@Override
+		public String toString() {
+			return "DeleteTokenRequest[]";
+		}
+
 	}
 
 	record ResponseRequest(@NotNull AlarmResponse response) {

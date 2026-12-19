@@ -243,7 +243,7 @@ public class MissionService {
 				? (int) java.time.temporal.ChronoUnit.DAYS.between(m.getStartDate(), today) + 1 : null;
 		return new MissionView(m.getId(), template.code(), m.getTitle(), m.getReason(), m.getStatus().name(),
 				target.mealType() == null ? null : target.mealType().name(), target.label(), template.linksMeal(),
-				template.comparison().name(), m.getTargetCount(), m.getSuccessCount(), m.getStartDate(), endDate,
+				template.comparison().name(), m.getTargetCount(), settings.defaultDays(), m.getSuccessCount(), m.getStartDate(), endDate,
 				dayNumber, m.baseline(), m.getResultCheckedAt() != null, m.getInsightId());
 	}
 
@@ -255,12 +255,13 @@ public class MissionService {
 	 * @param targetLabel 대상 메뉴 · 시간대 이름
 	 * @param linksMeal 식사 적기에서 '실험에 넣기'를 보여 줄 실험인지
 	 * @param comparison RISE · FASTING · HABIT
+	 * @param periodDays 실험 기간 (설정 mission.default-days)
 	 * @param dayNumber 진행 중이면 오늘이 몇 일째
 	 * @param baseline 평소 값 (제안 · 시작 때 계산), 기록 습관 실험은 null
 	 */
 	public record MissionView(long id, String templateCode, String title, String reason, String status,
 			String targetMealType, String targetLabel, boolean linksMeal, String comparison, int targetCount,
-			int successCount, LocalDate startDate, LocalDate endDate, Integer dayNumber, Stat baseline,
+			int periodDays, int successCount, LocalDate startDate, LocalDate endDate, Integer dayNumber, Stat baseline,
 			boolean resultChecked, Long insightId) {
 	}
 

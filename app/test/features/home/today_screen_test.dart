@@ -8,9 +8,11 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../support/screen_harness.dart';
 import '../insight/insight_fixture.dart';
+import '../mission/mission_fixture.dart';
 import '../records/timeline_fixture.dart';
 
 import 'package:glucomate/features/insight/insight.dart';
+import 'package:glucomate/features/mission/mission.dart';
 
 void main() {
   late MockTimelineApi api;
@@ -101,7 +103,7 @@ void main() {
     verify(() => api.day(DateTime(2026, 12, 17))).called(1);
   });
 
-  testWidgets('방에 방 꾸미기 버튼이 있고, 약 · 실험은 아직 보이지 않는다', (tester) async {
+  testWidgets('방에 방 꾸미기 버튼이 있고, 약은 아직 · 실험은 없으면 보이지 않는다', (tester) async {
     when(() => api.day(any())).thenAnswer((_) async => TimelineDay.fromJson(dayJson()));
 
     await pumpScreen(tester, const TodayScreen(), timelineApi: api);
@@ -137,5 +139,36 @@ void main() {
     await pumpScreen(tester, const TodayScreen(), timelineApi: api);
 
     expect(find.byKey(const Key('insight-progress')), findsNothing);
+  });
+
+  group('실험 카드', () {
+    Future<void> pumpWith(WidgetTester tester, List<Map<String, dynamic>> missions) async {
+      when(() => api.day(any())).thenAnswer((_) async => TimelineDay.fromJson(dayJson()));
+      final missionApi = MockMissionApi();
+      when(missionApi.list).thenAnswer((_) async => missions.map(Mission.fromJson).toList());
+      await pumpScreen(tester, const TodayScreen(), timelineApi: api, missionApi: missionApi);
+      await tester.scrollUntilVisible(find.byKey(const Key('mission-card')), 200);
+    }
+
+    testWidgets('진행 중이면 며칠째와 제목', (tester) async {
+      await pumpWith(tester, [missionJson(id: 5), inProgressJson()]);
+
+      expect(find.text('3/7'), findsOneWidget);
+      expect(find.text('이번 주 실험'), findsOneWidget);
+      expect(find.text('저녁 탄수화물을 한 단계 줄이면 내 혈당은 어떨까?'), findsOneWidget);
+    });
+
+    testWidgets('결과를 아직 안 본 끝난 실험이 있으면 결과 안내가 먼저', (tester) async {
+      await pumpWith(tester, [inProgressJson(), missionJson(id: 4, status: 'COMPLETED', successCount: 3)]);
+
+      expect(find.text('실험 결과가 나왔어요'), findsOneWidget);
+    });
+
+    testWidgets('진행 중이 없고 제안만 있으면 제안 안내', (tester) async {
+      await pumpWith(tester, [missionJson(), missionJson(id: 4, status: 'FAILED', resultChecked: true)]);
+
+      expect(find.text('이번 주 실험 제안'), findsOneWidget);
+      expect(find.text('저녁 탄수화물을 한 단계 줄이면 내 혈당은 어떨까?'), findsOneWidget);
+    });
   });
 }
