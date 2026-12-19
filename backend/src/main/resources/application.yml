@@ -96,6 +96,25 @@ glucomate:
     after-max-minutes: 150
     after-target-minutes: 120
     breakfast-use-fasting: true
+  reward:
+    # 설정값 표 5절 지급 표 (가정값). 행동에만 주고 혈당 수치와 무관
+    fasting-recorded: 2
+    meal-recorded: 2
+    pair-completed: 3
+    medication-checked: 1
+    exercise-recorded: 1
+    mission-day: 3
+    mission-result: 10
+    weekly-goal: 5
+    # 한 주에 기록한 날이 이만큼 이상이면 주간 목표 달성 (설정값 표의 reward.weekly-goal.days)
+    weekly-goal-days: 3
+    welcome: 10
+    # 하루 총 상한 (실험 결과 · 주간 목표 · 시작 선물은 상한 밖)
+    daily-cap: 15
+    # 측정 · 식사 시각이 기기 입력 시각보다 이만큼 넘게 이르면 보상 없음 (몰아 적기)
+    backfill-cutoff-hours: 24
+    # 기기 입력 시각이 서버 수신 시각보다 이만큼 넘게 이르면 보상 없음 (기기 시계 조작 방지, API 명세)
+    clock-skew-limit-days: 7
   insight:
     # 설정값 표 2절. 30일 전 포함 · 31일 전 제외
     window-days: 30

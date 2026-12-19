@@ -89,6 +89,14 @@ public class UserService {
 	}
 
 	/**
+	 * 평소 측정 빈도. 측정 빈도 맞춤 · 짝 완성 별사탕 상한에 쓴다.
+	 */
+	@Transactional(readOnly = true)
+	public MeasureFrequency measureFrequencyOf(long userId) {
+		return MeasureFrequency.valueOf(profileService.measureFrequency(userId));
+	}
+
+	/**
 	 * 민감정보(건강정보) 동의가 유효한지. 철회했으면 기록 API는 HEALTH_CONSENT_REVOKED로 막는다.
 	 */
 	@Transactional(readOnly = true)

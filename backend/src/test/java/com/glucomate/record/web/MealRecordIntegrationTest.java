@@ -291,7 +291,8 @@ class MealRecordIntegrationTest {
 		void noMenuOrCarbs() {
 			var fields = Arrays.stream(MealRecorded.class.getRecordComponents()).map(c -> c.getName()).toList();
 
-			assertThat(fields).containsExactlyInAnyOrder("recordId", "userId", "mealType", "eatenAt", "source");
+			assertThat(fields).containsExactlyInAnyOrder("recordId", "userId", "mealType", "eatenAt", "source", "recordedAt",
+					"receivedAt");
 		}
 
 	}

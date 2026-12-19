@@ -91,7 +91,8 @@ public class ExerciseRecordService {
 		var record = records
 			.saveAndFlush(ExerciseRecord.create(userId, command.clientRequestId(), input, recordedAt, Micros.of(now)));
 		events.publishEvent(
-				new ExerciseRecorded(record.getId(), userId, record.getStartedAt(), record.getDurationMin()));
+				new ExerciseRecorded(record.getId(), userId, record.getStartedAt(), record.getDurationMin(),
+						record.getRecordedAt(), Micros.of(now)));
 		pairing.recalculate(userId, new PairingChanges().exercise(record.getStartedAt()));
 		return new CreateResult<>(viewOf(record), true);
 	}

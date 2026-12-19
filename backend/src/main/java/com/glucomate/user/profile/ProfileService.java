@@ -37,6 +37,11 @@ public class ProfileService {
 		return find(userId).settings();
 	}
 
+	@Transactional(readOnly = true)
+	public String measureFrequency(long userId) {
+		return find(userId).measureFrequency();
+	}
+
 	/**
 	 * 규칙에 맞지 않는 항목이 하나라도 있으면 아무것도 바꾸지 않고 400.
 	 */

@@ -129,7 +129,7 @@ class MealPairingService {
 			var transition = new PairTransition(before, context.pairOf(meal));
 			save(meal, transition, stored, now);
 			if (transition.newlyPaired()) {
-				events.publishEvent(new MealPaired(meal.getId(), userId, meal.getMealType().name(), meal.getEatenAt()));
+				events.publishEvent(pairedEvent(userId, meal, transition.after().orElseThrow(), now));
 			}
 			var situation = new MealAlarmSituation(meal.getEatenAt(), changes.eatenAtChanged(meal),
 					transition.pairedBefore(), transition.pairedNow());
@@ -281,6 +281,15 @@ class MealPairingService {
 					otherMealBetween.exists(meal, pair.after().measuredAt(), nearbyMeals));
 		}
 
+	}
+
+	/** 짝을 완성한 식후 값의 측정 시각, 식사 · 식후 값 중 늦은 입력 시각 (보상 판정용) */
+	private MealPaired pairedEvent(long userId, MealRecord meal, PairState pair, Instant now) {
+		var after = glucoseRecords.findById(pair.afterGlucoseId()).orElseThrow();
+		var recordedAt = meal.getRecordedAt().isAfter(after.getRecordedAt()) ? meal.getRecordedAt()
+				: after.getRecordedAt();
+		return new MealPaired(meal.getId(), userId, meal.getMealType().name(), meal.getEatenAt(),
+				after.getMeasuredAt(), recordedAt, Micros.of(now));
 	}
 
 	private static boolean isBreakfast(MealRecord meal) {

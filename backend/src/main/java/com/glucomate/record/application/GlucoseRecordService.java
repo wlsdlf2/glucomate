@@ -99,7 +99,7 @@ public class GlucoseRecordService {
 		var record = records.saveAndFlush(
 				GlucoseRecord.create(userId, command.clientRequestId(), input, recordedAt, Micros.of(now)));
 		events.publishEvent(new GlucoseRecorded(record.getId(), userId, record.getMeasuredAt(),
-				record.getContext().name()));
+				record.getContext().name(), record.getRecordedAt(), Micros.of(now)));
 		pairing.recalculate(userId, new PairingChanges().glucose(record.getMeasuredAt(), record.getContext()));
 		return new CreateResult<>(viewOf(record), true);
 	}

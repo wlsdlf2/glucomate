@@ -395,7 +395,7 @@ class MealGlucosePairingIntegrationTest {
 		@DisplayName("혈당 수치 · 상승폭은 담지 않는다 (보상이 수치에 따라 달라지지 않게)")
 		void noValues() {
 			assertThat(Arrays.stream(MealPaired.class.getRecordComponents()).map(component -> component.getName()))
-				.containsExactly("mealRecordId", "userId", "mealType", "eatenAt");
+				.containsExactly("mealRecordId", "userId", "mealType", "eatenAt", "completedAt", "recordedAt", "receivedAt");
 		}
 
 		@Test
