@@ -159,4 +159,26 @@ void main() {
 
     expect(notified, 1);
   });
+
+  group('기기 등록', () {
+    test('준비 상태가 되면 기기를 등록하고, 로그아웃하면 토큰을 지우기 전에 기기를 지운다', () async {
+      final calls = <String>[];
+      session = Session(
+        store: store,
+        authApi: authApi,
+        userApi: userApi,
+        timezoneSync: timezoneSync,
+        onReady: () async => calls.add('register'),
+        beforeSignOut: () async => calls.add('unregister:${store.tokens != null}'),
+      );
+      store.tokens = _tokens;
+      when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => true);
+      when(() => authApi.logout(any())).thenAnswer((_) async {});
+
+      await session.start();
+      await session.signOut();
+
+      expect(calls, ['register', 'unregister:true']);
+    });
+  });
 }
