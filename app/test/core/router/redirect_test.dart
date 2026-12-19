@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/core/router/app_router.dart';
 import 'package:glucomate/core/router/redirect.dart';
 import 'package:glucomate/features/auth/session.dart';
+import 'package:glucomate/features/medication/medication_schedule_screen.dart';
 
 void main() {
   // (세션 상태, 지금 위치) → 보낼 곳 (null이면 그대로)
@@ -19,7 +20,13 @@ void main() {
     (SessionStatus.needsConsent, Routes.today, Routes.consent),
     (SessionStatus.needsConsent, Routes.login, Routes.consent),
     (SessionStatus.needsConsent, Routes.consent, null),
-    // 준비됨 → 시작 · 로그인 · 동의 화면이면 오늘로, 나머지는 그대로
+    // 온보딩 전 → 어디서든 온보딩 (온보딩 중에 여는 복약 일정은 그대로)
+    (SessionStatus.needsOnboarding, Routes.today, Routes.onboarding),
+    (SessionStatus.needsOnboarding, Routes.consent, Routes.onboarding),
+    (SessionStatus.needsOnboarding, Routes.onboarding, null),
+    (SessionStatus.needsOnboarding, medicationPath, null),
+    // 준비됨 → 시작 · 로그인 · 동의 · 온보딩 화면이면 오늘로, 나머지는 그대로
+    (SessionStatus.ready, Routes.onboarding, Routes.today),
     (SessionStatus.ready, Routes.splash, Routes.today),
     (SessionStatus.ready, Routes.login, Routes.today),
     (SessionStatus.ready, Routes.consent, Routes.today),

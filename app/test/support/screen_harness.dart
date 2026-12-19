@@ -107,6 +107,7 @@ Future<void> pumpScreen(
   DateTime Function()? clock,
   DateTime Function(DateTime utc)? toLocal,
   bool pushed = false,
+  List<Override> overrides = const [],
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -126,6 +127,7 @@ Future<void> pumpScreen(
         outboxSenderProvider.overrideWithValue(outbox ?? memoryOutbox()),
         clockProvider.overrideWithValue(clock ?? () => now ?? testNow),
         localTimeProvider.overrideWithValue(toLocal ?? toSeoul),
+        ...overrides,
       ],
       child: MaterialApp(
         theme: buildAppTheme(GmThemeId.defaultTheme),
