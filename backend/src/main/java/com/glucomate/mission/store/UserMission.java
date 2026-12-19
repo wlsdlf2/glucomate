@@ -129,6 +129,28 @@ public class UserMission {
 		return mission;
 	}
 
+	/** 한 주 더: 같은 대상 · 문구 · 목표로 새 실험 (제안한 날은 처음 제안의 날: 오늘 제안 수에 세지 않게) */
+	public static UserMission retryOf(UserMission source, Instant now) {
+		var mission = new UserMission();
+		mission.userId = source.userId;
+		mission.templateCode = source.templateCode;
+		mission.insightId = source.insightId;
+		mission.title = source.title;
+		mission.reason = source.reason;
+		mission.targetMealType = source.targetMealType;
+		mission.targetKey = source.targetKey;
+		mission.targetLabel = source.targetLabel;
+		mission.slotFromHour = source.slotFromHour;
+		mission.slotToHour = source.slotToHour;
+		mission.status = MissionStatus.SUGGESTED;
+		mission.targetCount = source.targetCount;
+		mission.successCount = 0;
+		mission.suggestedOn = source.suggestedOn;
+		mission.createdAt = now;
+		mission.updatedAt = now;
+		return mission;
+	}
+
 	/** 시작 (수락 · 한 주 더): 시작일이 1일째, 끝 시각은 마지막 날 다음 날 0시(사용자 현지) */
 	public void start(Instant now, ZoneId zone, int days, CarbsLevel usualCarbs, Stat baseline) {
 		status = MissionStatus.IN_PROGRESS;

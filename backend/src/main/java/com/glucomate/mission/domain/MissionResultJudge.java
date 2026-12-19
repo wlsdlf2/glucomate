@@ -16,6 +16,10 @@ import com.glucomate.mission.domain.MissionTemplate.Comparison;
  */
 public class MissionResultJudge {
 
+	/** M-07은 수행한 날의 다음 날 공복을 결과에 쓴다 (규칙의 '다음 날', 기록을 읽는 범위도 마지막 날 + 이만큼) */
+	public static final int NEXT_DAY = 1;
+
+
 	private final MissionSettings settings;
 
 	private final MissionCopy copy;
@@ -81,7 +85,7 @@ public class MissionResultJudge {
 
 	/** 수행한 저녁 다음 날의 공복 값 */
 	private Stat fastingResult(MissionProgress progress, MissionRecords records) {
-		var nextDays = progress.days().stream().map(d -> d.date().plusDays(1)).collect(Collectors.toSet());
+		var nextDays = progress.days().stream().map(d -> d.date().plusDays(NEXT_DAY)).collect(Collectors.toSet());
 		return stat(records.fastingDays()
 			.stream()
 			.filter(f -> nextDays.contains(f.date()))
