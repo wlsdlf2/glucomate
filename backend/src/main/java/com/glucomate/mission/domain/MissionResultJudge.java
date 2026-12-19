@@ -25,7 +25,10 @@ public class MissionResultJudge {
 		this.copy = new MissionCopy(settings);
 	}
 
-	/** 시작 전 기준선 기간의 평소 값. 기록 습관 실험은 null */
+	/**
+	 * 시작 전 기준선 기간의 평소 값. 기록 습관 실험은 null. 저혈당 기준 미만 값도 그대로 쓴다: 설정값 표
+	 * mission.low-excluded는 '성공으로 판정하지 않음'이라 결과 표본에서만 뺀다 (docs/decisions.md)
+	 */
 	public Stat baseline(MissionTarget target, MissionRecords records, Instant startsAt) {
 		var from = startsAt.minus(Duration.ofDays(settings.baselineWindowDays()));
 		Predicate<Instant> inWindow = at -> !at.isBefore(from) && at.isBefore(startsAt);

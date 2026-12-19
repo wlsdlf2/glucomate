@@ -14,9 +14,9 @@ public class MissionCopy {
 	public String title(MissionTarget target) {
 		return switch (target.template()) {
 			case M01 -> meal(target, "식사") + " 탄수화물을 한 단계 줄이면 내 혈당은 어떨까?";
-			case M02 -> afterMeal(target) + " 15분 걸으면 내 혈당은 어떨까?";
+			case M02 -> afterMeal(target) + " " + settings.walkSuggestedMinutes() + "분 걸으면 내 혈당은 어떨까?";
 			case M03 -> target.label() + " 대신 다른 메뉴를 먹으면 내 혈당은 어떨까?";
-			case M04 -> afterMeal(target) + " 2시간 뒤 혈당을 재 보면 어떨까?";
+			case M04 -> afterMeal(target) + " " + duration(settings.postMealTargetMinutes()) + " 뒤 혈당을 재 보면 어떨까?";
 			case M05 -> target.label() + "에 혈당을 한 번 더 재 보면 어떨까?";
 			case M06 -> "일어나서 공복 혈당을 재 보면 어떨까?";
 			case M07 -> MissionTarget.DINNER_TIME.equals(target.key())
@@ -49,7 +49,7 @@ public class MissionCopy {
 	/** 기록 습관 실험의 결과 한 줄 */
 	public String habitMessage(MissionTarget target, int days) {
 		return switch (target.template()) {
-			case M04 -> "식후 2시간 혈당을 " + days + "번 쟀어요";
+			case M04 -> "식후 " + duration(settings.postMealTargetMinutes()) + " 혈당을 " + days + "번 쟀어요";
 			case M05 -> target.label() + "에 혈당을 " + days + "번 쟀어요";
 			default -> "일어나서 공복 혈당을 " + days + "번 쟀어요";
 		};
@@ -63,6 +63,11 @@ public class MissionCopy {
 			case M07 -> MissionTarget.DINNER_TIME.equals(target.key()) ? "저녁을 일찍 끝낸 다음 날" : "저녁 탄수화물을 줄인 다음 날";
 			default -> "실험한 날";
 		};
+	}
+
+	/** 60분 단위면 "2시간", 아니면 "90분" */
+	private static String duration(int minutes) {
+		return minutes % 60 == 0 ? minutes / 60 + "시간" : minutes + "분";
 	}
 
 	private static String meal(MissionTarget target, String fallback) {
