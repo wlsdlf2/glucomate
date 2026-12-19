@@ -9,6 +9,7 @@ import '../../features/insight/insight_detail_screen.dart';
 import '../../features/insight/insight_screen.dart';
 import '../../features/login/login_screen.dart';
 import '../../features/medication/medication_schedule_screen.dart';
+import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/my/my_screen.dart';
 import '../../features/outbox/unsent_screen.dart';
 import '../../features/records/records_screen.dart';
@@ -29,6 +30,7 @@ abstract final class Routes {
   static const splash = '/splash';
   static const login = '/login';
   static const consent = '/consent';
+  static const onboarding = '/onboarding';
   static const today = '/today';
   static const records = '/records';
   static const insight = '/insight';
@@ -47,6 +49,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.splash, builder: (context, state) => const SplashScreen()),
       GoRoute(path: Routes.login, builder: (context, state) => const LoginScreen()),
       GoRoute(path: Routes.consent, builder: (context, state) => const ConsentScreen()),
+      GoRoute(path: Routes.onboarding, builder: (context, state) => const OnboardingScreen()),
       GoRoute(path: unsentPath, builder: (context, state) => const UnsentScreen()),
       GoRoute(path: roomPath, builder: (context, state) => const RoomScreen()),
       GoRoute(path: themePath, builder: (context, state) => const ThemeScreen()),

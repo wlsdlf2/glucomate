@@ -1,0 +1,140 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/gm_colors.dart';
+import '../../core/theme/gm_tokens.dart';
+import '../../core/widgets/gm_button.dart';
+import '../user/user_profile.dart';
+import 'onboarding_screen.dart';
+
+/// 2/6 기본 정보 (디자인 Ob4): 당뇨 유형(선택) · 목표 범위
+class ProfileStep extends StatefulWidget {
+  const ProfileStep({super.key, required this.profile, required this.busy, required this.onSubmit});
+
+  final UserProfile profile;
+  final bool busy;
+  final Future<void> Function(Map<String, dynamic> change) onSubmit;
+
+  @override
+  State<ProfileStep> createState() => _ProfileStepState();
+}
+
+class _ProfileStepState extends State<ProfileStep> {
+  late String? _type = widget.profile.diabetesType;
+  late final _fastingMin = TextEditingController(text: '${widget.profile.fastingMin}');
+  late final _fastingMax = TextEditingController(text: '${widget.profile.fastingMax}');
+  late final _postMealMax = TextEditingController(text: '${widget.profile.postMealMax}');
+
+  @override
+  void dispose() {
+    _fastingMin.dispose();
+    _fastingMax.dispose();
+    _postMealMax.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    int value(TextEditingController controller, int fallback) => int.tryParse(controller.text) ?? fallback;
+    final p = widget.profile;
+    widget.onSubmit({
+      if (_type != null) 'diabetesType': _type,
+      'fastingTarget': {'min': value(_fastingMin, p.fastingMin), 'max': value(_fastingMax, p.fastingMax)},
+      'postMealTarget': {'min': p.postMealMin, 'max': value(_postMealMax, p.postMealMax)},
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: ListView(
+            children: [
+              const SizedBox(height: GmSpace.s4),
+              Text('나에 대해 조금만\n알려주세요', style: GmText.titleXl.copyWith(color: c.ink)),
+              const SizedBox(height: GmSpace.s5),
+              Text('해당하는 것 (선택)', style: GmText.label.copyWith(color: c.inkSoft)),
+              const SizedBox(height: GmSpace.s2),
+              ChoiceChips(
+                keyPrefix: 'diabetes',
+                labels: diabetesTypeLabels,
+                selected: _type,
+                onSelect: (type) => setState(() => _type = type == _type ? null : type),
+              ),
+              const SizedBox(height: GmSpace.s5),
+              Text('목표 혈당 범위 (mg/dL)', style: GmText.label.copyWith(color: c.inkSoft)),
+              const SizedBox(height: GmSpace.s2),
+              _RangeRow(title: '공복', detail: '아침 첫 측정', min: _fastingMin, max: _fastingMax, keyPrefix: 'fasting'),
+              const SizedBox(height: GmSpace.s2),
+              _RangeRow(title: '식후 2시간', detail: '식사 시작 후', max: _postMealMax, keyPrefix: 'post-meal'),
+              const SizedBox(height: GmSpace.s3),
+              Text(
+                '의료진이 알려준 범위가 있으면 그 값으로 바꿔주세요. 지금 값은 일반적으로 알려진 기준이에요.',
+                style: GmText.bodySm.copyWith(color: c.inkSoft),
+              ),
+            ],
+          ),
+        ),
+        GmButton(
+          key: const Key('onboarding-next'),
+          label: '다음',
+          loading: widget.busy,
+          onPressed: widget.busy ? null : _submit,
+        ),
+        const SizedBox(height: GmSpace.s4),
+      ],
+    );
+  }
+}
+
+class _RangeRow extends StatelessWidget {
+  const _RangeRow({required this.title, required this.detail, this.min, required this.max, required this.keyPrefix});
+
+  final String title;
+  final String detail;
+  final TextEditingController? min;
+  final TextEditingController max;
+  final String keyPrefix;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget field(TextEditingController controller, String key) => SizedBox(
+      width: 64,
+      child: TextField(
+        key: Key(key),
+        controller: controller,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+        textAlign: TextAlign.center,
+        style: GmText.bodyStrong.copyWith(color: c.ink),
+        decoration: const InputDecoration(isDense: true),
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.all(GmSpace.s4),
+      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(GmRadius.lg)),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: GmText.bodyStrong.copyWith(color: c.ink)),
+                Text(detail, style: GmText.bodySm.copyWith(color: c.inkSoft)),
+              ],
+            ),
+          ),
+          if (min != null) ...[
+            field(min!, '$keyPrefix-min'),
+            Text(' – ', style: GmText.body.copyWith(color: c.ink)),
+          ] else
+            Text('~ ', style: GmText.body.copyWith(color: c.ink)),
+          field(max, '$keyPrefix-max'),
+        ],
+      ),
+    );
+  }
+}
