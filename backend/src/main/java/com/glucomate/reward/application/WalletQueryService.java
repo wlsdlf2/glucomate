@@ -4,7 +4,9 @@ import java.sql.Date;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -14,14 +16,18 @@ import org.springframework.transaction.annotation.Transactional;
 import com.glucomate.common.error.CommonErrorCode;
 import com.glucomate.common.error.GlucomateException;
 import com.glucomate.reward.config.RewardProperties;
+import com.glucomate.reward.domain.RewardReason;
 import com.glucomate.user.UserService;
 
 /** 지갑 · 별사탕 내역 조회 */
 @Service
 public class WalletQueryService {
 
-	/** 하루 총 상한에 세는 지급 (상한 밖: 실험 결과 · 주간 목표 · 시작 선물, 구매는 지급이 아님) */
-	private static final String CAPPED = "reason not in ('MISSION_RESULT', 'WEEKLY_GOAL', 'WELCOME', 'PURCHASE')";
+	/** 하루 총 상한에 세는 지급 사유 (SQL용, enum에서 만든다. 상한 밖 지급 · 구매는 빠진다) */
+	private static final String CAPPED = "reason in (" + Arrays.stream(RewardReason.values())
+		.filter(RewardReason::dailyCapped)
+		.map(reason -> "'" + reason.name() + "'")
+		.collect(Collectors.joining(", ")) + ")";
 
 	private static final RowMapper<LedgerEntry> ENTRY = (rs, i) -> new LedgerEntry(rs.getLong("id"),
 			rs.getInt("amount"), rs.getString("reason"), rs.getString("source_type"),
