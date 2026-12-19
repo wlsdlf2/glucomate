@@ -15,6 +15,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
@@ -195,19 +197,17 @@ class MissionProgressIntegrationTest {
 	@DisplayName("기간 끝")
 	class PeriodEnd {
 
-		@Test
+		// 시작일 12-16이 1일째 → 7일째 마지막 12-22 23:59(서울), 8일째 시작 12-23 00:00(서울)
+		@ParameterizedTest(name = "{0} → {1}")
+		@CsvSource({ "2026-12-22T14:59:00Z, IN_PROGRESS", "2026-12-22T15:00:00Z, FAILED" })
 		@DisplayName("8일째가 되면 기간 끝 처리(매시 작업)가 목표를 못 채운 실험을 FAILED로, 7일째까지는 그대로")
-		void failedAfterPeriod() {
+		void failedAfterPeriod(Instant at, String expected) {
 			long missionId = insertInProgress(userId, "M-06", null, null, null, 3);
 
-			// 시작일 12-16이 1일째 → 7일째 12-22 23:59(서울)
-			clock.setInstant(Instant.parse("2026-12-22T14:59:00Z"));
+			clock.setInstant(at);
 			progress.closeEnded();
-			assertThat(statusOf(missionId)).isEqualTo("IN_PROGRESS");
 
-			clock.setInstant(Instant.parse("2026-12-22T15:00:00Z"));
-			progress.closeEnded();
-			assertThat(statusOf(missionId)).isEqualTo("FAILED");
+			assertThat(statusOf(missionId)).isEqualTo(expected);
 		}
 
 		@Test
