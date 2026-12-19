@@ -103,6 +103,21 @@ void main() {
       expect(find.byKey(const Key('opener')), findsOneWidget);
     });
 
+    testWidgets('쉬기가 중간에 실패해도 목록을 다시 불러온다', (tester) async {
+      stubSuggestions();
+      when(() => api.dismiss(11)).thenAnswer((_) async => Mission.fromJson(missionJson(status: 'DISMISSED')));
+      when(() => api.dismiss(12)).thenThrow(const NetworkException());
+      await pumpScreen(tester, const MissionSuggestScreen(), missionApi: api);
+      clearInteractions(api);
+      stubSuggestions();
+
+      await tester.tap(find.text('이번 주는 쉴게요'));
+      await tester.pumpAndSettle();
+
+      verify(() => api.list()).called(1);
+      expect(find.text('인터넷 연결을 확인해 주세요.'), findsOneWidget);
+    });
+
     testWidgets('제안이 없으면 안내', (tester) async {
       when(() => api.list()).thenAnswer((_) async => []);
 

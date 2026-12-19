@@ -28,6 +28,8 @@ void main() {
       final m = Mission.fromJson(inProgressJson());
       expect(m.periodLine(DateTime(2026, 12, 16)), '7일 · 12월 20일까지');
       expect(Mission.fromJson(missionJson()).periodLine(DateTime(2026, 12, 16)), '7일 · 12월 22일까지');
+      // 기간은 서버 설정(mission.default-days)을 따른다
+      expect(Mission.fromJson(missionJson(periodDays: 5)).periodLine(DateTime(2026, 12, 16)), '5일 · 12월 20일까지');
       expect(m.goalLine, '3번만 해보기');
       expect(m.progressLine, '3번 중 2번 했어요');
       expect(m.dayLine, '이번 주 실험 · 3일째');
