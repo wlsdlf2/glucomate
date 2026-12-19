@@ -194,6 +194,8 @@ class AlarmIntegrationTest {
 		@Test
 		@DisplayName("식후 측정 예약 시각에 식후 알림 (대상 식사 id를 함께)")
 		void postMeal() throws Exception {
+			// 하루 1~2회 측정이면 식후 알림은 고른 끼니 하나만
+			perform(patch("/users/me/profile", "{\"alarmMeals\":[\"LUNCH\"]}")).andExpect(status().isOk());
 			runAt("12:00");
 			var body = perform(post("/meal-records", """
 					{"clientRequestId": "%s", "mealType": "LUNCH", "eatenAt": "2026-12-16T03:00:00Z"}"""
