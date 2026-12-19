@@ -122,7 +122,9 @@ public class AlarmService {
 		var on = EnumSet.noneOf(AlarmType.class);
 		on.addAll(enabled.enabledTypes(userId));
 		return new AlarmFacts(today, zone, routine, on, fasting, eaten, post, meds, medsYesterday, reminders,
-				new HashSet<>(logs.findKeys(userId, dayStart, dayEnd)), (int) logs.countSent(userId, dayStart, dayEnd));
+				// 어제 몫 복약 · 날짜 없는 식후 키는 자정 전에 보냈을 수 있어 어제부터 읽는다 (상한은 오늘만 센다)
+				new HashSet<>(logs.findKeys(userId, dayStart.minus(java.time.Duration.ofDays(1)), dayEnd)),
+				(int) logs.countSent(userId, dayStart, dayEnd));
 	}
 
 	private java.util.List<AlarmFacts.MedicationDue> medicationsOn(long userId, LocalDate date) {
