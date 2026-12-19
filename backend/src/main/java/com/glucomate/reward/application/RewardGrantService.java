@@ -4,7 +4,9 @@ import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -72,6 +74,11 @@ public class RewardGrantService {
 		jdbc.queryForObject("select balance from user_wallets where user_id = ? for update", Integer.class, userId);
 	}
 
+	/** 지급 사유 목록 (SQL용, enum 상수에서 만든다). 구매 등 지급이 아닌 원장 행은 상한 계산에서 뺀다 */
+	private static final String GRANT_REASONS = Arrays.stream(RewardReason.values())
+		.map(reason -> "'" + reason.name() + "'")
+		.collect(Collectors.joining(", "));
+
 	private boolean alreadyGranted(long userId, String key) {
 		return Boolean.TRUE.equals(jdbc.queryForObject(
 				"select exists(select 1 from reward_ledger where user_id = ? and idempotency_key = ?)", Boolean.class,
@@ -81,7 +88,7 @@ public class RewardGrantService {
 	private List<Grant> grantsOn(long userId, LocalDate date) {
 		return jdbc.query("""
 				select reason, detail, amount from reward_ledger
-				where user_id = ? and local_date = ? and amount > 0 and reason <> 'PURCHASE'""",
+				where user_id = ? and local_date = ? and amount > 0 and reason in (""" + GRANT_REASONS + ")",
 				(rs, i) -> new Grant(RewardReason.valueOf(rs.getString("reason")), rs.getString("detail"),
 						rs.getInt("amount")),
 				userId, Date.valueOf(date));
