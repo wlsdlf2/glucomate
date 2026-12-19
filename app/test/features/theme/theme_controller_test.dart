@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/core/api/api_exception.dart';
@@ -70,6 +72,18 @@ void main() {
     when(() => api.updateTheme(any())).thenThrow(const NetworkException());
 
     await expectLater(controller().choose(GmThemeId.peach), throwsA(isA<NetworkException>()));
+
+    expect(current(), GmThemeId.sky);
+  });
+
+  test('불러오는 중에 로그아웃하면 늦게 온 응답을 버린다 (이전 사용자의 테마가 남지 않게)', () async {
+    final response = Completer<String?>();
+    when(api.theme).thenAnswer((_) => response.future);
+
+    final loading = controller().load();
+    controller().reset();
+    response.complete('LEMON');
+    await loading;
 
     expect(current(), GmThemeId.sky);
   });
