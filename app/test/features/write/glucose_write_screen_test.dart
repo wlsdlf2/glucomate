@@ -125,6 +125,24 @@ void main() {
     verify(wallets.wallet).called(1);
   });
 
+  testWidgets('수치 안내 화면으로 가는 저장도 잠시 뒤 지갑을 새로 불러온다 (다음 저장의 별사탕 안내가 섞이지 않게, PR #75 리뷰)', (tester) async {
+    final wallets = MockWalletApi();
+    when(wallets.wallet)
+        .thenAnswer((_) async => Wallet(balance: 10, earnedToday: 0, dailyCap: 15, recent: [entry(9, 10)]));
+    when(() => api.createGlucose(any())).thenAnswer(
+      (_) async =>
+          GlucoseSaved(valueMgDl: 62, measuredAt: DateTime.utc(2026, 12, 16, 6, 20), safetyNotice: SafetyNotice.low),
+    );
+    await pumpScreen(tester, const GlucoseWriteScreen(), recordsApi: api, walletApi: wallets, pushed: true);
+
+    await enterValue(tester, '62');
+    await save(tester);
+    await tester.pump(const Duration(seconds: 3));
+
+    verify(wallets.wallet).called(2);
+    expect(find.textContaining('별사탕'), findsNothing);
+  });
+
   testWidgets('낮은 수치면 낮은 수치 안내를 띄우고, 확인했어요를 누르면 닫는다', (tester) async {
     when(() => api.createGlucose(any())).thenAnswer(
       (_) async =>
