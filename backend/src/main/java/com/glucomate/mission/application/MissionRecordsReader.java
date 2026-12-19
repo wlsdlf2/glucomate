@@ -26,8 +26,8 @@ class MissionRecordsReader {
 				input.meals()
 					.stream()
 					.map(m -> new MissionRecords.Meal(m.id(), MealKind.valueOf(m.mealType()), m.eatenAt(),
-							m.carbsLevel() == null ? null : CarbsLevel.valueOf(m.carbsLevel()), m.favoriteMenuId(), null,
-							m.missionId()))
+							m.carbsLevel() == null ? null : CarbsLevel.valueOf(m.carbsLevel()), m.favoriteMenuId(),
+							m.menuText(), m.missionId()))
 					.toList(),
 				input.pairs()
 					.stream()
