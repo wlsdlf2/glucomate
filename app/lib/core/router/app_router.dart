@@ -18,6 +18,8 @@ import '../../features/write/glucose_write_screen.dart';
 import '../../features/write/meal_write_screen.dart';
 import '../../features/splash/splash_screen.dart';
 import '../../features/outbox/unsent_screen.dart';
+import '../../features/shop/room_screen.dart';
+import '../../features/shop/shop_screen.dart';
 import '../widgets/gm_bottom_nav.dart';
 import 'redirect.dart';
 
@@ -44,6 +46,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.login, builder: (context, state) => const LoginScreen()),
       GoRoute(path: Routes.consent, builder: (context, state) => const ConsentScreen()),
       GoRoute(path: unsentPath, builder: (context, state) => const UnsentScreen()),
+      GoRoute(path: roomPath, builder: (context, state) => const RoomScreen()),
+      GoRoute(path: shopPath, builder: (context, state) => const ShopScreen()),
       GoRoute(
         path: Routes.insightDetailPattern,
         redirect: (context, state) => insightIdOf(state.pathParameters['id']) == null ? Routes.insight : null,
