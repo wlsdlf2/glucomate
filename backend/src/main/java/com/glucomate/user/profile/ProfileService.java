@@ -47,7 +47,14 @@ public class ProfileService {
 	 */
 	@Transactional
 	public ProfileSettings update(long userId, ProfileChange change) {
-		var violations = policy.violations(change);
+		return update(userId, change, RoutineChange.NONE);
+	}
+
+	/** 프로필 · 생활 시간을 함께. 틀린 항목이 하나라도 있으면 아무것도 바꾸지 않는다 */
+	@Transactional
+	public ProfileSettings update(long userId, ProfileChange change, RoutineChange routine) {
+		var violations = new java.util.ArrayList<>(policy.violations(change));
+		violations.addAll(routine.violations());
 		if (!violations.isEmpty()) {
 			throw new GlucomateException(CommonErrorCode.VALIDATION_FAILED, violations.stream()
 					.map(field -> new FieldViolation(field, CommonErrorCode.VALIDATION_FAILED))
@@ -55,7 +62,13 @@ public class ProfileService {
 		}
 		var profile = find(userId);
 		profile.apply(policy.apply(profile.settings(), change), clock.instant());
+		profile.applyRoutine(routine.applyTo(profile.routine()), clock.instant());
 		return profile.settings();
+	}
+
+	@Transactional(readOnly = true)
+	public RoutineSettings routine(long userId) {
+		return find(userId).routine();
 	}
 
 	private UserProfile find(long userId) {

@@ -104,7 +104,20 @@ public class UserService {
 		return consentService.isHealthConsentActive(userId);
 	}
 
+	/** 생활 시간 · 알림 대상 끼니 (알림 예정 시각의 기준) */
+	@Transactional(readOnly = true)
+	public RoutineView routineOf(long userId) {
+		var r = profileService.routine(userId);
+		return new RoutineView(r.wake(), r.fasting(), r.breakfast(), r.lunch(), r.dinner(), r.bed(),
+				java.util.Set.copyOf(r.alarmMeals()));
+	}
+
 	public record UserView(long id, String status) {
+	}
+
+	public record RoutineView(java.time.LocalTime wake, java.time.LocalTime fasting, java.time.LocalTime breakfast,
+			java.time.LocalTime lunch, java.time.LocalTime dinner, java.time.LocalTime bed,
+			java.util.Set<String> alarmMeals) {
 	}
 
 	public record FastingTargetView(int min, int max) {
