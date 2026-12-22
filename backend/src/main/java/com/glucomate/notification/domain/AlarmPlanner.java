@@ -74,7 +74,7 @@ public class AlarmPlanner {
 			// 기록이 끊기면 평소 알림 대신 다시 시작 알림 하나 (복약은 사용자가 정한 일정이라 그대로)
 			candidates.clear();
 			if (gap.nudgesOn(facts.daysSinceRecord())) {
-				candidates.add(new Alarm(AlarmType.REENGAGE, "REENGAGE:" + today, at(facts, routine.mealOrDefault("DINNER")), null,
+				candidates.add(new Alarm(AlarmType.REENGAGE, "REENGAGE:" + today, at(facts, mealOrDefault(routine, "DINNER")), null,
 						null, null, null, null, stage));
 			}
 		}
@@ -150,10 +150,10 @@ public class AlarmPlanner {
 		var after = Duration.ofMinutes(settings.medicationAfterMealMinutes());
 		return switch (med.slot()) {
 			case "WAKE_UP" -> at(facts, date, routine.wake());
-			case "BEFORE_BREAKFAST" -> at(facts, date, routine.mealOrDefault("BREAKFAST")).minus(before);
+			case "BEFORE_BREAKFAST" -> at(facts, date, mealOrDefault(routine, "BREAKFAST")).minus(before);
 			case "AFTER_BREAKFAST" -> afterMeal(facts, date, "BREAKFAST").plus(after);
 			case "AFTER_LUNCH" -> afterMeal(facts, date, "LUNCH").plus(after);
-			case "BEFORE_DINNER" -> at(facts, date, routine.mealOrDefault("DINNER")).minus(before);
+			case "BEFORE_DINNER" -> at(facts, date, mealOrDefault(routine, "DINNER")).minus(before);
 			case "AFTER_DINNER" -> afterMeal(facts, date, "DINNER").plus(after);
 			// 기상 시각보다 이른 취침 시각은 자정을 넘긴 그날 밤
 			case "BEDTIME" -> at(facts, date, routine.bed())
@@ -163,9 +163,15 @@ public class AlarmPlanner {
 	}
 
 	/** 그날 그 끼니를 적었으면 먹은 시각, 아니면 평소 끼니 시각 (어제 몫은 평소 끼니 시각) */
-	private static Instant afterMeal(AlarmFacts facts, LocalDate date, String meal) {
+	private Instant afterMeal(AlarmFacts facts, LocalDate date, String meal) {
 		var eaten = date.equals(facts.today()) ? facts.mealsEaten().get(meal) : null;
-		return eaten != null ? eaten : at(facts, date, facts.routine().mealOrDefault(meal));
+		return eaten != null ? eaten : at(facts, date, mealOrDefault(facts.routine(), meal));
+	}
+
+	/** 끼니 시각, 안 먹는 끼니면 기본 끼니 시각 */
+	private LocalTime mealOrDefault(Routine routine, String meal) {
+		var time = routine.meal(meal);
+		return time != null ? time : settings.defaultMealTimes().get(meal);
 	}
 
 	private static Instant at(AlarmFacts facts, LocalDate date, LocalTime time) {

@@ -43,10 +43,16 @@ public record RoutineChange(LocalTime wake, LocalTime fasting, LocalTime breakfa
 		if (primaryMeasure != null && !PRIMARY_MEASURES.contains(primaryMeasure)) {
 			fields.add("primaryMeasure");
 		}
-		if (!mealsValid(skippedMeals)) {
+		if (!mealsValid(skippedMeals) || skipsMealWithTime()) {
 			fields.add("skippedMeals");
 		}
 		return fields;
+	}
+
+	/** 같은 요청에서 시각도 보내면서 안 먹는다고 한 끼니가 있는지 */
+	private boolean skipsMealWithTime() {
+		return skippedMeals != null && (breakfast != null && skippedMeals.contains("BREAKFAST")
+				|| lunch != null && skippedMeals.contains("LUNCH") || dinner != null && skippedMeals.contains("DINNER"));
 	}
 
 	private static boolean mealsValid(List<String> meals) {

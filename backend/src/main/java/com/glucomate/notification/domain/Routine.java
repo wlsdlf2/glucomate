@@ -11,18 +11,8 @@ public record Routine(LocalTime wake, LocalTime fasting, LocalTime breakfast, Lo
 		alarmMeals = Set.copyOf(alarmMeals);
 	}
 
-	/** 안 먹는 끼니 앞뒤 복약에 쓰는 기본 끼니 시각 (프로필 기본값 V19와 같음) */
-	private static final java.util.Map<String, LocalTime> DEFAULT_MEALS = java.util.Map.of("BREAKFAST",
-			LocalTime.of(8, 0), "LUNCH", LocalTime.of(12, 30), "DINNER", LocalTime.of(19, 0));
-
 	public boolean eats(String mealType) {
 		return meal(mealType) != null;
-	}
-
-	/** 끼니 시각, 안 먹는 끼니면 기본 끼니 시각 */
-	public LocalTime mealOrDefault(String mealType) {
-		var time = meal(mealType);
-		return time != null ? time : DEFAULT_MEALS.get(mealType);
 	}
 
 	/** 끼니 시각 (BREAKFAST · LUNCH · DINNER), 안 먹으면 null */
