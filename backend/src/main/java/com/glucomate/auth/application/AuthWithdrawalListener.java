@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import com.glucomate.user.UserWithdrawn;
 
-/** 탈퇴: 소셜 계정 연결 · Refresh 토큰를 지운다. 탈퇴 트랜잭션 안에서 바로 처리한다 (실패하면 탈퇴 전체를 되돌림) */
+/** 탈퇴: 소셜 계정 연결 · Refresh 토큰을 지운다. 탈퇴 트랜잭션 안에서 바로 처리한다 (실패하면 탈퇴 전체를 되돌림) */
 @Component
 class AuthWithdrawalListener {
 

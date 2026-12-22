@@ -95,7 +95,7 @@ class MissionSuggestions {
 				.getId());
 		}
 		if (titles.active()) {
-			events.publishEvent(new MissionTitlePolisher.Requested(List.copyOf(saved)));
+			events.publishEvent(new MissionTitlePolisher.Requested(userId, List.copyOf(saved)));
 		}
 	}
 

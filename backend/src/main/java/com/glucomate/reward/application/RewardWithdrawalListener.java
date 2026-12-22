@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import com.glucomate.user.UserWithdrawn;
 
-/** 탈퇴: 방 · 가진 아이템 · 별사탕 원장 · 지갑 (기록한 때가 드러나 건강정보처럼 파기)를 지운다. 탈퇴 트랜잭션 안에서 바로 처리한다 (실패하면 탈퇴 전체를 되돌림) */
+/** 탈퇴: 방 · 가진 아이템 · 별사탕 원장 · 지갑을 지운다 (기록한 때가 드러나 건강정보처럼 파기). 탈퇴 트랜잭션 안에서 바로 처리한다 (실패하면 탈퇴 전체를 되돌림) */
 @Component
 class RewardWithdrawalListener {
 
