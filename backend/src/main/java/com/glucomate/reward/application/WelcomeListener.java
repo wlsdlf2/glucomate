@@ -7,9 +7,9 @@ import org.springframework.stereotype.Component;
 
 import com.glucomate.reward.domain.RewardAction;
 import com.glucomate.reward.domain.RewardReason;
-import com.glucomate.user.RequiredConsentsCompleted;
+import com.glucomate.user.OnboardingCompleted;
 
-/** 시작 선물: 남은 온보딩(묶음 4-8)이 생기기 전까지는 필수 동의를 마친 때를 온보딩 완료로 본다 */
+/** 시작 선물: 온보딩을 처음 마쳤을 때 (같은 키라 한 번만) */
 @Component
 class WelcomeListener {
 
@@ -23,7 +23,7 @@ class WelcomeListener {
 	}
 
 	@ApplicationModuleListener
-	void on(RequiredConsentsCompleted event) {
+	void on(OnboardingCompleted event) {
 		var now = clock.instant();
 		grants.grant(event.userId(), new RewardAction(RewardReason.WELCOME, null, now, now, now),
 				new RewardSource("USER", event.userId(), "WELCOME"));

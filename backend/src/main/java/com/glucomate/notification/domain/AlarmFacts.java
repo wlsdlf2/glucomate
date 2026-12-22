@@ -12,6 +12,7 @@ import java.util.Set;
  * 한 사용자의 오늘 알림을 고르는 데 필요한 사실.
  *
  * @param measureFrequency 평소 측정 빈도 (LESS_THAN_DAILY · DAILY_1_2 · DAILY_3_PLUS · CGM)
+ * @param primaryMeasure 하루 1회 미만일 때 주로 재는 쪽 (FASTING · POST_MEAL, null = 고르지 않음)
  * @param daysSinceRecord 마지막 기록(없으면 가입) 날부터 오늘까지 일 수
  * @param frequencies 줄어든 알림 빈도 (빈도 조절 키별, 없으면 FULL)
  * @param mealsEaten 오늘 적은 끼니와 먹은 시각
@@ -20,7 +21,7 @@ import java.util.Set;
  * @param sentCount 오늘 보낸 알림 수 (복약 제외, 하루 상한에 셈)
  */
 public record AlarmFacts(LocalDate today, ZoneId zone, Routine routine, Set<AlarmType> enabled,
-		String measureFrequency, int daysSinceRecord, Map<String, Frequency> frequencies, boolean fastingRecorded,
+		String measureFrequency, String primaryMeasure, int daysSinceRecord, Map<String, Frequency> frequencies, boolean fastingRecorded,
 		Map<String, Instant> mealsEaten, List<PostMealDue> postMeals, List<MedicationDue> medications,
 		List<MedicationDue> medicationsYesterday,
 		List<MissionDue> missions, Set<String> sentKeys, int sentCount) {

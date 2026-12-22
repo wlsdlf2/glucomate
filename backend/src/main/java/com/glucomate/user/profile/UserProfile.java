@@ -56,13 +56,13 @@ public class UserProfile {
 	@Column(nullable = false)
 	private LocalTime fastingTime = LocalTime.of(7, 30);
 
-	@Column(nullable = false)
+	/** null = 안 먹음 */
 	private LocalTime breakfastTime = LocalTime.of(8, 0);
 
-	@Column(nullable = false)
+	/** null = 안 먹음 */
 	private LocalTime lunchTime = LocalTime.of(12, 30);
 
-	@Column(nullable = false)
+	/** null = 안 먹음 */
 	private LocalTime dinnerTime = LocalTime.of(19, 0);
 
 	@Column(nullable = false)
@@ -71,6 +71,14 @@ public class UserProfile {
 	@JdbcTypeCode(SqlTypes.ARRAY)
 	@Column(nullable = false)
 	private String[] alarmMeals = { "DINNER" };
+
+	private String diabetesType;
+
+	private String primaryMeasure;
+
+	private Boolean usesMedication;
+
+	private Instant onboardingCompletedAt;
 
 	@Column(nullable = false)
 	private Instant createdAt;
@@ -106,7 +114,7 @@ public class UserProfile {
 
 	public RoutineSettings routine() {
 		return new RoutineSettings(wakeTime, fastingTime, breakfastTime, lunchTime, dinnerTime, bedTime,
-				List.of(alarmMeals), measureFrequency);
+				List.of(alarmMeals), measureFrequency, diabetesType, primaryMeasure, usesMedication);
 	}
 
 	public void applyRoutine(RoutineSettings routine, Instant now) {
@@ -118,7 +126,24 @@ public class UserProfile {
 		bedTime = routine.bed();
 		alarmMeals = routine.alarmMeals().toArray(String[]::new);
 		measureFrequency = routine.measureFrequency();
+		diabetesType = routine.diabetesType();
+		primaryMeasure = routine.primaryMeasure();
+		usesMedication = routine.usesMedication();
 		updatedAt = now;
+	}
+
+	public boolean onboardingCompleted() {
+		return onboardingCompletedAt != null;
+	}
+
+	/** @return 처음 마쳤으면 true (다시 보내면 그대로) */
+	public boolean completeOnboarding(Instant now) {
+		if (onboardingCompletedAt != null) {
+			return false;
+		}
+		onboardingCompletedAt = now;
+		updatedAt = now;
+		return true;
 	}
 
 	public ProfileSettings settings() {

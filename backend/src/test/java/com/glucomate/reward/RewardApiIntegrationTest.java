@@ -77,7 +77,7 @@ class RewardApiIntegrationTest {
 	class Welcome {
 
 		@Test
-		@DisplayName("필수 동의를 마치면 시작 선물 +10을 한 번 받는다")
+		@DisplayName("온보딩을 마치면 시작 선물 +10을 한 번 받는다")
 		void once() {
 			assertThat(jdbc.queryForMap(
 					"select amount, reason from reward_ledger where user_id = ? and idempotency_key = 'WELCOME'", userId))
@@ -86,7 +86,7 @@ class RewardApiIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("동의를 다시 저장해도(선택 항목 바꾸기) 시작 선물을 또 받지 않는다")
+		@DisplayName("동의를 다시 저장하거나 온보딩 완료를 다시 보내도 시작 선물을 또 받지 않는다")
 		void notAgain() throws Exception {
 			mockMvc
 				.perform(MockMvcRequestBuilders.post("/users/me/consents")
@@ -94,6 +94,8 @@ class RewardApiIntegrationTest {
 					.contentType(MediaType.APPLICATION_JSON)
 					.content("{\"consents\": [{\"type\": \"MARKETING\", \"version\": \"2026-12\", \"agreed\": true}]}"))
 				.andExpect(status().isOk());
+			mockMvc.perform(MockMvcRequestBuilders.post("/users/me/onboarding")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + access)).andExpect(status().isOk());
 			long fasting = post("/glucose-records", glucoseJson("FASTING", MONDAY.minusSeconds(300)));
 			awaitLedger("FASTING:" + fasting);
 

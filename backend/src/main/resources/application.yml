@@ -123,6 +123,11 @@ glucomate:
     few-measure-days: [MONDAY, WEDNESDAY, FRIDAY]
     # 실험 알림 = 대상 끼니 시각 − 이만큼
     mission-before-meal-minutes: 30
+    # 안 먹는 끼니 앞뒤 복약에 쓰는 끼니 시각 (프로필 기본값과 같게)
+    default-meal-times:
+      breakfast: "08:00"
+      lunch: "12:30"
+      dinner: "19:00"
     # 기록 공백 단계 시작 일 (설정값 표 reengage.stage-days: 1~2 / 3~7 / 8~28 / 29+)
     reengage:
       daily-from: 3

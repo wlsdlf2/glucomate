@@ -67,6 +67,17 @@ public class ProfileService {
 	}
 
 	@Transactional(readOnly = true)
+	public boolean onboardingCompleted(long userId) {
+		return find(userId).onboardingCompleted();
+	}
+
+	/** @return 처음 마쳤으면 true */
+	@Transactional
+	public boolean completeOnboarding(long userId) {
+		return find(userId).completeOnboarding(clock.instant());
+	}
+
+	@Transactional(readOnly = true)
 	public RoutineSettings routine(long userId) {
 		return find(userId).routine();
 	}

@@ -1,6 +1,7 @@
 package com.glucomate.notification.config;
 
 import java.time.Duration;
+import java.util.Map;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -17,9 +18,11 @@ class AlarmConfig {
 
 	@Bean
 	AlarmSettings alarmSettings(AlarmProperties p) {
+		var meals = p.defaultMealTimes();
 		return new AlarmSettings(p.mealCheckDelayMinutes(), p.sendWindowMinutes(), p.quietStart(), p.quietEnd(),
 				p.dailyCap(), p.medication().beforeMealOffsetMinutes(), p.medication().afterMealOffsetMinutes(),
-				p.missionBeforeMealMinutes(), p.fewMeasureDays());
+				p.missionBeforeMealMinutes(), p.fewMeasureDays(),
+				Map.of("BREAKFAST", meals.breakfast(), "LUNCH", meals.lunch(), "DINNER", meals.dinner()));
 	}
 
 	@Bean

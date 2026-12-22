@@ -41,8 +41,16 @@ public final class TestUsers {
 		return consented("fake-" + UUID.randomUUID());
 	}
 
-	/** 그 소셜 계정으로 로그인하고 필수 동의 4개를 마친 사용자 */
+	/** 그 소셜 계정으로 로그인하고 필수 동의 4개와 온보딩을 마친 사용자 */
 	public String consented(String socialToken) throws Exception {
+		var access = consentedOnly(socialToken);
+		mockMvc.perform(post("/users/me/onboarding").header(HttpHeaders.AUTHORIZATION, "Bearer " + access))
+				.andExpect(status().isOk());
+		return access;
+	}
+
+	/** 필수 동의만 마치고 온보딩(기본 정보 · 생활 시간 · 알림 · 테마)은 아직인 사용자 */
+	public String consentedOnly(String socialToken) throws Exception {
 		var access = loggedIn(socialToken);
 		var consents = String.join(", ", item("AGE_14_OR_OLDER"), item("TERMS"), item("PRIVACY"),
 				item("SENSITIVE_HEALTH"));
