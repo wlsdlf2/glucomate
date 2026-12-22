@@ -1,18 +1,26 @@
 package com.glucomate.user.consent;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** 어떤 필수 항목에 (다시) 동의를 받아야 하는지 */
 class ConsentRules {
 
-	private final Map<ConsentType, String> requiredVersions;
+	private final Map<ConsentType, LocalDate> requiredVersions;
 
-	/** @param requiredVersions 항목마다 지금 유효한 가장 이른 버전 (날짜라 문자열 순서가 곧 시간 순서) */
+	/** @param requiredVersions 항목마다 지금 유효한 가장 이른 버전 (yyyy-MM-dd) */
 	ConsentRules(Map<ConsentType, String> requiredVersions) {
-		this.requiredVersions = Map.copyOf(requiredVersions);
+		this.requiredVersions = requiredVersions.entrySet()
+			.stream()
+			.collect(Collectors.toUnmodifiableMap(Map.Entry::getKey,
+					e -> dateOf(e.getValue()).orElseThrow(() -> new IllegalArgumentException(
+							"필수 동의 버전(glucomate.consent.required-versions)은 yyyy-MM-dd 날짜여야 해요."))));
 		if (Arrays.stream(ConsentType.values()).anyMatch(t -> t.required() && !this.requiredVersions.containsKey(t))) {
 			throw new IllegalArgumentException("필수 동의 버전(glucomate.consent.required-versions)이 빠져 있어요.");
 		}
@@ -32,10 +40,19 @@ class ConsentRules {
 		return pending;
 	}
 
-	/** 그 버전으로 동의하면 되는지 */
+	/** 그 버전으로 동의하면 되는지. 날짜 형식이 아니면 아님 */
 	boolean current(ConsentType type, String version) {
 		var required = requiredVersions.get(type);
-		return required == null || version.compareTo(required) >= 0;
+		return dateOf(version).map(date -> required == null || !date.isBefore(required)).orElse(false);
+	}
+
+	private static Optional<LocalDate> dateOf(String version) {
+		try {
+			return Optional.of(LocalDate.parse(version));
+		}
+		catch (DateTimeParseException e) {
+			return Optional.empty();
+		}
 	}
 
 	private boolean settled(ConsentType type, Consent consent) {
