@@ -8,7 +8,7 @@ import com.glucomate.insight.domain.InsightEngine;
 import com.glucomate.insight.domain.InsightSettings;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(InsightProperties.class)
+@EnableConfigurationProperties({ InsightProperties.class, DashboardProperties.class })
 class InsightConfig {
 
 	/** 순수 도메인에 넘기는 기준값. 값이 맞지 않으면(시간대 4개 · 0시 시작 등) InsightSettings가 거절해 앱이 뜨지 않는다 */
