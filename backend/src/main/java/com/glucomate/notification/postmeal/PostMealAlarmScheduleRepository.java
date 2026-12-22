@@ -1,6 +1,7 @@
 package com.glucomate.notification.postmeal;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
@@ -24,5 +25,8 @@ interface PostMealAlarmScheduleRepository extends JpaRepository<PostMealAlarmSch
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select s from PostMealAlarmSchedule s where s.mealRecordId = :mealRecordId")
 	Optional<PostMealAlarmSchedule> findForUpdate(long mealRecordId);
+
+	@Query("select s from PostMealAlarmSchedule s where s.userId = :userId and s.alarmAt > :from and s.alarmAt <= :to")
+	List<PostMealAlarmSchedule> findDue(long userId, Instant from, Instant to);
 
 }

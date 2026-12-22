@@ -1,6 +1,7 @@
 package com.glucomate.user.web;
 
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.List;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +17,7 @@ import com.glucomate.user.consent.ConsentService;
 import com.glucomate.user.consent.ConsentStatus;
 import com.glucomate.user.consent.ConsentType;
 import com.glucomate.user.profile.ProfileChange;
+import com.glucomate.user.profile.RoutineChange;
 import com.glucomate.user.profile.ProfileService;
 import com.glucomate.user.profile.ProfileSettings;
 import com.glucomate.user.profile.TargetRange;
@@ -50,13 +52,19 @@ class UserController {
 	MeResponse updateProfile(@CurrentUserId Long userId, @RequestBody ProfileRequest request) {
 		var change = new ProfileChange(request.timezone(), request.fastingTarget(), request.postMealTarget(),
 				request.postMealAlarmMinutes(), request.theme());
-		return meOf(userId, profileService.update(userId, change));
+		var routine = new RoutineChange(request.wakeTime(), request.fastingTime(), request.breakfastTime(),
+				request.lunchTime(), request.dinnerTime(), request.bedTime(), request.alarmMeals(),
+				request.measureFrequency());
+		return meOf(userId, profileService.update(userId, change, routine));
 	}
 
 	private MeResponse meOf(long userId, ProfileSettings profile) {
 		var user = userService.getUser(userId);
+		var r = profileService.routine(userId);
 		return new MeResponse(user.id(), user.status(), new ProfileView(profile.timezone().getId(),
-				profile.fastingTarget(), profile.postMealTarget(), profile.postMealAlarmMinutes(), profile.theme().name()));
+				profile.fastingTarget(), profile.postMealTarget(), profile.postMealAlarmMinutes(), profile.theme().name(),
+				r.wake(), r.fasting(), r.breakfast(), r.lunch(), r.dinner(), r.bed(), r.alarmMeals(),
+				r.measureFrequency()));
 	}
 
 	@GetMapping("/users/me/consents")
@@ -75,13 +83,18 @@ class UserController {
 	record MeResponse(long id, String status, ProfileView profile) {
 	}
 
+	/** 생활 시간 · 알림 대상 끼니 · 측정 빈도는 알림 예정 시각의 기준 (docs/phase4-issues.md 41번) */
 	record ProfileView(String timezone, TargetRange fastingTarget, TargetRange postMealTarget,
-			int postMealAlarmMinutes, String theme) {
+			int postMealAlarmMinutes, String theme, LocalTime wakeTime, LocalTime fastingTime, LocalTime breakfastTime,
+			LocalTime lunchTime, LocalTime dinnerTime, LocalTime bedTime, List<String> alarmMeals,
+			String measureFrequency) {
 	}
 
 	/** 보내지 않은 항목(null)은 바꾸지 않는다. 목표 범위는 최소 · 최대를 함께 보낸다 */
 	record ProfileRequest(String timezone, TargetRange fastingTarget, TargetRange postMealTarget,
-			Integer postMealAlarmMinutes, String theme) {
+			Integer postMealAlarmMinutes, String theme, LocalTime wakeTime, LocalTime fastingTime,
+			LocalTime breakfastTime, LocalTime lunchTime, LocalTime dinnerTime, LocalTime bedTime,
+			List<String> alarmMeals, String measureFrequency) {
 	}
 
 	record ConsentRequest(@NotEmpty List<@Valid @NotNull Item> consents) {
