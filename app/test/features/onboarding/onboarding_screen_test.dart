@@ -158,4 +158,47 @@ void main() {
     expect(find.textContaining('기기에만'), findsNothing);
     expect(find.textContaining('약 이름은 알림에 나오지 않아요'), findsOneWidget);
   });
+
+  Future<void> toTheme(WidgetTester tester) async {
+    await pump(tester);
+    await tap(tester, 'onboarding-next');
+    await tap(tester, 'onboarding-next');
+    await tap(tester, 'medication-no');
+    await tap(tester, 'notify-later');
+    expect(find.text('6 / 6'), findsOneWidget);
+  }
+
+  testWidgets('테마 단계에서 뒤로 오면 다시 불러오지 않고 저장한 값으로 보여 준다', (tester) async {
+    await toTheme(tester);
+    when(() => api.profile()).thenAnswer((_) async => throw const NetworkException());
+
+    await tap(tester, 'onboarding-back');
+
+    expect(find.text('5 / 6'), findsOneWidget);
+    expect(find.text('정보를 불러오지 못했어요'), findsNothing);
+  });
+
+  testWidgets('기기 뒤로가기도 앞 단계로 간다 (앱이 꺼지지 않는다)', (tester) async {
+    await toTheme(tester);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('5 / 6'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('4 / 6'), findsOneWidget);
+  });
+
+  testWidgets('테마 저장에서 예상 밖 오류가 나도 안내하고 그 단계에 머문다', (tester) async {
+    when(() => api.updateTheme(any())).thenThrow(Exception('unexpected'));
+    await toTheme(tester);
+
+    await tap(tester, 'theme-mint');
+    await tap(tester, 'onboarding-start');
+
+    expect(find.textContaining('저장하지 못했어요'), findsOneWidget);
+    expect(find.text('6 / 6'), findsOneWidget);
+    expect(calls, isNot(contains('done')));
+  });
 }
