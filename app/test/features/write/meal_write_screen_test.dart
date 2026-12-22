@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/core/api/api_exception.dart';
+import 'package:glucomate/features/medication/medication.dart';
 import 'package:glucomate/features/mission/mission.dart';
 import 'package:glucomate/features/records/timeline.dart';
 import 'package:glucomate/features/write/meal_write_screen.dart';
@@ -10,14 +11,16 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../support/chips.dart';
 import '../../support/screen_harness.dart';
+import '../medication/medication_fixture.dart';
 import '../mission/mission_fixture.dart';
 
 void main() {
   late MockRecordsApi api;
 
-  setUpAll(
-    () => registerFallbackValue(MealForm(clientRequestId: 'x', mealType: MealType.lunch, eatenAt: DateTime(2000))),
-  );
+  setUpAll(() {
+    registerFallbackValue(MealForm(clientRequestId: 'x', mealType: MealType.lunch, eatenAt: DateTime(2000)));
+    registerFallbackValue(DateTime(2000));
+  });
 
   setUp(() {
     api = MockRecordsApi();
@@ -210,6 +213,72 @@ void main() {
 
       final form = verify(() => api.createMeal(captureAny())).captured.single as MealForm;
       expect(form.missionId, isNull);
+    });
+  });
+
+  group('식사 흐름 복약', () {
+    late MockMedicationApi meds;
+
+    setUp(() {
+      meds = MockMedicationApi();
+      when(() => meds.day()).thenAnswer(
+        (_) async => MedicationDay.fromJson({
+          'date': '2026-12-16',
+          'items': [logJson(scheduleId: 5, slot: 'AFTER_DINNER', slotLabel: '저녁 식후')],
+        }),
+      );
+      when(() => meds.check(any(), any(), any(), any())).thenAnswer((_) async {});
+    });
+
+    testWidgets('저녁 식후 시점을 아직 체크 안 했으면 묻고, 먹었어요를 고르면 저장 뒤 식사 흐름으로 체크', (tester) async {
+      await pumpScreen(tester, const MealWriteScreen(), recordsApi: api, medicationApi: meds, pushed: true);
+      expect(find.text('저녁 식후 약도 드셨어요?'), findsNothing);
+
+      await tester.tap(find.text('저녁'));
+      await tester.pumpAndSettle();
+      expect(find.text('저녁 식후 약도 드셨어요?'), findsOneWidget);
+      await tester.tap(find.text('먹었어요'));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('save')));
+      await tester.pumpAndSettle();
+
+      verify(() => meds.check(5, DateTime(2026, 12, 16), 'TAKEN', 'MEAL_FLOW')).called(1);
+    });
+
+    testWidgets('그 끼니에 남은 시점이 둘이면(식전 · 식후) 각각 묻고 고른 것만 체크한다', (tester) async {
+      when(() => meds.day()).thenAnswer(
+        (_) async => MedicationDay.fromJson({
+          'date': '2026-12-16',
+          'items': [
+            logJson(scheduleId: 4, slot: 'BEFORE_DINNER', slotLabel: '저녁 식전'),
+            logJson(scheduleId: 5, slot: 'AFTER_DINNER', slotLabel: '저녁 식후'),
+          ],
+        }),
+      );
+      await pumpScreen(tester, const MealWriteScreen(), recordsApi: api, medicationApi: meds, pushed: true);
+
+      await tester.tap(find.text('저녁'));
+      await tester.pumpAndSettle();
+      expect(find.text('저녁 식전 약도 드셨어요?'), findsOneWidget);
+      expect(find.text('저녁 식후 약도 드셨어요?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('meal-medication-5')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('save')));
+      await tester.pumpAndSettle();
+
+      verify(() => meds.check(5, DateTime(2026, 12, 16), 'TAKEN', 'MEAL_FLOW')).called(1);
+      verifyNever(() => meds.check(4, any(), any(), any()));
+    });
+
+    testWidgets('고르지 않으면 체크하지 않는다', (tester) async {
+      await pumpScreen(tester, const MealWriteScreen(), recordsApi: api, medicationApi: meds, pushed: true);
+
+      await tester.tap(find.text('저녁'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('save')));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => meds.check(any(), any(), any(), any()));
     });
   });
 }

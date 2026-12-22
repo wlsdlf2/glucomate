@@ -25,6 +25,20 @@ public class MissionCopy {
 		};
 	}
 
+	/** AI에 보낼 제목 틀: 대상 이름(정한 끼니 · 메뉴 · 시간대)을 {대상}으로 비운다 */
+	public TitleFrame titleFrame(MissionTarget target) {
+		var title = title(target);
+		String value = switch (target.template()) {
+			case M03, M05 -> target.label();
+			case M01, M02, M04 -> target.mealType() == null ? null : target.mealType().label();
+			default -> null;
+		};
+		if (value == null || !title.contains(value)) {
+			return new TitleFrame(title, null);
+		}
+		return new TitleFrame(title.replaceFirst(java.util.regex.Pattern.quote(value), TitleFrame.PLACEHOLDER), value);
+	}
+
 	/** 기록 습관 실험을 고른 이유 */
 	public String habitReason() {
 		return "기록이 쌓이면 내 기록에 맞춘 실험을 골라 드려요";

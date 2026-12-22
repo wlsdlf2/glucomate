@@ -7,6 +7,7 @@ import '../../core/theme/gm_tokens.dart';
 import '../../core/widgets/gm_button.dart';
 import '../../core/widgets/gm_screen.dart';
 import '../auth/auth_providers.dart';
+import '../medication/medication_schedule_screen.dart';
 import '../shop/room_screen.dart';
 import '../theme/theme_controller.dart';
 import '../theme/theme_screen.dart';
@@ -24,6 +25,10 @@ class MyScreen extends ConsumerWidget {
       title: '마이',
       child: ListView(
         children: [
+          Text('기록', style: GmText.label.copyWith(color: c.inkSoft)),
+          const SizedBox(height: GmSpace.s2),
+          _Row(key: const Key('my-medication'), title: '복약 일정', onTap: () => context.push(medicationPath)),
+          const SizedBox(height: GmSpace.s5),
           Text('꾸미기', style: GmText.label.copyWith(color: c.inkSoft)),
           const SizedBox(height: GmSpace.s2),
           _Row(key: const Key('my-theme'), title: '화면 테마', value: theme.label, onTap: () => context.push(themePath)),

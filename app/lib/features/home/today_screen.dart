@@ -2,14 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api/api_exception.dart';
 import '../../core/clock.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/gm_colors.dart';
 import '../../core/theme/gm_tokens.dart';
 import '../../core/widgets/gm_button.dart';
+import '../../core/widgets/gm_choice_chip.dart';
 import '../../core/widgets/mallang_room.dart';
+import '../../core/widgets/show_error.dart';
 import '../insight/insight.dart';
 import '../insight/insight_api.dart';
+import '../medication/medication.dart';
+import '../medication/medication_api.dart';
 import '../mission/mission.dart';
 import '../mission/mission_api.dart';
 import '../mission/mission_progress_screen.dart';
@@ -22,9 +27,9 @@ import '../records/timeline_api.dart';
 import '../records/timeline_rows.dart';
 import '../records/write_routes.dart';
 import '../reward/star_balance.dart';
+import '../reward/wallet_api.dart';
 import '../shop/room_screen.dart';
 import '../shop/shop_api.dart';
-import '../reward/wallet_api.dart';
 import 'home_text.dart';
 
 /// S05 홈(오늘 탭): 날짜, 말랑이 방, 오늘 할 일, 혈당 · 식사 적기.
@@ -48,6 +53,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         ref.invalidate(timelineProvider);
         ref.invalidate(insightProgressProvider);
         ref.invalidate(missionListProvider);
+        ref.invalidate(medicationDayProvider);
         ref.invalidate(walletProvider);
         ref.invalidate(roomProvider);
         setState(() {});
@@ -69,6 +75,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final timeline = ref.watch(timelineProvider(today));
     final fasting = timeline.value?.fasting;
     final nextInsight = nearestProgress(ref.watch(insightProgressProvider).value ?? const []);
+    final medications = ref.watch(medicationDayProvider).value;
     final mission = homeMission(ref.watch(missionListProvider).value ?? const []);
     final balance = ref.watch(walletProvider).value?.balance;
     final placements = ref.watch(roomProvider).value?.placedAssets ?? const <String, String>{};
@@ -87,6 +94,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                 onRefresh: () {
                   ref.invalidate(insightProgressProvider);
                   ref.invalidate(missionListProvider);
+                  ref.invalidate(medicationDayProvider);
                   ref.invalidate(walletProvider);
                   return ref.refresh(timelineProvider(today).future);
                 },
@@ -127,6 +135,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       failed: timeline.hasError && !timeline.hasValue,
                       onRetry: () => ref.invalidate(timelineProvider(today)),
                     ),
+                    if (medications != null)
+                      for (final item in medications.items) ...[
+                        const SizedBox(height: GmSpace.s2),
+                        _MedicationTile(item: item, date: medications.date),
+                      ],
                     if (mission != null) ...[const SizedBox(height: GmSpace.s2), _MissionCard(mission: mission)],
                     if (nextInsight != null) ...[
                       const SizedBox(height: GmSpace.s2),
@@ -200,6 +213,69 @@ class _FastingTile extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 오늘 복약 시점 하나 (디자인 Main '아침 약'): 먹었어요 · 못 먹었어요. 약 이름 대신 시점만 보인다
+class _MedicationTile extends ConsumerStatefulWidget {
+  const _MedicationTile({required this.item, required this.date});
+
+  final MedicationDayItem item;
+  final DateTime date;
+
+  @override
+  ConsumerState<_MedicationTile> createState() => _MedicationTileState();
+}
+
+class _MedicationTileState extends ConsumerState<_MedicationTile> {
+  bool _busy = false;
+
+  Future<void> _check(String status) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(medicationApiProvider).check(widget.item.scheduleId, widget.date, status, 'HOME');
+      ref
+        ..invalidate(medicationDayProvider)
+        ..invalidate(walletProvider);
+    } on ApiException catch (e) {
+      if (mounted) showApiError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final item = widget.item;
+    return Container(
+      key: Key('medication-${item.scheduleId}'),
+      padding: const EdgeInsets.all(GmSpace.s4),
+      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(GmRadius.md)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(item.title, style: GmText.cardTitle.copyWith(color: c.ink)),
+          const SizedBox(height: GmSpace.s1),
+          Text(item.statusLine(ref.watch(localTimeProvider)), style: GmText.bodySm.copyWith(color: c.inkSoft)),
+          const SizedBox(height: GmSpace.s2),
+          Row(
+            children: [
+              for (final (status, label) in const [('TAKEN', '먹었어요'), ('MISSED', '못 먹었어요')]) ...[
+                GmChoiceChip(
+                  label: label,
+                  selected: item.status == status,
+                  onTap: () {
+                    if (!_busy && item.status != status) _check(status);
+                  },
+                ),
+                const SizedBox(width: GmSpace.s2),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }
