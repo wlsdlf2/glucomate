@@ -201,4 +201,21 @@ void main() {
     expect(find.text('6 / 6'), findsOneWidget);
     expect(calls, isNot(contains('done')));
   });
+
+  testWidgets('목표 범위가 비었거나 최소가 최대보다 작지 않으면 저장하지 않고 안내한다', (tester) async {
+    await pump(tester);
+
+    await tester.enterText(find.byKey(const Key('fasting-min')), '');
+    await tap(tester, 'onboarding-next');
+    expect(find.textContaining('목표 범위를'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('fasting-min')), '130');
+    await tap(tester, 'onboarding-next');
+    expect(find.textContaining('목표 범위를'), findsOneWidget);
+    verifyNever(() => api.updateProfile(any()));
+
+    await tester.enterText(find.byKey(const Key('fasting-min')), '90');
+    await tap(tester, 'onboarding-next');
+    expect(find.text('3 / 6'), findsOneWidget);
+  });
 }
