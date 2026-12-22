@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/core/router/app_router.dart';
 import 'package:glucomate/core/router/redirect.dart';
 import 'package:glucomate/features/auth/session.dart';
+import 'package:glucomate/features/my/withdraw_screen.dart';
 import 'package:glucomate/features/medication/medication_schedule_screen.dart';
 
 void main() {
@@ -20,6 +21,8 @@ void main() {
     (SessionStatus.needsConsent, Routes.today, Routes.consent),
     (SessionStatus.needsConsent, Routes.login, Routes.consent),
     (SessionStatus.needsConsent, Routes.consent, null),
+    // 다시 동의하지 않는 사람도 탈퇴할 수 있다
+    (SessionStatus.needsConsent, withdrawPath, null),
     // 온보딩 전 → 어디서든 온보딩 (온보딩 중에 여는 복약 일정은 그대로)
     (SessionStatus.needsOnboarding, Routes.today, Routes.onboarding),
     (SessionStatus.needsOnboarding, Routes.consent, Routes.onboarding),
