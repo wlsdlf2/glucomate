@@ -133,6 +133,16 @@ class OutboxSender extends ChangeNotifier {
     await _refresh(await _currentUserId());
   }
 
+  /// 기기에 있는 기록을 모두 지운다 (탈퇴)
+  Future<void> clear() async {
+    _timer?.cancel();
+    for (final item in await _store.all()) {
+      await _store.remove(item.id);
+    }
+    _items = const [];
+    notifyListeners();
+  }
+
   Future<void> _loop() async {
     do {
       _again = false;

@@ -31,6 +31,7 @@ class Session extends ChangeNotifier {
     required this._timezoneSync,
     this.onReady,
     this.beforeSignOut,
+    this.afterWithdraw,
     this.beforeSignOutTimeout = const Duration(seconds: 3),
   });
 
@@ -42,6 +43,9 @@ class Session extends ChangeNotifier {
 
   /// 로그아웃할 때 토큰을 지우기 전에 (기기 토큰 지우기, 인증이 필요해서)
   final Future<void> Function()? beforeSignOut;
+
+  /// 탈퇴한 뒤 기기에 남은 기록을 지운다
+  final Future<void> Function()? afterWithdraw;
 
   final TokenStore _store;
   final AuthApi _authApi;
@@ -96,6 +100,18 @@ class Session extends ChangeNotifier {
       } on ApiException {
         // 서버의 Refresh는 만료되면 저절로 못 쓰게 된다
       }
+    }
+    await _store.clear();
+    _set(SessionStatus.signedOut);
+  }
+
+  /// 탈퇴: 서버가 모두 지운 뒤 기기의 기록 · 토큰도 지운다. 실패하면 아무것도 지우지 않고 [ApiException]을 그대로 던진다
+  Future<void> withdraw() async {
+    await _userApi.withdraw();
+    try {
+      await afterWithdraw?.call();
+    } catch (_) {
+      // 못 지운 기록은 다음에 누가 로그인할 때 지워진다 (탈퇴한 사용자의 것이라 보내지 않음)
     }
     await _store.clear();
     _set(SessionStatus.signedOut);

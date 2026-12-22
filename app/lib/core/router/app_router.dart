@@ -21,6 +21,7 @@ import '../../features/records/write_routes.dart';
 import '../../features/shop/room_screen.dart';
 import '../../features/shop/shop_screen.dart';
 import '../../features/splash/splash_screen.dart';
+import '../../features/my/withdraw_screen.dart';
 import '../../features/theme/theme_screen.dart';
 import '../../features/write/exercise_write_screen.dart';
 import '../../features/write/glucose_write_screen.dart';
@@ -54,6 +55,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.onboarding, builder: (context, state) => const OnboardingScreen()),
       GoRoute(path: unsentPath, builder: (context, state) => const UnsentScreen()),
       GoRoute(path: roomPath, builder: (context, state) => const RoomScreen()),
+      GoRoute(path: withdrawPath, builder: (context, state) => const WithdrawScreen()),
       GoRoute(path: themePath, builder: (context, state) => const ThemeScreen()),
       GoRoute(path: notificationSettingsPath, builder: (context, state) => const NotificationSettingsScreen()),
       GoRoute(
