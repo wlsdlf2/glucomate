@@ -75,7 +75,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    // 기기 뒤로가기도 앞 단계로 (첫 단계에서는 앱을 나감)
+    canPop: _step == 0,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && !_busy) _back();
+    },
+    child: _buildStep(context),
+  );
+
+  Widget _buildStep(BuildContext context) {
     if (_step == 4) {
       return ThemeScreen(onboarding: true, onBack: _back, onStart: ref.read(onboardingFinisherProvider));
     }
@@ -87,8 +96,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: GmSpace.s5),
           child: ProfileLoader(
-            builder: (loaded) {
-              final profile = _saved ?? loaded;
+            known: _saved,
+            builder: (profile) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

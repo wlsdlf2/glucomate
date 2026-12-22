@@ -131,7 +131,9 @@ class _ThemeScreenState extends ConsumerState<ThemeScreen> {
       if (theme != current) await ref.read(themeProvider.notifier).choose(theme);
       await widget.onStart?.call();
     } on ApiException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      _error(e.message);
+    } catch (_) {
+      _error(_saveFailure);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -146,10 +148,18 @@ class _ThemeScreenState extends ConsumerState<ThemeScreen> {
       Navigator.of(context).pop();
       messenger.showSnackBar(const SnackBar(content: Text('화면 테마를 바꿨어요')));
     } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      _error(e.message);
+    } catch (_) {
+      _error(_saveFailure);
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
+  }
+
+  static const _saveFailure = '저장하지 못했어요. 잠시 뒤 다시 해 주세요';
+
+  void _error(String message) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
