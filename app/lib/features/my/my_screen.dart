@@ -56,12 +56,7 @@ class MyScreen extends ConsumerWidget {
           const SizedBox(height: GmSpace.s5),
           Text('내 데이터', style: GmText.label.copyWith(color: c.inkSoft)),
           const SizedBox(height: GmSpace.s2),
-          _Row(
-            key: const Key('my-withdraw'),
-            title: '탈퇴',
-            value: '기록 즉시 삭제',
-            onTap: () => context.push(withdrawPath),
-          ),
+          _Row(key: const Key('my-withdraw'), title: '탈퇴', value: '기록 즉시 삭제', onTap: () => context.push(withdrawPath)),
           const SizedBox(height: GmSpace.s5),
           GmButton.secondary(
             key: const Key('sign-out'),
