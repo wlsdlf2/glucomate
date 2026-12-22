@@ -10,6 +10,8 @@ public interface MedicationLogRepository extends JpaRepository<MedicationLog, Lo
 
 	List<MedicationLog> findByUserIdAndScheduledDate(long userId, LocalDate date);
 
+	List<MedicationLog> findByUserIdAndScheduledDateBetween(long userId, LocalDate from, LocalDate to);
+
 	Optional<MedicationLog> findByScheduleIdAndScheduledDate(long scheduleId, LocalDate date);
 
 }

@@ -37,6 +37,7 @@ void main() {
   testWidgets('기록에 기본 정보 · 생활 시간 (온보딩에서 고른 것을 고친다)', (tester) async {
     await pumpScreen(tester, const MyScreen());
 
+    expect(find.byKey(const Key('my-dashboard')), findsOneWidget);
     expect(find.byKey(const Key('my-profile')), findsOneWidget);
     expect(find.byKey(const Key('my-routine')), findsOneWidget);
   });

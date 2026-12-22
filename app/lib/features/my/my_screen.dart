@@ -10,6 +10,7 @@ import '../auth/auth_providers.dart';
 import '../consent/consent_form.dart';
 import '../consent/consent_manage_screen.dart';
 import '../consent/consent_status.dart';
+import '../dashboard/dashboard_screen.dart';
 import '../medication/medication_schedule_screen.dart';
 import '../notification/notification_settings_screen.dart';
 import '../onboarding/profile_edit_screen.dart';
@@ -33,6 +34,8 @@ class MyScreen extends ConsumerWidget {
       child: ListView(
         children: [
           Text('기록', style: GmText.label.copyWith(color: c.inkSoft)),
+          const SizedBox(height: GmSpace.s2),
+          _Row(key: const Key('my-dashboard'), title: '주간 · 월간 요약', onTap: () => context.push(dashboardPath)),
           const SizedBox(height: GmSpace.s2),
           _Row(
             key: const Key('my-profile'),

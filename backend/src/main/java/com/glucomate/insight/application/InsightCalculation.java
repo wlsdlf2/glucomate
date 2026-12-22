@@ -19,7 +19,6 @@ import com.glucomate.insight.domain.InsightSettings;
 import com.glucomate.insight.domain.MealKind;
 import com.glucomate.insight.domain.MealSample;
 import com.glucomate.insight.domain.ReadingContext;
-import com.glucomate.insight.domain.TargetRanges;
 import com.glucomate.record.RecordReadService;
 import com.glucomate.record.RecordReadService.InsightInput;
 import com.glucomate.user.UserService;
@@ -36,11 +35,15 @@ class InsightCalculation {
 
 	private final InsightSettings settings;
 
-	InsightCalculation(RecordReadService records, UserService users, InsightEngine engine, InsightSettings settings) {
+	private final TargetRangeReader targets;
+
+	InsightCalculation(RecordReadService records, UserService users, InsightEngine engine, InsightSettings settings,
+			TargetRangeReader targets) {
 		this.records = records;
 		this.users = users;
 		this.engine = engine;
 		this.settings = settings;
+		this.targets = targets;
 	}
 
 	@Transactional(readOnly = true)
@@ -66,12 +69,7 @@ class InsightCalculation {
 			.map(r -> new GlucoseSample(r.measuredAt(), r.valueMgDl(), ReadingContext.valueOf(r.context())))
 			.toList();
 		var fasting = input.fastingDays().stream().map(d -> new FastingSample(d.date(), d.valueMgDl())).toList();
-		var fastingTarget = users.fastingTargetOf(userId);
-		var postMeal = users.postMealTargetOf(userId);
-		// 식후 목표의 최소를 정하지 않았으면 공복 목표의 최소를 아래 기준으로 쓴다 (docs/decisions.md)
-		var targets = new TargetRanges(fastingTarget.min(), fastingTarget.max(),
-				postMeal.min() != null ? postMeal.min() : fastingTarget.min(), postMeal.max());
-		return new InsightData(meals, readings, fasting, targets, zone, today);
+		return new InsightData(meals, readings, fasting, targets.of(userId), zone, today);
 	}
 
 }

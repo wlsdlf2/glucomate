@@ -66,6 +66,10 @@ public class MedicationLog {
 		return scheduleId;
 	}
 
+	public LocalDate getScheduledDate() {
+		return scheduledDate;
+	}
+
 	public String getStatus() {
 		return status;
 	}
