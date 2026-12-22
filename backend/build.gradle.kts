@@ -60,6 +60,11 @@ dependencyManagement {
 	}
 }
 
+// 버전이 바뀌어도 Dockerfile이 찾게 이름을 고정한다
+tasks.bootJar {
+	archiveFileName = "app.jar"
+}
+
 tasks.withType<Test> {
 	useJUnitPlatform()
 }

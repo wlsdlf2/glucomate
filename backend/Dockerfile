@@ -1,7 +1,7 @@
 # CI에서 테스트를 통과한 jar를 그대로 담는다: ./gradlew bootJar 뒤 docker build -t glucomate-api backend
 FROM eclipse-temurin:21-jre-alpine AS layers
 WORKDIR /build
-COPY build/libs/glucomate-*-SNAPSHOT.jar app.jar
+COPY build/libs/app.jar app.jar
 RUN java -Djarmode=tools -jar app.jar extract --layers --launcher --destination out
 
 FROM eclipse-temurin:21-jre-alpine
