@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-/// 지금 앱이 보여 주는 약관 버전. 약관이 확정되면 그 날짜로 바꾼다 (약관 재동의는 Phase 5)
+/// 지금 앱이 보여 주는 약관 버전. 약관이 확정되면 그 날짜로 바꾼다.
+/// 서버의 `glucomate.consent.required-versions`보다 이르면 동의를 저장할 수 없다 (앱을 먼저 배포)
 const consentVersion = '2026-12-18';
 
 /// 동의 항목. 순서는 화면 순서, [code]는 서버 `ConsentType`
@@ -22,26 +23,31 @@ enum ConsentType {
 /// 동의 화면의 체크 상태
 @immutable
 class ConsentForm {
-  const ConsentForm([this._checked = const {}]);
+  const ConsentForm([this._checked = const {}, this.types = ConsentType.values]);
 
+  /// 약관이 바뀌어 다시 받을 때: 남은 항목만
+  const ConsentForm.of(List<ConsentType> types) : this(const {}, types);
+
+  /// 이 화면에서 묻는 항목
+  final List<ConsentType> types;
   final Set<ConsentType> _checked;
 
   bool isChecked(ConsentType type) => _checked.contains(type);
 
-  bool get allChecked => ConsentType.values.every(isChecked);
+  bool get allChecked => types.every(isChecked);
 
   /// 필수 항목을 모두 체크해야 계속할 수 있다
-  bool get canSubmit => ConsentType.values.where((t) => t.required).every(isChecked);
+  bool get canSubmit => types.where((t) => t.required).every(isChecked);
 
   ConsentForm toggle(ConsentType type) =>
-      ConsentForm(isChecked(type) ? ({..._checked}..remove(type)) : {..._checked, type});
+      ConsentForm(isChecked(type) ? ({..._checked}..remove(type)) : {..._checked, type}, types);
 
-  ConsentForm toggleAll() => ConsentForm(allChecked ? const {} : ConsentType.values.toSet());
+  ConsentForm toggleAll() => ConsentForm(allChecked ? const {} : types.toSet(), types);
 
   /// `POST /users/me/consents` 본문. 체크한 항목만 담는다 (동의한 적 없는 선택 항목에 철회 기록을 남기지 않게)
   Map<String, Object> toRequest() => {
     'consents': [
-      for (final type in ConsentType.values)
+      for (final type in types)
         if (isChecked(type)) {'type': type.code, 'version': consentVersion, 'agreed': true},
     ],
   };
