@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:glucomate/core/api/api_exception.dart';
 import 'package:glucomate/features/onboarding/onboarding_screen.dart';
 import 'package:glucomate/features/user/user_profile.dart';
 import 'package:material_ui/material_ui.dart';
@@ -116,5 +117,45 @@ void main() {
     await tap(tester, 'onboarding-next');
 
     expect(find.text('2 / 6'), findsOneWidget);
+  });
+
+  testWidgets('뒤로 가면 방금 저장한 값을 보여 준다 (처음 값으로 되돌리지 않는다)', (tester) async {
+    when(() => api.updateProfile(any())).thenAnswer(
+      (_) async => UserProfile.fromJson({
+        'fastingTarget': {'min': 90, 'max': 120},
+        'postMealTarget': {'min': 80, 'max': 180},
+        'measureFrequency': 'DAILY_1_2',
+      }),
+    );
+    await pump(tester);
+    await tester.enterText(find.byKey(const Key('fasting-min')), '90');
+    await tester.enterText(find.byKey(const Key('fasting-max')), '120');
+    await tap(tester, 'onboarding-next');
+
+    await tap(tester, 'onboarding-back');
+    await tap(tester, 'onboarding-next');
+
+    expect(lastProfile()['fastingTarget'], {'min': 90, 'max': 120});
+  });
+
+  testWidgets('정보를 불러오지 못하면 다시 시도할 수 있다', (tester) async {
+    when(() => api.profile()).thenAnswer((_) async => throw const NetworkException());
+    await pump(tester);
+    expect(find.text('정보를 불러오지 못했어요'), findsOneWidget);
+
+    when(() => api.profile()).thenAnswer((_) async => _profile);
+    await tap(tester, 'profile-retry');
+
+    expect(find.byKey(const Key('onboarding-next')), findsOneWidget);
+  });
+
+  testWidgets('약 이름을 어디에 두는지, 끼니 시각을 저절로 맞추는지 사실과 다르게 말하지 않는다', (tester) async {
+    await pump(tester);
+    await tap(tester, 'onboarding-next');
+    expect(find.textContaining('실제 시간으로 맞춰져요', skipOffstage: false), findsNothing);
+    await tap(tester, 'onboarding-next');
+
+    expect(find.textContaining('기기에만'), findsNothing);
+    expect(find.textContaining('약 이름은 알림에 나오지 않아요'), findsOneWidget);
   });
 }
