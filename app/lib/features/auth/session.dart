@@ -21,7 +21,24 @@ enum SessionStatus {
 
 /// 로그인 · 동의 상태. 라우터가 듣고 화면을 옮긴다.
 class Session extends ChangeNotifier {
-  Session({required this._store, required this._authApi, required this._userApi, required this._timezoneSync});
+  Session({
+    required this._store,
+    required this._authApi,
+    required this._userApi,
+    required this._timezoneSync,
+    this.onReady,
+    this.beforeSignOut,
+    this.beforeSignOutTimeout = const Duration(seconds: 3),
+  });
+
+  /// 기기 지우기가 오래 걸려도(오프라인 등) 로그아웃은 이만큼만 기다린다
+  final Duration beforeSignOutTimeout;
+
+  /// 준비 상태가 될 때마다 (기기 토큰 등록)
+  final Future<void> Function()? onReady;
+
+  /// 로그아웃할 때 토큰을 지우기 전에 (기기 토큰 지우기, 인증이 필요해서)
+  final Future<void> Function()? beforeSignOut;
 
   final TokenStore _store;
   final AuthApi _authApi;
@@ -57,6 +74,13 @@ class Session extends ChangeNotifier {
   /// 서버 로그아웃이 실패해도(오프라인 등) 기기의 토큰은 지운다
   Future<void> signOut() async {
     final tokens = await _store.read();
+    if (tokens != null && beforeSignOut != null) {
+      try {
+        await beforeSignOut!().timeout(beforeSignOutTimeout);
+      } catch (_) {
+        // 기기 지우기가 실패하거나 늦어도 로그아웃은 막지 않는다
+      }
+    }
     if (tokens != null) {
       try {
         await _authApi.logout(tokens.refreshToken);
@@ -80,6 +104,7 @@ class Session extends ChangeNotifier {
   void _ready() {
     _set(SessionStatus.ready);
     unawaited(_timezoneSync.run());
+    if (onReady != null) unawaited(onReady!());
   }
 
   void _set(SessionStatus status) {
