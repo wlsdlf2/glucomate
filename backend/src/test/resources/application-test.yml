@@ -1,5 +1,11 @@
 # 테스트 전용 값. 운영 비밀키가 아니다
 glucomate:
+  consent:
+    required-versions:
+      AGE_14_OR_OLDER: "2026-12"
+      TERMS: "2026-12"
+      PRIVACY: "2026-12"
+      SENSITIVE_HEALTH: "2026-12"
   scheduling:
     enabled: false
   auth:

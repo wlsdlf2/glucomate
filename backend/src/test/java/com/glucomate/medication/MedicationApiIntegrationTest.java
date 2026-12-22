@@ -78,6 +78,24 @@ class MedicationApiIntegrationTest {
 				{"scheduleId":%d,"date":"%s","status":"%s","source":"HOME"}""".formatted(scheduleId, date, status);
 	}
 
+	@Test
+	@DisplayName("건강정보 동의를 철회하면 일정 추가 · 수정과 체크는 403 HEALTH_CONSENT_REVOKED, 조회 · 삭제는 된다")
+	void healthConsentRevoked() throws Exception {
+		long id = idOf(perform(post("/medication-schedules", MORNING)).andExpect(status().isCreated()));
+		perform(post("/users/me/consents",
+				"{\"consents\":[{\"type\":\"SENSITIVE_HEALTH\",\"version\":\"2026-12\",\"agreed\":false}]}"))
+			.andExpect(status().isOk());
+
+		for (var request : java.util.List.of(
+				post("/medication-schedules", schedule("BEDTIME", "[]", "DAILY", "[]")),
+				patch("/medication-schedules/" + id, MORNING), put("/medication-logs", check(id, "2026-12-16", "TAKEN")))) {
+			perform(request).andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("HEALTH_CONSENT_REVOKED"));
+		}
+		perform(get("/medication-schedules")).andExpect(status().isOk());
+		perform(delete("/medication-schedules/" + id)).andExpect(status().isNoContent());
+	}
+
 	@Nested
 	@DisplayName("일정")
 	class Schedules {

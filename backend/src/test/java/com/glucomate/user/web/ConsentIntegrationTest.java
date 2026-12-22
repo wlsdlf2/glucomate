@@ -206,6 +206,75 @@ class ConsentIntegrationTest {
 
 	}
 
+	@Nested
+	@DisplayName("약관이 바뀌면")
+	class Renewed {
+
+		@Test
+		@DisplayName("다시 동의하기 전까지 403 CONSENT_REQUIRED이고, 현황에 다시 동의할 항목만 나온다")
+		void requiredAgain() throws Exception {
+			var access = oldTerms();
+
+			getMe(access).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("CONSENT_REQUIRED"));
+			getConsents(access).andExpect(jsonPath("$.requiredCompleted").value(false))
+					.andExpect(jsonPath("$.pending.length()").value(1))
+					.andExpect(jsonPath("$.pending[0]").value("TERMS"));
+		}
+
+		@Test
+		@DisplayName("바뀐 항목만 동의하면 다시 쓸 수 있다")
+		void agreeAgain() throws Exception {
+			var access = oldTerms();
+
+			postConsents(access, TERMS).andExpect(status().isOk())
+					.andExpect(jsonPath("$.requiredCompleted").value(true))
+					.andExpect(jsonPath("$.pending.length()").value(0));
+			getMe(access).andExpect(status().isOk());
+		}
+
+		@Test
+		@DisplayName("옛 버전으로 동의하면 400이고 저장되지 않는다")
+		void oldVersion() throws Exception {
+			var access = oldTerms();
+			long before = consentRowCount(access);
+
+			postConsents(access, TERMS.replace("2026-12", "2026-11")).andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+			assertThat(consentRowCount(access)).isEqualTo(before);
+		}
+
+		/** 옛 약관에 동의한 사용자 */
+		String oldTerms() throws Exception {
+			var access = newUser();
+			postConsents(access, AGE, TERMS, PRIVACY, HEALTH);
+			jdbcTemplate.update("update consents set version = '2026-11' where user_id = ? and type = 'TERMS'",
+					userIdOf(access));
+			return access;
+		}
+
+	}
+
+	@Test
+	@DisplayName("건강정보 동의를 철회했다가 다시 동의하면 기록할 수 있다")
+	void healthAgain() throws Exception {
+		var access = newUser();
+		postConsents(access, AGE, TERMS, PRIVACY, HEALTH);
+		postConsents(access, item("SENSITIVE_HEALTH", false)).andExpect(status().isOk());
+		postGlucose(access).andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("HEALTH_CONSENT_REVOKED"));
+
+		postConsents(access, HEALTH).andExpect(status().isOk());
+
+		postGlucose(access).andExpect(status().isCreated());
+	}
+
+	private ResultActions postGlucose(String access) throws Exception {
+		return mockMvc.perform(post("/glucose-records").header(HttpHeaders.AUTHORIZATION, "Bearer " + access)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"clientRequestId\": \"" + UUID.randomUUID()
+						+ "\", \"valueMgDl\": 100, \"measuredAt\": \"2026-12-15T21:00:00Z\", \"context\": \"FASTING\"}"));
+	}
+
 	private static String item(String type, boolean agreed) {
 		return "{\"type\": \"" + type + "\", \"version\": \"2026-12\", \"agreed\": " + agreed + "}";
 	}

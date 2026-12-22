@@ -132,6 +132,18 @@ class AlarmIntegrationTest {
 	class Sending {
 
 		@Test
+		@DisplayName("건강정보 동의를 철회했으면 기록 알림을 보내지 않는다")
+		void healthRevoked() throws Exception {
+			perform(post("/users/me/consents",
+					"{\"consents\":[{\"type\":\"SENSITIVE_HEALTH\",\"version\":\"2026-12\",\"agreed\":false}]}"))
+				.andExpect(status().isOk());
+
+			runAt("07:30");
+
+			assertThat(pushes.sentTo(device)).isEmpty();
+		}
+
+		@Test
 		@DisplayName("공복 측정 시각에 공복 알림을 한 번만 보낸다 (문구에 수치 없음)")
 		void fasting() throws Exception {
 			runAt("07:30");
