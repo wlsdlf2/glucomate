@@ -42,13 +42,26 @@ class _ProfileStepState extends State<ProfileStep> {
     super.dispose();
   }
 
+  /// 저장하지 못하는 목표 범위 (빈칸 · 최소가 최대보다 작지 않음)
+  bool _invalidRange = false;
+
   void _submit() {
-    int value(TextEditingController controller, int fallback) => int.tryParse(controller.text) ?? fallback;
-    final p = widget.profile;
+    final fastingMin = int.tryParse(_fastingMin.text);
+    final fastingMax = int.tryParse(_fastingMax.text);
+    final postMealMin = widget.profile.postMealMin;
+    final postMealMax = int.tryParse(_postMealMax.text);
+    final valid =
+        fastingMin != null &&
+        fastingMax != null &&
+        postMealMax != null &&
+        fastingMin < fastingMax &&
+        postMealMin < postMealMax;
+    setState(() => _invalidRange = !valid);
+    if (!valid) return;
     widget.onSubmit({
       if (_type != null) 'diabetesType': _type,
-      'fastingTarget': {'min': value(_fastingMin, p.fastingMin), 'max': value(_fastingMax, p.fastingMax)},
-      'postMealTarget': {'min': p.postMealMin, 'max': value(_postMealMax, p.postMealMax)},
+      'fastingTarget': {'min': fastingMin, 'max': fastingMax},
+      'postMealTarget': {'min': postMealMin, 'max': postMealMax},
     });
   }
 
@@ -86,6 +99,10 @@ class _ProfileStepState extends State<ProfileStep> {
             ],
           ),
         ),
+        if (_invalidRange) ...[
+          Text('목표 범위를 다시 확인해 주세요. 빈칸이 없어야 하고, 앞의 수가 더 작아야 해요.', style: GmText.bodySm.copyWith(color: c.ink)),
+          const SizedBox(height: GmSpace.s2),
+        ],
         GmButton(
           key: const Key('onboarding-next'),
           label: widget.submitLabel,
