@@ -1,0 +1,12 @@
+# 운영. 접속 정보 · 비밀키는 환경 변수로만 받고 기본값을 두지 않는다 (docs/deploy.md)
+server:
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+glucomate:
+  push:
+    # 빠뜨리면 시작하지 않는다: 운영에서 모르고 가짜 발송으로 뜨지 않게
+    provider: ${PUSH_PROVIDER}

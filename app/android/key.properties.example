@@ -1,0 +1,5 @@
+# 릴리스 서명. key.properties로 복사해 채운다 (key.properties와 키 파일은 커밋하지 않음, docs/deploy.md)
+storeFile=C:/keys/glucomate-upload.jks
+storePassword=
+keyAlias=upload
+keyPassword=
