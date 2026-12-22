@@ -116,6 +116,7 @@ public class AlarmService {
 			.stream()
 			.map(d -> new AlarmFacts.PostMealDue(d.mealRecordId(), mealTypes.get(d.mealRecordId()), d.alarmAt()))
 			.toList();
+		// 복약 사용 여부는 온보딩 답이 아니라 활성 일정으로 본다
 		var meds = medicationsOn(userId, today);
 		var medsYesterday = medicationsOn(userId, today.minusDays(1));
 		var reminders = missions.mealReminders(userId, today)
@@ -127,7 +128,8 @@ public class AlarmService {
 		var lastActive = records.lastRecordedAt(userId).orElseGet(() -> users.joinedAt(userId));
 		int daysSinceRecord = (int) java.time.temporal.ChronoUnit.DAYS.between(lastActive.atZone(zone).toLocalDate(),
 				today);
-		return new AlarmFacts(today, zone, routine, on, users.measureFrequencyOf(userId).name(), daysSinceRecord,
+		return new AlarmFacts(today, zone, routine, on, users.measureFrequencyOf(userId).name(), r.primaryMeasure(),
+				daysSinceRecord,
 				frequency.adjust(userId, zone), fasting, eaten, post, meds, medsYesterday, reminders,
 				// 어제 몫 복약 · 날짜 없는 식후 키는 자정 전에 보냈을 수 있어 어제부터 읽는다 (상한은 오늘만 센다)
 				new HashSet<>(logs.findKeys(userId, dayStart.minus(Duration.ofDays(1)), dayEnd)),

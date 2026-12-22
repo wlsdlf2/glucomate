@@ -54,17 +54,26 @@ class UserController {
 				request.postMealAlarmMinutes(), request.theme());
 		var routine = new RoutineChange(request.wakeTime(), request.fastingTime(), request.breakfastTime(),
 				request.lunchTime(), request.dinnerTime(), request.bedTime(), request.alarmMeals(),
-				request.measureFrequency());
+				request.measureFrequency(), request.diabetesType(), request.primaryMeasure(), request.usesMedication(),
+				request.skippedMeals());
 		return meOf(userId, profileService.update(userId, change, routine));
+	}
+
+	/** 남은 온보딩(기본 정보 · 생활 시간 · 알림 · 테마)을 마침. 다시 보내도 그대로 */
+	@PostMapping("/users/me/onboarding")
+	MeResponse completeOnboarding(@CurrentUserId Long userId) {
+		userService.completeOnboarding(userId);
+		return meOf(userId, profileService.get(userId));
 	}
 
 	private MeResponse meOf(long userId, ProfileSettings profile) {
 		var user = userService.getUser(userId);
 		var r = profileService.routine(userId);
-		return new MeResponse(user.id(), user.status(), new ProfileView(profile.timezone().getId(),
-				profile.fastingTarget(), profile.postMealTarget(), profile.postMealAlarmMinutes(), profile.theme().name(),
-				r.wake(), r.fasting(), r.breakfast(), r.lunch(), r.dinner(), r.bed(), r.alarmMeals(),
-				r.measureFrequency()));
+		return new MeResponse(user.id(), user.status(), profileService.onboardingCompleted(userId),
+				new ProfileView(profile.timezone().getId(), profile.fastingTarget(), profile.postMealTarget(),
+						profile.postMealAlarmMinutes(), profile.theme().name(), r.wake(), r.fasting(), r.breakfast(),
+						r.lunch(), r.dinner(), r.bed(), r.alarmMeals(), r.measureFrequency(), r.diabetesType(),
+						r.primaryMeasure(), r.usesMedication()));
 	}
 
 	@GetMapping("/users/me/consents")
@@ -80,21 +89,23 @@ class UserController {
 		return ConsentStatusResponse.of(consentService.save(userId, items));
 	}
 
-	record MeResponse(long id, String status, ProfileView profile) {
+	/** @param onboardingCompleted false면 앱이 남은 온보딩으로 보낸다 */
+	record MeResponse(long id, String status, boolean onboardingCompleted, ProfileView profile) {
 	}
 
 	/** 생활 시간 · 알림 대상 끼니 · 측정 빈도는 알림 예정 시각의 기준 (docs/phase4-issues.md 41번) */
 	record ProfileView(String timezone, TargetRange fastingTarget, TargetRange postMealTarget,
 			int postMealAlarmMinutes, String theme, LocalTime wakeTime, LocalTime fastingTime, LocalTime breakfastTime,
 			LocalTime lunchTime, LocalTime dinnerTime, LocalTime bedTime, List<String> alarmMeals,
-			String measureFrequency) {
+			String measureFrequency, String diabetesType, String primaryMeasure, Boolean usesMedication) {
 	}
 
-	/** 보내지 않은 항목(null)은 바꾸지 않는다. 목표 범위는 최소 · 최대를 함께 보낸다 */
+	/** 보내지 않은 항목(null)은 바꾸지 않는다. 안 먹는 끼니는 skippedMeals로 (끼니 시각 null은 '바꾸지 않음'). 목표 범위는 최소 · 최대를 함께 보낸다 */
 	record ProfileRequest(String timezone, TargetRange fastingTarget, TargetRange postMealTarget,
 			Integer postMealAlarmMinutes, String theme, LocalTime wakeTime, LocalTime fastingTime,
 			LocalTime breakfastTime, LocalTime lunchTime, LocalTime dinnerTime, LocalTime bedTime,
-			List<String> alarmMeals, String measureFrequency) {
+			List<String> alarmMeals, String measureFrequency, String diabetesType, String primaryMeasure,
+			Boolean usesMedication, List<String> skippedMeals) {
 	}
 
 	record ConsentRequest(@NotEmpty List<@Valid @NotNull Item> consents) {

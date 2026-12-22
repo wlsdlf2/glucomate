@@ -18,7 +18,11 @@ public record AlarmProperties(@Min(1) int mealCheckDelayMinutes, @Min(1) int sen
 		@NotNull LocalTime quietStart, @NotNull LocalTime quietEnd, @Min(1) int dailyCap,
 		@NotNull Medication medication, @NotNull Reengage reengage, @Min(0) int missionBeforeMealMinutes,
 		@NotEmpty Set<DayOfWeek> fewMeasureDays, @Min(1) int ignoreStreak, @Min(0) int ignoreAfterHours,
-		@NotNull Reduced reduced) {
+		@NotNull Reduced reduced, @NotNull DefaultMealTimes defaultMealTimes) {
+
+	/** 안 먹는 끼니 대신 쓰는 끼니 시각 */
+	public record DefaultMealTimes(@NotNull LocalTime breakfast, @NotNull LocalTime lunch, @NotNull LocalTime dinner) {
+	}
 
 	/** 줄어든 알림은 며칠에 한 번 */
 	public record Reduced(@Min(2) int halfEveryDays, @Min(3) int weeklyEveryDays) {

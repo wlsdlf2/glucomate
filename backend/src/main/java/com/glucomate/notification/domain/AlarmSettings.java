@@ -2,6 +2,7 @@ package com.glucomate.notification.domain;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -16,18 +17,22 @@ import java.util.Set;
  * @param medicationAfterMealMinutes 식후 복약 = 먹은(없으면 끼니) 시각 + 이만큼
  * @param missionBeforeMealMinutes 실험 알림 = 끼니 시각 − 이만큼
  * @param fewMeasureDays 하루 1회 미만으로 재면 공복 · 식후 알림을 보내는 요일
+ * @param defaultMealTimes 안 먹는 끼니 앞뒤 복약 · 다시 시작 알림에 쓰는 끼니 시각 (BREAKFAST · LUNCH · DINNER)
  */
 public record AlarmSettings(int mealCheckDelayMinutes, int sendWindowMinutes, LocalTime quietStart,
 		LocalTime quietEnd, int dailyCap, int medicationBeforeMealMinutes, int medicationAfterMealMinutes,
-		int missionBeforeMealMinutes, Set<DayOfWeek> fewMeasureDays) {
+		int missionBeforeMealMinutes, Set<DayOfWeek> fewMeasureDays,
+		Map<String, LocalTime> defaultMealTimes) {
 
 	public AlarmSettings {
 		if (mealCheckDelayMinutes < 1 || sendWindowMinutes < 1 || dailyCap < 1 || medicationBeforeMealMinutes < 0
 				|| medicationAfterMealMinutes < 0 || quietStart == null || quietEnd == null
-				|| missionBeforeMealMinutes < 0 || fewMeasureDays.isEmpty()) {
+				|| missionBeforeMealMinutes < 0 || fewMeasureDays.isEmpty()
+				|| !defaultMealTimes.keySet().equals(Set.of("BREAKFAST", "LUNCH", "DINNER"))) {
 			throw new IllegalArgumentException("invalid alarm settings");
 		}
 		fewMeasureDays = Set.copyOf(fewMeasureDays);
+		defaultMealTimes = Map.copyOf(defaultMealTimes);
 	}
 
 	/** 방해 금지 시간인지 (자정을 넘는 구간도) */

@@ -211,6 +211,19 @@ class AlarmIntegrationTest {
 		}
 
 		@Test
+		@DisplayName("온보딩에서 약이 없다고 답했어도 나중에 복약 일정을 만들면 알림을 보낸다")
+		void medicationAddedLater() throws Exception {
+			perform(patch("/users/me/profile", "{\"usesMedication\": false}")).andExpect(status().isOk());
+			perform(post("/medication-schedules",
+					"{\"slot\":\"BEDTIME\",\"labels\":[],\"repeat\":\"DAILY\",\"daysOfWeek\":[]}"))
+				.andExpect(status().isCreated());
+
+			runAt("23:00");
+
+			assertThat(pushes.sentTo(device)).anySatisfy(m -> assertThat(m.get("type")).isEqualTo("MEDICATION"));
+		}
+
+		@Test
 		@DisplayName("자정 직전에 보낸 취침 전 복약 알림은 자정 뒤 회차에서 다시 보내지 않는다")
 		void medicationAcrossMidnight() throws Exception {
 			perform(patch("/users/me/profile", "{\"bedTime\": \"23:40\"}")).andExpect(status().isOk());

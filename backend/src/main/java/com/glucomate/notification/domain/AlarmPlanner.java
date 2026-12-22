@@ -41,8 +41,11 @@ public class AlarmPlanner {
 		boolean everyMeal = EVERY_MEAL.contains(facts.measureFrequency());
 		boolean fewDays = "LESS_THAN_DAILY".equals(facts.measureFrequency());
 		boolean measureDay = !fewDays || settings.fewMeasureDays().contains(facts.today().getDayOfWeek());
-		var meals = everyMeal ? MEALS : representative(routine).stream().toList();
-		if (!facts.fastingRecorded() && measureDay) {
+		var meals = everyMeal ? MEALS.stream().filter(routine::eats).toList() : representative(routine).stream().toList();
+		// 하루 1회 미만이면 주로 재는 쪽만 (고르지 않았으면 둘 다)
+		boolean fastingOn = measureDay && !(fewDays && "POST_MEAL".equals(facts.primaryMeasure()));
+		boolean postMealOn = measureDay && !(fewDays && "FASTING".equals(facts.primaryMeasure()));
+		if (!facts.fastingRecorded() && fastingOn) {
 			candidates.add(alarm(AlarmType.FASTING, "FASTING:" + today, at(facts, routine.fasting()), null, null, null,
 					null));
 		}
@@ -54,13 +57,13 @@ public class AlarmPlanner {
 			}
 		}
 		for (var post : facts.postMeals()) {
-			if (measureDay && (everyMeal || meals.contains(post.mealType()))) {
+			if (postMealOn && (everyMeal || meals.contains(post.mealType()))) {
 				candidates.add(alarm(AlarmType.POST_MEAL, "POST_MEAL:" + post.mealRecordId(), post.alarmAt(),
 						post.mealType(), post.mealRecordId(), null, null));
 			}
 		}
 		for (var mission : facts.missions()) {
-			if (!mission.performedToday() && MEALS.contains(mission.mealType())) {
+			if (!mission.performedToday() && MEALS.contains(mission.mealType()) && routine.eats(mission.mealType())) {
 				candidates.add(alarm(AlarmType.MISSION, "MISSION:" + mission.missionId() + ":" + today,
 						at(facts, routine.meal(mission.mealType())).minus(Duration.ofMinutes(settings.missionBeforeMealMinutes())),
 						mission.mealType(),
@@ -71,7 +74,7 @@ public class AlarmPlanner {
 			// 기록이 끊기면 평소 알림 대신 다시 시작 알림 하나 (복약은 사용자가 정한 일정이라 그대로)
 			candidates.clear();
 			if (gap.nudgesOn(facts.daysSinceRecord())) {
-				candidates.add(new Alarm(AlarmType.REENGAGE, "REENGAGE:" + today, at(facts, routine.dinner()), null,
+				candidates.add(new Alarm(AlarmType.REENGAGE, "REENGAGE:" + today, at(facts, mealOrDefault(routine, "DINNER")), null,
 						null, null, null, null, stage));
 			}
 		}
@@ -107,7 +110,7 @@ public class AlarmPlanner {
 
 	/** 하루 3회 미만일 때 알림을 보낼 끼니: 고른 끼니 중 가장 늦은 끼니 */
 	private static Optional<String> representative(Routine routine) {
-		return MEALS.reversed().stream().filter(routine.alarmMeals()::contains).findFirst();
+		return MEALS.reversed().stream().filter(routine.alarmMeals()::contains).filter(routine::eats).findFirst();
 	}
 
 	/** 다시 시작 알림은 따로 끄는 항목이 없어, 복약 말고 켜 둔 알림이 하나라도 있을 때만 */
@@ -147,10 +150,10 @@ public class AlarmPlanner {
 		var after = Duration.ofMinutes(settings.medicationAfterMealMinutes());
 		return switch (med.slot()) {
 			case "WAKE_UP" -> at(facts, date, routine.wake());
-			case "BEFORE_BREAKFAST" -> at(facts, date, routine.breakfast()).minus(before);
+			case "BEFORE_BREAKFAST" -> at(facts, date, mealOrDefault(routine, "BREAKFAST")).minus(before);
 			case "AFTER_BREAKFAST" -> afterMeal(facts, date, "BREAKFAST").plus(after);
 			case "AFTER_LUNCH" -> afterMeal(facts, date, "LUNCH").plus(after);
-			case "BEFORE_DINNER" -> at(facts, date, routine.dinner()).minus(before);
+			case "BEFORE_DINNER" -> at(facts, date, mealOrDefault(routine, "DINNER")).minus(before);
 			case "AFTER_DINNER" -> afterMeal(facts, date, "DINNER").plus(after);
 			// 기상 시각보다 이른 취침 시각은 자정을 넘긴 그날 밤
 			case "BEDTIME" -> at(facts, date, routine.bed())
@@ -160,9 +163,15 @@ public class AlarmPlanner {
 	}
 
 	/** 그날 그 끼니를 적었으면 먹은 시각, 아니면 평소 끼니 시각 (어제 몫은 평소 끼니 시각) */
-	private static Instant afterMeal(AlarmFacts facts, LocalDate date, String meal) {
+	private Instant afterMeal(AlarmFacts facts, LocalDate date, String meal) {
 		var eaten = date.equals(facts.today()) ? facts.mealsEaten().get(meal) : null;
-		return eaten != null ? eaten : at(facts, date, facts.routine().meal(meal));
+		return eaten != null ? eaten : at(facts, date, mealOrDefault(facts.routine(), meal));
+	}
+
+	/** 끼니 시각, 안 먹는 끼니면 기본 끼니 시각 */
+	private LocalTime mealOrDefault(Routine routine, String meal) {
+		var time = routine.meal(meal);
+		return time != null ? time : settings.defaultMealTimes().get(meal);
 	}
 
 	private static Instant at(AlarmFacts facts, LocalDate date, LocalTime time) {

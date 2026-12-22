@@ -30,7 +30,8 @@ class AlarmPlannerTest {
 	static final LocalDate TODAY = LocalDate.of(2026, 12, 16);
 
 	static final AlarmSettings SETTINGS = new AlarmSettings(60, 30, LocalTime.of(22, 0), LocalTime.of(8, 0), 4, 30, 30, 30,
-			Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY));
+			Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY),
+			Map.of("BREAKFAST", LocalTime.of(8, 0), "LUNCH", LocalTime.of(12, 30), "DINNER", LocalTime.of(19, 0)));
 
 	static final FrequencyRules RULES = new FrequencyRules(5, Duration.ofHours(24), 2, 7);
 
@@ -59,6 +60,9 @@ class AlarmPlannerTest {
 
 		String measureFrequency = "DAILY_1_2";
 
+		/** 하루 1회 미만일 때 주로 재는 쪽 (FASTING · POST_MEAL, null = 고르지 않음) */
+		String primaryMeasure;
+
 		int daysSinceRecord;
 
 		Map<String, AlarmFacts.Frequency> frequencies = new HashMap<>();
@@ -83,7 +87,8 @@ class AlarmPlannerTest {
 		int sentCount;
 
 		AlarmFacts build() {
-			return new AlarmFacts(today, SEOUL, routine, enabled, measureFrequency, daysSinceRecord, frequencies,
+			return new AlarmFacts(today, SEOUL, routine, enabled, measureFrequency, primaryMeasure, daysSinceRecord,
+					frequencies,
 					fastingRecorded, meals, postMeals, medications, medicationsYesterday, missions, sentKeys, sentCount);
 		}
 
@@ -362,6 +367,54 @@ class AlarmPlannerTest {
 	}
 
 	@Nested
+	@DisplayName("안 먹는 끼니 · 주로 재는 쪽")
+	class Onboarding {
+
+		static final Routine NO_BREAKFAST = new Routine(ROUTINE.wake(), ROUTINE.fasting(), null, ROUTINE.lunch(),
+				ROUTINE.dinner(), ROUTINE.bed(), Set.of("DINNER"));
+
+		@Test
+		@DisplayName("안 먹는 끼니는 끼니 확인을 만들지 않는다 (모든 끼니 대상이어도)")
+		void skippedMeal() {
+			var facts = new Facts();
+			facts.fastingRecorded = true;
+			facts.measureFrequency = "DAILY_3_PLUS";
+			facts.routine = NO_BREAKFAST;
+
+			assertThat(sent(facts, at(9, 0))).isEmpty();
+			assertThat(sent(facts, at(13, 30))).containsExactly("MEAL_CHECK:LUNCH:2026-12-16");
+		}
+
+		@Test
+		@DisplayName("안 먹는 끼니 앞뒤 복약은 기본 끼니 시각(아침 08:00)으로")
+		void medicationOnSkippedMeal() {
+			var facts = new Facts();
+			facts.fastingRecorded = true;
+			facts.routine = NO_BREAKFAST;
+			facts.medications.add(new AlarmFacts.MedicationDue(5, "AFTER_BREAKFAST", null, false));
+
+			assertThat(sent(facts, at(8, 30))).containsExactly("MEDICATION:5:2026-12-16");
+		}
+
+		@Test
+		@DisplayName("하루 1회 미만에 공복을 주로 재면 식후 알림 없이, 식후를 주로 재면 공복 알림 없이")
+		void primaryMeasure() {
+			var fasting = new Facts();
+			fasting.measureFrequency = "LESS_THAN_DAILY";
+			fasting.primaryMeasure = "FASTING";
+			fasting.postMeals.add(new AlarmFacts.PostMealDue(70, "DINNER", at(7, 30)));
+			assertThat(sent(fasting, at(7, 30))).containsExactly("FASTING:2026-12-16");
+
+			var postMeal = new Facts();
+			postMeal.measureFrequency = "LESS_THAN_DAILY";
+			postMeal.primaryMeasure = "POST_MEAL";
+			postMeal.postMeals.add(new AlarmFacts.PostMealDue(70, "DINNER", at(7, 30)));
+			assertThat(sent(postMeal, at(7, 30))).containsExactly("POST_MEAL:70");
+		}
+
+	}
+
+	@Nested
 	@DisplayName("기록 공백")
 	class Gap {
 
@@ -461,7 +514,7 @@ class AlarmPlannerTest {
 	void settings() {
 		org.assertj.core.api.Assertions
 			.assertThatThrownBy(() -> new AlarmSettings(0, 30, LocalTime.of(22, 0), LocalTime.of(8, 0), 4, 30, 30, 30,
-					Set.of(DayOfWeek.MONDAY)))
+					Set.of(DayOfWeek.MONDAY), SETTINGS.defaultMealTimes()))
 			.isInstanceOf(IllegalArgumentException.class);
 	}
 
