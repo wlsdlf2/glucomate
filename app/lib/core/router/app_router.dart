@@ -11,6 +11,7 @@ import '../../features/login/login_screen.dart';
 import '../../features/medication/medication_schedule_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/my/my_screen.dart';
+import '../../features/notification/notification_settings_screen.dart';
 import '../../features/outbox/unsent_screen.dart';
 import '../../features/records/records_screen.dart';
 import '../../features/records/timeline.dart';
@@ -53,6 +54,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: unsentPath, builder: (context, state) => const UnsentScreen()),
       GoRoute(path: roomPath, builder: (context, state) => const RoomScreen()),
       GoRoute(path: themePath, builder: (context, state) => const ThemeScreen()),
+      GoRoute(path: notificationSettingsPath, builder: (context, state) => const NotificationSettingsScreen()),
       GoRoute(path: medicationPath, builder: (context, state) => const MedicationScheduleScreen()),
       GoRoute(path: shopPath, builder: (context, state) => const ShopScreen()),
       GoRoute(
@@ -63,15 +65,22 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: WriteRoutes.glucose,
         builder: (context, state) => GlucoseWriteScreen(
-          initialContext: state.uri.queryParameters['context'] == GlucoseContext.fasting.code
-              ? GlucoseContext.fasting
-              : null,
+          // 알림에서 열면 측정 구분을 골라 둔다 (공복 · 식후)
+          initialContext: switch (state.uri.queryParameters['context']) {
+            final code? when code == GlucoseContext.fasting.code || code == GlucoseContext.afterMeal.code =>
+              GlucoseContext.of(code),
+            _ => null,
+          },
           edit: state.extra is GlucoseRef ? state.extra! as GlucoseRef : null,
         ),
       ),
       GoRoute(
         path: WriteRoutes.meal,
-        builder: (context, state) => MealWriteScreen(edit: state.extra is MealItem ? state.extra! as MealItem : null),
+        builder: (context, state) => MealWriteScreen(
+          edit: state.extra is MealItem ? state.extra! as MealItem : null,
+          // 끼니 확인 알림에서 열면 그 끼니를 골라 둔다
+          initialMealType: MealType.values.where((m) => m.code == state.uri.queryParameters['mealType']).firstOrNull,
+        ),
       ),
       GoRoute(
         path: WriteRoutes.exercise,
