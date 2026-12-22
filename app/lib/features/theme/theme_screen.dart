@@ -13,7 +13,12 @@ const themePath = '/theme';
 
 /// S18 화면 테마 (디자인 Ob8-Theme). 고르는 동안 이 화면이 그 색으로 바뀌고, 저장해야 앱 전체가 바뀐다
 class ThemeScreen extends ConsumerStatefulWidget {
-  const ThemeScreen({super.key});
+  const ThemeScreen({super.key, this.onboarding = false, this.onBack, this.onStart});
+
+  /// 온보딩 6/6: 지금 색으로도 시작할 수 있고, 고르면 [onStart]
+  final bool onboarding;
+  final VoidCallback? onBack;
+  final Future<void> Function()? onStart;
 
   @override
   ConsumerState<ThemeScreen> createState() => _ThemeScreenState();
@@ -36,7 +41,25 @@ class _ThemeScreenState extends ConsumerState<ThemeScreen> {
             backgroundColor: c.bg,
             appBar: AppBar(
               backgroundColor: c.bg,
+              automaticallyImplyLeading: !widget.onboarding,
+              leading: widget.onboarding
+                  ? IconButton(
+                      key: const Key('onboarding-back'),
+                      tooltip: '뒤로',
+                      onPressed: widget.onBack,
+                      icon: Icon(Icons.chevron_left, color: c.ink),
+                    )
+                  : null,
               title: Text('화면 테마', style: GmText.title.copyWith(color: c.ink)),
+              actions: [
+                if (widget.onboarding)
+                  Padding(
+                    padding: const EdgeInsets.only(right: GmSpace.s5),
+                    child: Center(
+                      child: Text('6 / 6', style: GmText.label.copyWith(color: c.inkSoft)),
+                    ),
+                  ),
+              ],
             ),
             body: SafeArea(
               top: false,
@@ -76,11 +99,21 @@ class _ThemeScreenState extends ConsumerState<ThemeScreen> {
                         ),
                       ),
                     ),
-                    GmButton(
-                      label: '이 색으로 저장',
-                      loading: _saving,
-                      onPressed: _saving || draft == current ? null : () => _save(draft),
-                    ),
+                    if (widget.onboarding) ...[
+                      Text('시작 선물로 별사탕을 드려요', style: GmText.bodySm.copyWith(color: c.inkSoft)),
+                      const SizedBox(height: GmSpace.s2),
+                      GmButton(
+                        key: const Key('onboarding-start'),
+                        label: '이 색으로 시작',
+                        loading: _saving,
+                        onPressed: _saving ? null : () => _start(draft, current),
+                      ),
+                    ] else
+                      GmButton(
+                        label: '이 색으로 저장',
+                        loading: _saving,
+                        onPressed: _saving || draft == current ? null : () => _save(draft),
+                      ),
                     const SizedBox(height: GmSpace.s4),
                   ],
                 ),
@@ -92,6 +125,20 @@ class _ThemeScreenState extends ConsumerState<ThemeScreen> {
     );
   }
 
+  Future<void> _start(GmThemeId theme, GmThemeId current) async {
+    setState(() => _saving = true);
+    try {
+      if (theme != current) await ref.read(themeProvider.notifier).choose(theme);
+      await widget.onStart?.call();
+    } on ApiException catch (e) {
+      _error(e.message);
+    } catch (_) {
+      _error(_saveFailure);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Future<void> _save(GmThemeId theme) async {
     setState(() => _saving = true);
     try {
@@ -101,10 +148,18 @@ class _ThemeScreenState extends ConsumerState<ThemeScreen> {
       Navigator.of(context).pop();
       messenger.showSnackBar(const SnackBar(content: Text('화면 테마를 바꿨어요')));
     } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      _error(e.message);
+    } catch (_) {
+      _error(_saveFailure);
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
+  }
+
+  static const _saveFailure = '저장하지 못했어요. 잠시 뒤 다시 해 주세요';
+
+  void _error(String message) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 }
 

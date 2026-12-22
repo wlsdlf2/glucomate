@@ -33,6 +33,7 @@ void main() {
     userApi = _MockUserApi();
     timezoneSync = _MockTimezoneSync();
     when(() => timezoneSync.run()).thenAnswer((_) async {});
+    when(() => userApi.onboardingCompleted()).thenAnswer((_) async => true);
     session = Session(store: store, authApi: authApi, userApi: userApi, timezoneSync: timezoneSync);
   });
 
@@ -87,6 +88,53 @@ void main() {
       await session.start();
 
       expect(session.status, SessionStatus.signedOut);
+    });
+  });
+
+  group('남은 온보딩', () {
+    test('필수 동의를 마쳤지만 온보딩 전이면 온보딩 필요 상태가 되고 타임존을 맞춘다', () async {
+      store.tokens = _tokens;
+      when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => true);
+      when(() => userApi.onboardingCompleted()).thenAnswer((_) async => false);
+
+      await session.start();
+
+      expect(session.status, SessionStatus.needsOnboarding);
+      verify(() => timezoneSync.run()).called(1);
+    });
+
+    test('동의를 저장했는데 온보딩 전이면 온보딩 필요 상태가 된다', () async {
+      store.tokens = _tokens;
+      final form = const ConsentForm().toggleAll();
+      when(() => userApi.saveConsents(form)).thenAnswer((_) async => true);
+      when(() => userApi.onboardingCompleted()).thenAnswer((_) async => false);
+
+      await session.submitConsents(form);
+
+      expect(session.status, SessionStatus.needsOnboarding);
+    });
+
+    test('온보딩 확인이 네트워크 오류면 준비 상태로 둔다', () async {
+      store.tokens = _tokens;
+      when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => true);
+      when(() => userApi.onboardingCompleted()).thenThrow(const NetworkException());
+
+      await session.start();
+
+      expect(session.status, SessionStatus.ready);
+    });
+
+    test('온보딩을 마치면 서버에 알리고 준비 상태가 된다', () async {
+      store.tokens = _tokens;
+      when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => true);
+      when(() => userApi.onboardingCompleted()).thenAnswer((_) async => false);
+      when(() => userApi.completeOnboarding()).thenAnswer((_) async {});
+      await session.start();
+
+      await session.completeOnboarding();
+
+      verify(() => userApi.completeOnboarding()).called(1);
+      expect(session.status, SessionStatus.ready);
     });
   });
 

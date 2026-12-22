@@ -9,11 +9,12 @@ import '../../core/widgets/gm_screen.dart';
 import '../auth/auth_providers.dart';
 import '../medication/medication_schedule_screen.dart';
 import '../notification/notification_settings_screen.dart';
+import '../onboarding/profile_edit_screen.dart';
 import '../shop/room_screen.dart';
 import '../theme/theme_controller.dart';
 import '../theme/theme_screen.dart';
 
-/// S13 마이 · 설정. 지금은 꾸미기와 로그아웃 (다른 설정 항목은 각 기능을 만들 때)
+/// S13 마이 · 설정. 지금은 기록 · 꾸미기 · 알림과 로그아웃 (다른 설정 항목은 각 기능을 만들 때)
 class MyScreen extends ConsumerWidget {
   const MyScreen({super.key});
 
@@ -27,6 +28,18 @@ class MyScreen extends ConsumerWidget {
       child: ListView(
         children: [
           Text('기록', style: GmText.label.copyWith(color: c.inkSoft)),
+          const SizedBox(height: GmSpace.s2),
+          _Row(
+            key: const Key('my-profile'),
+            title: ProfilePart.profile.title,
+            onTap: () => context.push(profileEditPath),
+          ),
+          const SizedBox(height: GmSpace.s2),
+          _Row(
+            key: const Key('my-routine'),
+            title: ProfilePart.routine.title,
+            onTap: () => context.push(routineEditPath),
+          ),
           const SizedBox(height: GmSpace.s2),
           _Row(key: const Key('my-medication'), title: '복약 일정', onTap: () => context.push(medicationPath)),
           const SizedBox(height: GmSpace.s5),

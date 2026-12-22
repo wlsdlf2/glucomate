@@ -11,6 +11,8 @@ import '../../features/login/login_screen.dart';
 import '../../features/medication/medication_schedule_screen.dart';
 import '../../features/my/my_screen.dart';
 import '../../features/notification/notification_settings_screen.dart';
+import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/onboarding/profile_edit_screen.dart';
 import '../../features/outbox/unsent_screen.dart';
 import '../../features/records/records_screen.dart';
 import '../../features/records/timeline.dart';
@@ -30,6 +32,7 @@ abstract final class Routes {
   static const splash = '/splash';
   static const login = '/login';
   static const consent = '/consent';
+  static const onboarding = '/onboarding';
   static const today = '/today';
   static const records = '/records';
   static const insight = '/insight';
@@ -48,10 +51,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.splash, builder: (context, state) => const SplashScreen()),
       GoRoute(path: Routes.login, builder: (context, state) => const LoginScreen()),
       GoRoute(path: Routes.consent, builder: (context, state) => const ConsentScreen()),
+      GoRoute(path: Routes.onboarding, builder: (context, state) => const OnboardingScreen()),
       GoRoute(path: unsentPath, builder: (context, state) => const UnsentScreen()),
       GoRoute(path: roomPath, builder: (context, state) => const RoomScreen()),
       GoRoute(path: themePath, builder: (context, state) => const ThemeScreen()),
       GoRoute(path: notificationSettingsPath, builder: (context, state) => const NotificationSettingsScreen()),
+      GoRoute(
+        path: profileEditPath,
+        builder: (context, state) => const ProfileEditScreen(part: ProfilePart.profile),
+      ),
+      GoRoute(
+        path: routineEditPath,
+        builder: (context, state) => const ProfileEditScreen(part: ProfilePart.routine),
+      ),
       GoRoute(path: medicationPath, builder: (context, state) => const MedicationScheduleScreen()),
       GoRoute(path: shopPath, builder: (context, state) => const ShopScreen()),
       GoRoute(

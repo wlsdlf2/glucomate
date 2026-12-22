@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../core/api/call_api.dart';
 import '../consent/consent_form.dart';
+import 'user_profile.dart';
 
 class UserApi {
   UserApi(this._dio);
@@ -18,6 +19,26 @@ class UserApi {
   Future<bool> saveConsents(ConsentForm form) => callApi(() async {
     final response = await _dio.post<Map<String, dynamic>>('/users/me/consents', data: form.toRequest());
     return response.data!['requiredCompleted'] as bool;
+  });
+
+  /// 남은 온보딩(기본 정보 · 생활 시간 · 알림 · 테마)을 마쳤는지
+  Future<bool> onboardingCompleted() => callApi(() async {
+    final response = await _dio.get<Map<String, dynamic>>('/users/me');
+    return response.data!['onboardingCompleted'] as bool? ?? true;
+  });
+
+  /// 온보딩 완료 (다시 보내도 그대로, 처음이면 시작 선물)
+  Future<void> completeOnboarding() => callApi(() => _dio.post<void>('/users/me/onboarding'));
+
+  Future<UserProfile> profile() => callApi(() async {
+    final response = await _dio.get<Map<String, dynamic>>('/users/me');
+    return UserProfile.fromJson(response.data!['profile'] as Map<String, dynamic>);
+  });
+
+  /// 보낸 항목만 바꾼다 (안 먹는 끼니는 skippedMeals)
+  Future<UserProfile> updateProfile(Map<String, dynamic> change) => callApi(() async {
+    final response = await _dio.patch<Map<String, dynamic>>('/users/me/profile', data: change);
+    return UserProfile.fromJson(response.data!['profile'] as Map<String, dynamic>);
   });
 
   /// 프로필 타임존 (IANA ID)

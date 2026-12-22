@@ -16,6 +16,9 @@ enum SessionStatus {
 
   /// 로그인했지만 필수 동의를 하지 않음
   needsConsent,
+
+  /// 필수 동의는 했지만 남은 온보딩(기본 정보 · 생활 시간 · 약 · 알림 · 테마) 전
+  needsOnboarding,
   ready,
 }
 
@@ -60,7 +63,13 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> submitConsents(ConsentForm form) async {
-    (await _userApi.saveConsents(form)) ? _ready() : _set(SessionStatus.needsConsent);
+    (await _userApi.saveConsents(form)) ? await _checkOnboarding() : _set(SessionStatus.needsConsent);
+  }
+
+  /// 실패하면 [ApiException]을 그대로 던진다 (화면이 안내)
+  Future<void> completeOnboarding() async {
+    await _userApi.completeOnboarding();
+    _ready();
   }
 
   /// 서버가 403 CONSENT_REQUIRED를 줌 (필수 동의 이력이 없음)
@@ -94,11 +103,23 @@ class Session extends ChangeNotifier {
 
   Future<void> _checkConsents() async {
     try {
-      (await _userApi.requiredConsentsCompleted()) ? _ready() : _set(SessionStatus.needsConsent);
+      if (!await _userApi.requiredConsentsCompleted()) return _set(SessionStatus.needsConsent);
     } on ApiException {
       // 세션이 만료돼 토큰이 지워졌으면 로그아웃. 그 밖(오프라인 등)에는 앱을 열어 두고, 동의가 없으면 서버가 403으로 다시 알린다
-      (await _store.read() == null) ? _set(SessionStatus.signedOut) : _ready();
+      return (await _store.read() == null) ? _set(SessionStatus.signedOut) : _ready();
     }
+    await _checkOnboarding();
+  }
+
+  Future<void> _checkOnboarding() async {
+    try {
+      if (await _userApi.onboardingCompleted()) return _ready();
+    } on ApiException {
+      // 오프라인 등: 앱을 열어 두고 다음 시작 때 다시 확인한다
+      return (await _store.read() == null) ? _set(SessionStatus.signedOut) : _ready();
+    }
+    _set(SessionStatus.needsOnboarding);
+    unawaited(_timezoneSync.run());
   }
 
   void _ready() {

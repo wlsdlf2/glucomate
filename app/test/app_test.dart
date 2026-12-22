@@ -8,6 +8,7 @@ import 'package:glucomate/features/consent/consent_form.dart';
 import 'package:glucomate/features/records/timeline.dart';
 import 'package:glucomate/features/records/timeline_api.dart';
 import 'package:glucomate/features/user/user_api.dart';
+import 'package:glucomate/features/user/user_profile.dart';
 import 'package:glucomate/features/write/record_forms.dart';
 import 'package:glucomate/features/write/records_api.dart';
 import 'package:glucomate/features/outbox/outbox_providers.dart';
@@ -80,6 +81,7 @@ void main() {
     setUp(() {
       store.tokens = _tokens;
       when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => true);
+      when(() => userApi.onboardingCompleted()).thenAnswer((_) async => true);
     });
 
     testWidgets('하단 메뉴는 오늘 · 기록 · 인사이트 · 마이이고 처음에는 오늘이 열린다', (tester) async {
@@ -177,6 +179,7 @@ void main() {
       await tester.tap(find.descendant(of: find.byKey(const Key('bottom-nav')), matching: find.text('마이')));
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(find.byKey(const Key('sign-out')), 100, scrollable: find.byType(Scrollable).last);
       await tester.tap(find.byKey(const Key('sign-out')));
       await tester.pumpAndSettle();
 
@@ -185,10 +188,21 @@ void main() {
     });
   });
 
-  testWidgets('처음 쓰는 사람: 개발용 로그인 → 동의 → 오늘', (tester) async {
+  testWidgets('처음 쓰는 사람: 개발용 로그인 → 동의 → 온보딩 → 오늘', (tester) async {
     when(() => authApi.login('fake-dev1')).thenAnswer((_) async => _tokens);
     when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => false);
     when(() => userApi.saveConsents(any())).thenAnswer((_) async => true);
+    when(() => userApi.onboardingCompleted()).thenAnswer((_) async => false);
+    final profile = UserProfile.fromJson({
+      'fastingTarget': {'min': 80, 'max': 130},
+      'postMealTarget': {'min': 80, 'max': 180},
+      'breakfastTime': '08:00:00',
+      'lunchTime': '12:30:00',
+      'dinnerTime': '19:00:00',
+    });
+    when(() => userApi.profile()).thenAnswer((_) async => profile);
+    when(() => userApi.updateProfile(any())).thenAnswer((_) async => profile);
+    when(() => userApi.completeOnboarding()).thenAnswer((_) async {});
     await pumpApp(tester);
     expect(find.byKey(const Key('screen-login')), findsOneWidget);
 
@@ -207,7 +221,14 @@ void main() {
     await tester.tap(submit);
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const Key('screen-onboarding')), findsOneWidget);
+    for (final key in ['onboarding-next', 'onboarding-next', 'medication-no', 'notify-later', 'onboarding-start']) {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
     expect(find.byKey(const Key('screen-today')), findsOneWidget);
+    verify(() => userApi.completeOnboarding()).called(1);
     final saved = verify(() => userApi.saveConsents(captureAny())).captured.single as ConsentForm;
     expect(saved.allChecked, isTrue);
   });
