@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.Duration;
 import java.util.UUID;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +40,14 @@ class RateLimitIntegrationTest {
 	@Autowired
 	TestClock clock;
 
+	static int hours;
+
+	/** 횟수는 테스트끼리 이어지므로, 앞 테스트가 쓴 만큼 다시 차도록 매번 더 늦은 시각에서 시작한다 */
+	@BeforeEach
+	void later() {
+		clock.advance(Duration.ofHours(++hours));
+	}
+
 	@Test
 	@DisplayName("로그인은 IP마다 센다. 넘으면 429 RATE_LIMITED와 Retry-After, 기다리면 다시 된다")
 	void login() throws Exception {
@@ -52,6 +61,18 @@ class RateLimitIntegrationTest {
 
 		clock.advance(Duration.ofSeconds(30));
 		login("198.51.100.1").andExpect(status().isOk());
+	}
+
+	@Test
+	@DisplayName("로그인은 유효한 토큰을 붙여 보내도 IP로 센다 (토큰을 바꿔 가며 한도를 피하지 못하게)")
+	void loginWithTokenStillPerIp() throws Exception {
+		var tokens = new String[] { new TestUsers(mockMvc).loggedIn(), new TestUsers(mockMvc).loggedIn() };
+		for (int i = 0; i < 2; i++) {
+			loginWith(tokens[i], "198.51.100.9").andExpect(status().isOk());
+		}
+		clock.advance(Duration.ofSeconds(1));
+
+		loginWith(tokens[0], "198.51.100.9").andExpect(status().isTooManyRequests());
 	}
 
 	@Test
@@ -89,6 +110,14 @@ class RateLimitIntegrationTest {
 			r.setRemoteAddr(ip);
 			return r;
 		}).contentType(MediaType.APPLICATION_JSON).content("{\"socialToken\": \"fake-" + UUID.randomUUID() + "\"}"));
+	}
+
+	ResultActions loginWith(String token, String ip) throws Exception {
+		return mockMvc.perform(post("/auth/kakao/login").with(r -> {
+			r.setRemoteAddr(ip);
+			return r;
+		}).header(HttpHeaders.AUTHORIZATION, "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"socialToken\": \"fake-" + UUID.randomUUID() + "\"}"));
 	}
 
 	ResultActions refresh(String ip) throws Exception {
