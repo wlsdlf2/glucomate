@@ -80,9 +80,9 @@ public class MedicationService {
 
 	/** 같은 자리에 같은 내용이 있으면 그 일정(created=false), 다른 내용이면 409 */
 	public Created create(long userId, ScheduleSpec input) {
-		users.requireHealthConsent(userId);
 		var spec = valid(input);
 		lock.lock(userId);
+		users.requireHealthConsent(userId);
 		var existing = active(userId);
 		for (var schedule : existing) {
 			if (schedule.spec().sameSlot(spec)) {

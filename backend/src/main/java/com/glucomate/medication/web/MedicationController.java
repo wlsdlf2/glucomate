@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.glucomate.common.ratelimit.RateLimitRule;
+import com.glucomate.common.ratelimit.RateLimited;
 import com.glucomate.common.security.CurrentUserId;
 import com.glucomate.medication.application.MedicationService;
 import com.glucomate.medication.application.MedicationService.LogView;
@@ -80,6 +82,7 @@ class MedicationController {
 	}
 
 	@PutMapping("/medication-logs")
+	@RateLimited(RateLimitRule.RECORD_WRITE)
 	LogResponse check(@CurrentUserId Long userId, @Valid @RequestBody CheckRequest request) {
 		return LogResponse.of(medications.check(userId, request.scheduleId(), request.date(), request.status(),
 				request.source()));

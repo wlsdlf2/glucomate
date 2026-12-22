@@ -130,7 +130,7 @@ class ExerciseRecordIntegrationTest {
 			mockMvc.perform(post("/users/me/consents").header(HttpHeaders.AUTHORIZATION, "Bearer " + access)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(
-						"{\"consents\": [{\"type\": \"SENSITIVE_HEALTH\", \"version\": \"2026-12\", \"agreed\": false}]}"))
+						"{\"consents\": [{\"type\": \"SENSITIVE_HEALTH\", \"version\": \"2026-12-01\", \"agreed\": false}]}"))
 				.andExpect(status().isOk());
 			var key = UUID.randomUUID();
 

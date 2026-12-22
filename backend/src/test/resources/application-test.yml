@@ -1,11 +1,20 @@
 # 테스트 전용 값. 운영 비밀키가 아니다
 glucomate:
+  # 테스트는 모두 같은 IP로 로그인하고 시계가 멈춰 있어 한도를 크게 둔다 (RateLimitIntegrationTest에서만 작게)
+  rate-limit:
+    rules:
+      login:
+        limit: 1000000
+      token-refresh:
+        limit: 1000000
+      record-write:
+        limit: 1000000
   consent:
     required-versions:
-      AGE_14_OR_OLDER: "2026-12"
-      TERMS: "2026-12"
-      PRIVACY: "2026-12"
-      SENSITIVE_HEALTH: "2026-12"
+      AGE_14_OR_OLDER: "2026-12-01"
+      TERMS: "2026-12-01"
+      PRIVACY: "2026-12-01"
+      SENSITIVE_HEALTH: "2026-12-01"
   scheduling:
     enabled: false
   auth:

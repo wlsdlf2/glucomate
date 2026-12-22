@@ -297,7 +297,7 @@ class TimelineIntegrationTest {
 			mockMvc.perform(MockMvcRequestBuilders.post("/users/me/consents")
 				.header(HttpHeaders.AUTHORIZATION, "Bearer " + access)
 				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"consents\": [{\"type\": \"SENSITIVE_HEALTH\", \"version\": \"2026-12\", \"agreed\": false}]}"))
+				.content("{\"consents\": [{\"type\": \"SENSITIVE_HEALTH\", \"version\": \"2026-12-01\", \"agreed\": false}]}"))
 				.andExpect(status().isOk());
 
 			timeline("2026-12-16").andExpect(status().isOk())

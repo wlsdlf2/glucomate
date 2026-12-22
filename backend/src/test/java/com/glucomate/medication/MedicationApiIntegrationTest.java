@@ -83,7 +83,7 @@ class MedicationApiIntegrationTest {
 	void healthConsentRevoked() throws Exception {
 		long id = idOf(perform(post("/medication-schedules", MORNING)).andExpect(status().isCreated()));
 		perform(post("/users/me/consents",
-				"{\"consents\":[{\"type\":\"SENSITIVE_HEALTH\",\"version\":\"2026-12\",\"agreed\":false}]}"))
+				"{\"consents\":[{\"type\":\"SENSITIVE_HEALTH\",\"version\":\"2026-12-01\",\"agreed\":false}]}"))
 			.andExpect(status().isOk());
 
 		for (var request : java.util.List.of(
