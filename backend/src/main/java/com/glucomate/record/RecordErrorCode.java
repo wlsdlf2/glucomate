@@ -9,7 +9,6 @@ import com.glucomate.common.error.ErrorCode;
  */
 public enum RecordErrorCode implements ErrorCode {
 
-	HEALTH_CONSENT_REVOKED(HttpStatus.FORBIDDEN, "건강정보 수집 동의를 철회해서 기록할 수 없어요."),
 	GLUCOSE_VALUE_OUT_OF_RANGE(HttpStatus.BAD_REQUEST, "혈당 수치는 20~600 사이여야 합니다."),
 	RECORDED_AT_IN_FUTURE(HttpStatus.BAD_REQUEST, "미래 시각으로는 기록할 수 없어요."),
 	MEMO_TOO_LONG(HttpStatus.BAD_REQUEST, "메모가 너무 길어요."),

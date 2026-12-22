@@ -134,10 +134,11 @@ class UserController {
 
 	}
 
-	record ConsentStatusResponse(boolean requiredCompleted, List<ConsentView> consents) {
+	/** @param pending (다시) 동의해야 하는 필수 항목 */
+	record ConsentStatusResponse(boolean requiredCompleted, List<ConsentType> pending, List<ConsentView> consents) {
 
 		static ConsentStatusResponse of(ConsentStatus status) {
-			return new ConsentStatusResponse(status.requiredCompleted(), status.latest().stream()
+			return new ConsentStatusResponse(status.requiredCompleted(), status.pending(), status.latest().stream()
 					.map(c -> new ConsentView(c.getType(), c.getVersion(), c.isAgreed(), c.getAgreedAt(),
 							c.getRevokedAt()))
 					.toList());

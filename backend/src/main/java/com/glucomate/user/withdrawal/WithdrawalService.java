@@ -57,6 +57,7 @@ public class WithdrawalService {
 		events.publishEvent(new UserWithdrawn(userId));
 		delete("delete from consents where user_id = :userId", userId);
 		delete("delete from user_profiles where user_id = :userId", userId);
+		// 끝난 이벤트는 바로 지워지므로(completion-mode: delete) 처리 중이던 이벤트만 남아 있다
 		for (var table : new String[] { "event_publication", "event_publication_archive" }) {
 			delete("delete from " + table + " where serialized_event::jsonb ->> 'userId' = cast(:userId as text)", userId);
 		}

@@ -116,6 +116,16 @@ public class UserService {
 		return consentService.isHealthConsentActive(userId);
 	}
 
+	/**
+	 * 건강정보를 새로 받는 요청(기록 · 복약 생성 · 수정)의 민감정보 동의 확인. 조회 · 삭제는 확인하지 않는다 (열람 · 삭제는 정보주체 권리).
+	 */
+	@Transactional(readOnly = true)
+	public void requireHealthConsent(long userId) {
+		if (!isHealthConsentActive(userId)) {
+			throw new GlucomateException(UserErrorCode.HEALTH_CONSENT_REVOKED);
+		}
+	}
+
 	/** 가입 시각 (기록이 없을 때 기록 공백 단계의 기준) */
 	@Transactional(readOnly = true)
 	public java.time.Instant joinedAt(long userId) {
