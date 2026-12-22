@@ -105,6 +105,17 @@ class RateLimitIntegrationTest {
 		}
 	}
 
+	@Test
+	@DisplayName("한도는 동의 확인보다 먼저 본다: 동의 전 사용자도 넘으면 403이 아니라 429 (넘친 요청이 DB를 보지 않게)")
+	void beforeConsentCheck() throws Exception {
+		var notConsented = new TestUsers(mockMvc).loggedIn();
+		for (int i = 0; i < 2; i++) {
+			glucose(notConsented).andExpect(status().isForbidden());
+		}
+
+		glucose(notConsented).andExpect(status().isTooManyRequests());
+	}
+
 	ResultActions login(String ip) throws Exception {
 		return mockMvc.perform(post("/auth/kakao/login").with(r -> {
 			r.setRemoteAddr(ip);
