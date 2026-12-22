@@ -33,4 +33,11 @@ class RecordGapTest {
 		assertThatThrownBy(() -> new RecordGap(8, 3, 29, 7)).isInstanceOf(IllegalArgumentException.class);
 	}
 
+	@ParameterizedTest(name = "{0}일째 → {1}")
+	@CsvSource({ "0, false", "7, false", "8, true", "28, true", "29, true", "300, true" })
+	@DisplayName("주 1번 단계(8일)부터 돌아오면 복귀 환영 화면을 보인다")
+	void welcomesBack(int days, boolean welcomes) {
+		assertThat(new RecordGap(3, 8, 29, 7).welcomesBack(days)).isEqualTo(welcomes);
+	}
+
 }

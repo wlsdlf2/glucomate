@@ -190,6 +190,7 @@ class WithdrawalIntegrationTest {
 		jdbc.update("""
 				insert into notification_logs (user_id, type, dedup_key, status, scheduled_at, created_at)
 				values (?, 'FASTING', 'FASTING:x', 'SENT', now(), now())""", user);
+		jdbc.update("insert into comeback_checks (user_id, checked_at) values (?, now())", user);
 		jdbc.update("""
 				insert into notification_frequencies (user_id, alarm_key, level, adjusted_at)
 				values (?, 'FASTING', 'HALF', now())""", user);
