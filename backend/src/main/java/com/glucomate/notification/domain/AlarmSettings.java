@@ -1,6 +1,8 @@
 package com.glucomate.notification.domain;
 
+import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.Set;
 
 /**
  * 알림 설정 (`glucomate.alarm.*`, 설정값 표 4절).
@@ -12,15 +14,20 @@ import java.time.LocalTime;
  * @param dailyCap 하루 상한 (복약 제외)
  * @param medicationBeforeMealMinutes 식전 복약 = 끼니 시각 − 이만큼
  * @param medicationAfterMealMinutes 식후 복약 = 먹은(없으면 끼니) 시각 + 이만큼
+ * @param missionBeforeMealMinutes 실험 알림 = 끼니 시각 − 이만큼
+ * @param fewMeasureDays 하루 1회 미만으로 재면 공복 · 식후 알림을 보내는 요일
  */
 public record AlarmSettings(int mealCheckDelayMinutes, int sendWindowMinutes, LocalTime quietStart,
-		LocalTime quietEnd, int dailyCap, int medicationBeforeMealMinutes, int medicationAfterMealMinutes) {
+		LocalTime quietEnd, int dailyCap, int medicationBeforeMealMinutes, int medicationAfterMealMinutes,
+		int missionBeforeMealMinutes, Set<DayOfWeek> fewMeasureDays) {
 
 	public AlarmSettings {
 		if (mealCheckDelayMinutes < 1 || sendWindowMinutes < 1 || dailyCap < 1 || medicationBeforeMealMinutes < 0
-				|| medicationAfterMealMinutes < 0 || quietStart == null || quietEnd == null) {
+				|| medicationAfterMealMinutes < 0 || quietStart == null || quietEnd == null
+				|| missionBeforeMealMinutes < 0 || fewMeasureDays.isEmpty()) {
 			throw new IllegalArgumentException("invalid alarm settings");
 		}
+		fewMeasureDays = Set.copyOf(fewMeasureDays);
 	}
 
 	/** 방해 금지 시간인지 (자정을 넘는 구간도) */

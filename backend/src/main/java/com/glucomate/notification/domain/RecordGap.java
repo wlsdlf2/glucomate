@@ -6,8 +6,9 @@ package com.glucomate.notification.domain;
  * @param dailyFrom 이 날부터 평소 알림 대신 하루 1번 상기 (3)
  * @param weeklyFrom 이 날부터 주 1번 (8)
  * @param pauseFrom 이 날부터 중단 (29)
+ * @param weeklyEveryDays 주 1번 단계에서 며칠마다 (7)
  */
-public record RecordGap(int dailyFrom, int weeklyFrom, int pauseFrom) {
+public record RecordGap(int dailyFrom, int weeklyFrom, int pauseFrom, int weeklyEveryDays) {
 
 	public enum Stage {
 
@@ -16,7 +17,7 @@ public record RecordGap(int dailyFrom, int weeklyFrom, int pauseFrom) {
 	}
 
 	public RecordGap {
-		if (dailyFrom < 1 || weeklyFrom <= dailyFrom || pauseFrom <= weeklyFrom) {
+		if (dailyFrom < 1 || weeklyFrom <= dailyFrom || pauseFrom <= weeklyFrom || weeklyEveryDays < 1) {
 			throw new IllegalArgumentException("invalid reengage stage days");
 		}
 	}
@@ -35,7 +36,7 @@ public record RecordGap(int dailyFrom, int weeklyFrom, int pauseFrom) {
 	public boolean nudgesOn(int daysSinceRecord) {
 		return switch (stageOf(daysSinceRecord)) {
 			case DAILY_NUDGE -> true;
-			case WEEKLY_NUDGE -> (daysSinceRecord - weeklyFrom) % 7 == 0;
+			case WEEKLY_NUDGE -> (daysSinceRecord - weeklyFrom) % weeklyEveryDays == 0;
 			default -> false;
 		};
 	}

@@ -1,11 +1,14 @@
 package com.glucomate.notification.config;
 
+import java.time.Duration;
+
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import com.glucomate.notification.domain.AlarmPlanner;
 import com.glucomate.notification.domain.AlarmSettings;
+import com.glucomate.notification.domain.FrequencyRules;
 import com.glucomate.notification.domain.RecordGap;
 
 @Configuration
@@ -15,13 +18,21 @@ class AlarmConfig {
 	@Bean
 	AlarmSettings alarmSettings(AlarmProperties p) {
 		return new AlarmSettings(p.mealCheckDelayMinutes(), p.sendWindowMinutes(), p.quietStart(), p.quietEnd(),
-				p.dailyCap(), p.medication().beforeMealOffsetMinutes(), p.medication().afterMealOffsetMinutes());
+				p.dailyCap(), p.medication().beforeMealOffsetMinutes(), p.medication().afterMealOffsetMinutes(),
+				p.missionBeforeMealMinutes(), p.fewMeasureDays());
 	}
 
 	@Bean
-	AlarmPlanner alarmPlanner(AlarmSettings settings, AlarmProperties p) {
+	FrequencyRules frequencyRules(AlarmProperties p) {
+		return new FrequencyRules(p.ignoreStreak(), Duration.ofHours(p.ignoreAfterHours()),
+				p.reduced().halfEveryDays(), p.reduced().weeklyEveryDays());
+	}
+
+	@Bean
+	AlarmPlanner alarmPlanner(AlarmSettings settings, AlarmProperties p, FrequencyRules rules) {
 		var stages = p.reengage();
-		return new AlarmPlanner(settings, new RecordGap(stages.dailyFrom(), stages.weeklyFrom(), stages.pauseFrom()));
+		return new AlarmPlanner(settings, new RecordGap(stages.dailyFrom(), stages.weeklyFrom(), stages.pauseFrom(),
+				stages.weeklyEveryDays()), rules);
 	}
 
 }

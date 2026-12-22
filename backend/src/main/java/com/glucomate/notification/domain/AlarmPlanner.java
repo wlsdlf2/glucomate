@@ -1,6 +1,5 @@
 package com.glucomate.notification.domain;
 
-import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -20,18 +19,18 @@ public class AlarmPlanner {
 	/** 측정 빈도 맞춤: 끼니 확인 · 식후 알림을 모든 끼니에 */
 	private static final Set<String> EVERY_MEAL = Set.of("DAILY_3_PLUS", "CGM");
 
-	/** 측정 빈도 맞춤: 하루 1회 미만이면 공복 · 식후 알림은 이 요일에만 (주 2~3회) */
-	private static final Set<DayOfWeek> MEASURE_DAYS = Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY);
-
 	private static final List<String> MEALS = List.of("BREAKFAST", "LUNCH", "DINNER");
 
 	private final AlarmSettings settings;
 
 	private final RecordGap gap;
 
-	public AlarmPlanner(AlarmSettings settings, RecordGap gap) {
+	private final FrequencyRules frequencyRules;
+
+	public AlarmPlanner(AlarmSettings settings, RecordGap gap, FrequencyRules frequencyRules) {
 		this.settings = settings;
 		this.gap = gap;
+		this.frequencyRules = frequencyRules;
 	}
 
 	public AlarmPlan plan(AlarmFacts facts, Instant now) {
@@ -41,7 +40,7 @@ public class AlarmPlanner {
 		var stage = gap.stageOf(facts.daysSinceRecord());
 		boolean everyMeal = EVERY_MEAL.contains(facts.measureFrequency());
 		boolean fewDays = "LESS_THAN_DAILY".equals(facts.measureFrequency());
-		boolean measureDay = !fewDays || MEASURE_DAYS.contains(facts.today().getDayOfWeek());
+		boolean measureDay = !fewDays || settings.fewMeasureDays().contains(facts.today().getDayOfWeek());
 		var meals = everyMeal ? MEALS : representative(routine).stream().toList();
 		if (!facts.fastingRecorded() && measureDay) {
 			candidates.add(alarm(AlarmType.FASTING, "FASTING:" + today, at(facts, routine.fasting()), null, null, null,
@@ -63,7 +62,8 @@ public class AlarmPlanner {
 		for (var mission : facts.missions()) {
 			if (!mission.performedToday() && MEALS.contains(mission.mealType())) {
 				candidates.add(alarm(AlarmType.MISSION, "MISSION:" + mission.missionId() + ":" + today,
-						at(facts, routine.meal(mission.mealType())).minus(Duration.ofMinutes(30)), mission.mealType(),
+						at(facts, routine.meal(mission.mealType())).minus(Duration.ofMinutes(settings.missionBeforeMealMinutes())),
+						mission.mealType(),
 						null, null, null));
 			}
 		}
@@ -80,7 +80,7 @@ public class AlarmPlanner {
 		addMedications(facts, facts.today().minusDays(1), facts.medicationsYesterday(), candidates);
 		var window = Duration.ofMinutes(settings.sendWindowMinutes());
 		var due = candidates.stream()
-			.filter(a -> a.type() == AlarmType.REENGAGE || facts.enabled().contains(a.type()))
+			.filter(a -> enabled(facts, a.type()))
 			.filter(a -> !facts.sentKeys().contains(a.key()))
 			.filter(a -> !a.dueAt().isAfter(now) && a.dueAt().isAfter(now.minus(window)))
 			.filter(a -> !QUIET.contains(a.type()) || !settings.quiet(a.dueAt().atZone(facts.zone()).toLocalTime()))
@@ -110,10 +110,18 @@ public class AlarmPlanner {
 		return MEALS.reversed().stream().filter(routine.alarmMeals()::contains).findFirst();
 	}
 
-	private static boolean frequencyAllows(AlarmFacts facts, Alarm alarm) {
+	/** 다시 시작 알림은 따로 끄는 항목이 없어, 복약 말고 켜 둔 알림이 하나라도 있을 때만 */
+	private static boolean enabled(AlarmFacts facts, AlarmType type) {
+		if (type == AlarmType.REENGAGE) {
+			return facts.enabled().stream().anyMatch(t -> t != AlarmType.MEDICATION);
+		}
+		return facts.enabled().contains(type);
+	}
+
+	private boolean frequencyAllows(AlarmFacts facts, Alarm alarm) {
 		var key = FrequencyLevel.keyOf(alarm.type(), alarm.mealType());
 		var frequency = key == null ? null : facts.frequencies().get(key);
-		return frequency == null || frequency.level().sendsOn(frequency.adjustedOn(), facts.today());
+		return frequency == null || frequencyRules.sendsOn(frequency.level(), frequency.adjustedOn(), facts.today());
 	}
 
 	private void addMedications(AlarmFacts facts, LocalDate date, List<AlarmFacts.MedicationDue> meds,
