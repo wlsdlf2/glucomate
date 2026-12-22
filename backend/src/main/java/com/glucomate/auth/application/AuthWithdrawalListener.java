@@ -1,0 +1,31 @@
+package com.glucomate.auth.application;
+
+import java.util.List;
+
+import org.springframework.context.event.EventListener;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+import com.glucomate.user.UserWithdrawn;
+
+/** 탈퇴: 소셜 계정 연결 · Refresh 토큰를 지운다. 탈퇴 트랜잭션 안에서 바로 처리한다 (실패하면 탈퇴 전체를 되돌림) */
+@Component
+class AuthWithdrawalListener {
+
+	/** 참조하는 표부터 */
+	private static final List<String> PURGE = List.of(
+			"delete from refresh_tokens where user_id = :userId",
+			"delete from auth_accounts where user_id = :userId");
+
+	private final JdbcClient jdbc;
+
+	AuthWithdrawalListener(JdbcClient jdbc) {
+		this.jdbc = jdbc;
+	}
+
+	@EventListener
+	void on(UserWithdrawn event) {
+		PURGE.forEach(sql -> jdbc.sql(sql).param("userId", event.userId()).update());
+	}
+
+}

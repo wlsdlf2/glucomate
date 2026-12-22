@@ -4,15 +4,19 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.glucomate.common.security.CurrentUserId;
 import com.glucomate.user.UserService;
 import com.glucomate.user.consent.ConsentItem;
+import com.glucomate.user.consent.ConsentNotRequired;
 import com.glucomate.user.consent.ConsentService;
 import com.glucomate.user.consent.ConsentStatus;
 import com.glucomate.user.consent.ConsentType;
@@ -21,6 +25,7 @@ import com.glucomate.user.profile.RoutineChange;
 import com.glucomate.user.profile.ProfileService;
 import com.glucomate.user.profile.ProfileSettings;
 import com.glucomate.user.profile.TargetRange;
+import com.glucomate.user.withdrawal.WithdrawalService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -37,10 +42,14 @@ class UserController {
 
 	private final ProfileService profileService;
 
-	UserController(UserService userService, ConsentService consentService, ProfileService profileService) {
+	private final WithdrawalService withdrawalService;
+
+	UserController(UserService userService, ConsentService consentService, ProfileService profileService,
+			WithdrawalService withdrawalService) {
 		this.userService = userService;
 		this.consentService = consentService;
 		this.profileService = profileService;
+		this.withdrawalService = withdrawalService;
 	}
 
 	@GetMapping("/users/me")
@@ -76,11 +85,21 @@ class UserController {
 						r.primaryMeasure(), r.usesMedication()));
 	}
 
+	/** 탈퇴: 모든 데이터를 바로 지운다. 되돌릴 수 없다 */
+	@ConsentNotRequired
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@DeleteMapping("/users/me")
+	void withdraw(@CurrentUserId Long userId) {
+		withdrawalService.withdraw(userId);
+	}
+
+	@ConsentNotRequired
 	@GetMapping("/users/me/consents")
 	ConsentStatusResponse consents(@CurrentUserId Long userId) {
 		return ConsentStatusResponse.of(consentService.status(userId));
 	}
 
+	@ConsentNotRequired
 	@PostMapping("/users/me/consents")
 	ConsentStatusResponse saveConsents(@CurrentUserId Long userId, @Valid @RequestBody ConsentRequest request) {
 		var items = request.consents().stream()

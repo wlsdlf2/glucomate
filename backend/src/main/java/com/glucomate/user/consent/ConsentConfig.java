@@ -6,6 +6,7 @@ import org.springframework.web.servlet.handler.MappedInterceptor;
 
 import com.glucomate.common.error.ErrorCodes;
 import com.glucomate.user.UserErrorCode;
+import com.glucomate.user.domain.UserRepository;
 
 /**
  * 인터셉터를 WebMvcConfigurer 대신 MappedInterceptor 빈으로 등록한다.
@@ -14,13 +15,13 @@ import com.glucomate.user.UserErrorCode;
 @Configuration(proxyBeanMethods = false)
 class ConsentConfig {
 
-	/** 동의 전에도 써야 하는 경로: 동의 화면, 로그인 · 갱신 · 로그아웃 */
-	private static final String[] CONSENT_NOT_REQUIRED = { "/users/me/consents", "/auth/**", "/error" };
+	/** 동의를 보지 않는 경로: 로그인 · 갱신 · 로그아웃. 그 밖에 동의 전에도 쓰는 요청은 {@link ConsentNotRequired} */
+	private static final String[] CONSENT_NOT_REQUIRED = { "/auth/**", "/error" };
 
 	@Bean
-	MappedInterceptor consentRequiredInterceptor(ConsentService consentService) {
+	MappedInterceptor consentRequiredInterceptor(ConsentService consentService, UserRepository users) {
 		return new MappedInterceptor(new String[] { "/**" }, CONSENT_NOT_REQUIRED,
-				new ConsentRequiredInterceptor(consentService));
+				new ConsentRequiredInterceptor(consentService, users));
 	}
 
 	@Bean

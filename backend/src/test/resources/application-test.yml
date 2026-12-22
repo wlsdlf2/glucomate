@@ -4,3 +4,8 @@ glucomate:
     enabled: false
   auth:
     jwt-secret: test-only-jwt-secret-0123456789abcdef
+spring:
+  modulith:
+    events:
+      # 운영은 끝난 이벤트를 지운다(delete). 테스트는 처리가 끝났는지 이벤트 기록으로 확인하므로 남긴다
+      completion-mode: update
