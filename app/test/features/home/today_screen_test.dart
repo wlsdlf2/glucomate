@@ -8,10 +8,12 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../support/screen_harness.dart';
 import '../insight/insight_fixture.dart';
+import '../medication/medication_fixture.dart';
 import '../mission/mission_fixture.dart';
 import '../records/timeline_fixture.dart';
 
 import 'package:glucomate/features/insight/insight.dart';
+import 'package:glucomate/features/medication/medication.dart';
 import 'package:glucomate/features/mission/mission.dart';
 
 void main() {
@@ -103,7 +105,7 @@ void main() {
     verify(() => api.day(DateTime(2026, 12, 17))).called(1);
   });
 
-  testWidgets('방에 방 꾸미기 버튼이 있고, 약은 아직 · 실험은 없으면 보이지 않는다', (tester) async {
+  testWidgets('방에 방 꾸미기 버튼이 있고, 약 · 실험은 없으면 보이지 않는다', (tester) async {
     when(() => api.day(any())).thenAnswer((_) async => TimelineDay.fromJson(dayJson()));
 
     await pumpScreen(tester, const TodayScreen(), timelineApi: api);
@@ -169,6 +171,29 @@ void main() {
 
       expect(find.text('이번 주 실험 제안'), findsOneWidget);
       expect(find.text('저녁 탄수화물을 한 단계 줄이면 내 혈당은 어떨까?'), findsOneWidget);
+    });
+  });
+
+  group('오늘 복약', () {
+    testWidgets('오늘 해당하는 시점마다 타일, 먹었어요를 누르면 체크하고 완료와 시각', (tester) async {
+      when(() => api.day(any())).thenAnswer((_) async => TimelineDay.fromJson(dayJson()));
+      final meds = MockMedicationApi();
+      var items = [logJson()];
+      when(() => meds.day()).thenAnswer((_) async => MedicationDay.fromJson({'date': '2026-12-16', 'items': items}));
+      when(() => meds.check(1, DateTime(2026, 12, 16), 'TAKEN', 'HOME')).thenAnswer((_) async {
+        items = [logJson(status: 'TAKEN', checkedAt: '2026-12-16T06:00:00Z')];
+      });
+
+      await pumpScreen(tester, const TodayScreen(), timelineApi: api, medicationApi: meds);
+      await tester.scrollUntilVisible(find.byKey(const Key('medication-1')), 200);
+      expect(find.text('아침 식후 약'), findsOneWidget);
+      expect(find.text('먹었는지 체크해 주세요'), findsOneWidget);
+
+      await tester.tap(find.descendant(of: find.byKey(const Key('medication-1')), matching: find.text('먹었어요')));
+      await tester.pumpAndSettle();
+
+      verify(() => meds.check(1, DateTime(2026, 12, 16), 'TAKEN', 'HOME')).called(1);
+      expect(find.text('15:00에 먹었어요'), findsOneWidget);
     });
   });
 }

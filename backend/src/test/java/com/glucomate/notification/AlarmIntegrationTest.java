@@ -77,7 +77,11 @@ class AlarmIntegrationTest {
 
 	/** 서울 시각 hh:mm로 시계를 옮기고 그 시각의 알림을 돌린다 */
 	void runAt(String seoulTime) throws Exception {
-		var instant = TODAY.atTime(java.time.LocalTime.parse(seoulTime)).atZone(java.time.ZoneId.of("Asia/Seoul"))
+		runAt(TODAY, seoulTime);
+	}
+
+	void runAt(java.time.LocalDate date, String seoulTime) throws Exception {
+		var instant = date.atTime(java.time.LocalTime.parse(seoulTime)).atZone(java.time.ZoneId.of("Asia/Seoul"))
 			.toInstant();
 		clock.setInstant(instant);
 		access = new TestUsers(mockMvc).loggedIn(socialToken);
@@ -204,6 +208,24 @@ class AlarmIntegrationTest {
 				assertThat(m.title() + m.body()).doesNotContain("혈압약");
 				assertThat(m.get("scheduleId")).isNotNull();
 			});
+		}
+
+		@Test
+		@DisplayName("자정 직전에 보낸 취침 전 복약 알림은 자정 뒤 회차에서 다시 보내지 않는다")
+		void medicationAcrossMidnight() throws Exception {
+			perform(patch("/users/me/profile", "{\"bedTime\": \"23:40\"}")).andExpect(status().isOk());
+			perform(post("/medication-schedules",
+					"{\"slot\":\"BEDTIME\",\"labels\":[\"혈압약\"],\"repeat\":\"DAILY\",\"daysOfWeek\":[]}"))
+				.andExpect(status().isCreated());
+
+			runAt("23:40");
+			runAt(TODAY.plusDays(1), "00:00");
+
+			assertThat(pushes.sentTo(device)).filteredOn(m -> "MEDICATION".equals(m.get("type"))).hasSize(1);
+			assertThat(jdbc.queryForObject(
+					"select count(*) from notification_logs where user_id = ? and type = 'MEDICATION'", Integer.class,
+					userId))
+				.isEqualTo(1);
 		}
 
 		@Test
