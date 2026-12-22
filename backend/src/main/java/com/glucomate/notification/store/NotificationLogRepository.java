@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -22,5 +23,15 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
 	long countSent(long userId, Instant from, Instant to);
 
 	Optional<NotificationLog> findByUserIdAndDedupKey(long userId, String dedupKey);
+
+	/** since 뒤에 보낸 그 유형 알림, 최근 것부터 (연속 무응답 세기) */
+	@Query("select l from NotificationLog l where l.userId = :userId and l.type = :type and l.status = 'SENT' "
+			+ "and l.sentAt > :since order by l.sentAt desc")
+	List<NotificationLog> findRecentSent(long userId, String type, Instant since, Limit limit);
+
+	/** since 뒤에 보낸 그 끼니의 그 유형 알림, 최근 것부터 */
+	@Query("select l from NotificationLog l where l.userId = :userId and l.type = :type and l.mealType = :mealType "
+			+ "and l.status = 'SENT' and l.sentAt > :since order by l.sentAt desc")
+	List<NotificationLog> findRecentSentForMeal(long userId, String type, String mealType, Instant since, Limit limit);
 
 }
