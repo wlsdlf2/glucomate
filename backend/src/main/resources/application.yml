@@ -40,6 +40,8 @@ spring:
     events:
       # 처리 중 서버가 죽어 완료되지 않은 이벤트를 재시작 때 다시 처리한다 (리스너는 순번으로 중복을 거름)
       republish-outstanding-events-on-restart: true
+      # 끝난 이벤트는 지운다: 사용자 id · 기록 시각이 남지 않게
+      completion-mode: delete
       jdbc:
         # 스키마는 Flyway로만 관리한다
         schema-initialization:

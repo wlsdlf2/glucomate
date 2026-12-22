@@ -12,7 +12,15 @@ void main() {
     expect(find.byKey(const Key('my-theme')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('my-theme')), matching: find.text('하늘')), findsOneWidget);
     expect(find.byKey(const Key('my-room')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('sign-out')), 200);
     expect(find.byKey(const Key('sign-out')), findsOneWidget);
+  });
+
+  testWidgets('내 데이터에 탈퇴', (tester) async {
+    await pumpScreen(tester, const MyScreen());
+
+    await tester.scrollUntilVisible(find.byKey(const Key('my-withdraw')), 200);
+    expect(find.text('기록 즉시 삭제'), findsOneWidget);
   });
 
   testWidgets('기록에 기본 정보 · 생활 시간 (온보딩에서 고른 것을 고친다)', (tester) async {

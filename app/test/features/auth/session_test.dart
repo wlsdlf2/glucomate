@@ -210,6 +210,63 @@ void main() {
     expect(notified, 1);
   });
 
+  group('탈퇴하면', () {
+    test('서버에서 지운 뒤 기기의 기록 · 토큰을 지우고 로그아웃 상태가 된다', () async {
+      final calls = <String>[];
+      session = Session(
+        store: store,
+        authApi: authApi,
+        userApi: userApi,
+        timezoneSync: timezoneSync,
+        afterWithdraw: () async => calls.add('device'),
+      );
+      store.tokens = _tokens;
+      when(() => userApi.withdraw()).thenAnswer((_) async => calls.add('server'));
+
+      await session.withdraw();
+
+      expect(calls, ['server', 'device']);
+      expect(store.tokens, isNull);
+      expect(session.status, SessionStatus.signedOut);
+      verifyNever(() => authApi.logout(any()));
+    });
+
+    test('서버가 실패하면 아무것도 지우지 않고 오류를 던진다', () async {
+      var cleared = false;
+      session = Session(
+        store: store,
+        authApi: authApi,
+        userApi: userApi,
+        timezoneSync: timezoneSync,
+        afterWithdraw: () async => cleared = true,
+      );
+      store.tokens = _tokens;
+      when(() => userApi.withdraw()).thenThrow(const NetworkException());
+
+      await expectLater(session.withdraw(), throwsA(isA<NetworkException>()));
+
+      expect(cleared, isFalse);
+      expect(store.tokens, _tokens);
+    });
+
+    test('기기 기록 지우기가 실패해도 로그아웃 상태가 된다', () async {
+      session = Session(
+        store: store,
+        authApi: authApi,
+        userApi: userApi,
+        timezoneSync: timezoneSync,
+        afterWithdraw: () async => throw Exception('db'),
+      );
+      store.tokens = _tokens;
+      when(() => userApi.withdraw()).thenAnswer((_) async {});
+
+      await session.withdraw();
+
+      expect(store.tokens, isNull);
+      expect(session.status, SessionStatus.signedOut);
+    });
+  });
+
   group('기기 등록', () {
     test('준비 상태가 되면 기기를 등록하고, 로그아웃하면 토큰을 지우기 전에 기기를 지운다', () async {
       final calls = <String>[];

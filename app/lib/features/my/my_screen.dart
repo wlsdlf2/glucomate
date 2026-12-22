@@ -13,6 +13,7 @@ import '../onboarding/profile_edit_screen.dart';
 import '../shop/room_screen.dart';
 import '../theme/theme_controller.dart';
 import '../theme/theme_screen.dart';
+import 'withdraw_screen.dart';
 
 /// S13 마이 · 설정. 지금은 기록 · 꾸미기 · 알림과 로그아웃 (다른 설정 항목은 각 기능을 만들 때)
 class MyScreen extends ConsumerWidget {
@@ -52,6 +53,10 @@ class MyScreen extends ConsumerWidget {
           Text('알림', style: GmText.label.copyWith(color: c.inkSoft)),
           const SizedBox(height: GmSpace.s2),
           _Row(key: const Key('my-notifications'), title: '알림 설정', onTap: () => context.push(notificationSettingsPath)),
+          const SizedBox(height: GmSpace.s5),
+          Text('내 데이터', style: GmText.label.copyWith(color: c.inkSoft)),
+          const SizedBox(height: GmSpace.s2),
+          _Row(key: const Key('my-withdraw'), title: '탈퇴', value: '기록 즉시 삭제', onTap: () => context.push(withdrawPath)),
           const SizedBox(height: GmSpace.s5),
           GmButton.secondary(
             key: const Key('sign-out'),

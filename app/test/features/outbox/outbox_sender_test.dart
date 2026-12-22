@@ -50,6 +50,19 @@ void main() {
     sent = [];
   });
 
+  test('모두 지우면(탈퇴) 못 보낸 기록이 기기에 남지 않는다', () async {
+    failures['a'] = const NetworkException();
+    final s = sender();
+    await enqueue(s, 'a');
+    await s.idle;
+    expect(store.items, isNotEmpty);
+
+    await s.clear();
+
+    expect(store.items, isEmpty);
+    expect(s.items, isEmpty);
+  });
+
   test('보낸 뒤 결과 알림이 실패해도 그 기록을 실패로 보지 않고 뒤 기록도 이어서 보낸다 (서버는 이미 받음)', () async {
     final s = OutboxSender(
       store: store,

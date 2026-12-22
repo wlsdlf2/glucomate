@@ -6,6 +6,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import '../../core/api/api_client.dart';
 import '../../core/config/app_config.dart';
 import '../notification/push.dart';
+import '../outbox/outbox_providers.dart';
 import '../user/timezone_sync.dart';
 import '../user/user_api.dart';
 import 'auth_api.dart';
@@ -43,6 +44,7 @@ final sessionProvider = Provider<Session>((ref) {
     ),
     onReady: () => ref.read(deviceRegistrationProvider).register(),
     beforeSignOut: () => ref.read(deviceRegistrationProvider).unregister(),
+    afterWithdraw: () => ref.read(outboxSenderProvider).clear(),
   );
   final signals = ref
       .watch(authSignalsProvider)

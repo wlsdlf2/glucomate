@@ -11,8 +11,8 @@ import com.glucomate.mission.domain.MissionTarget;
  */
 public class MissionTitlePolisher {
 
-	/** 제안을 저장한 트랜잭션이 커밋되면 다듬을 실험 */
-	public record Requested(List<Long> missionIds) {
+	/** 제안을 저장한 트랜잭션이 커밋되면 다듬을 실험. userId는 탈퇴 때 이벤트 기록을 찾아 지우는 데 쓴다 */
+	public record Requested(long userId, List<Long> missionIds) {
 	}
 
 	/** 실험 읽기 · 조건부 제목 바꾸기 (각각 짧은 트랜잭션) */

@@ -30,6 +30,9 @@ class UserApi {
   /// 온보딩 완료 (다시 보내도 그대로, 처음이면 시작 선물)
   Future<void> completeOnboarding() => callApi(() => _dio.post<void>('/users/me/onboarding'));
 
+  /// 탈퇴. 서버의 모든 기록이 바로 지워지고 되돌릴 수 없다
+  Future<void> withdraw() => callApi(() => _dio.delete<void>('/users/me'));
+
   Future<UserProfile> profile() => callApi(() async {
     final response = await _dio.get<Map<String, dynamic>>('/users/me');
     return UserProfile.fromJson(response.data!['profile'] as Map<String, dynamic>);
