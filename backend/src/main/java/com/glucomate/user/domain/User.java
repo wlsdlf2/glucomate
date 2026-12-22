@@ -46,6 +46,10 @@ public class User {
 		return id;
 	}
 
+	public Instant getCreatedAt() {
+		return createdAt;
+	}
+
 	public UserStatus getStatus() {
 		return status;
 	}

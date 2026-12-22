@@ -48,4 +48,7 @@ public interface MealRecordRepository extends JpaRepository<MealRecord, Long> {
 	@Query("select distinct r.userId from MealRecord r where r.deletedAt is null and r.eatenAt >= :since")
 	List<Long> findUserIdsEatenSince(Instant since);
 
+	@Query("select max(r.createdAt) from MealRecord r where r.userId = :userId and r.deletedAt is null")
+	Instant findLastCreatedAt(long userId);
+
 }

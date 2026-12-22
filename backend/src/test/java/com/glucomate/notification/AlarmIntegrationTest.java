@@ -231,6 +231,8 @@ class AlarmIntegrationTest {
 		@Test
 		@DisplayName("식후 측정 예약 시각에 식후 알림 (대상 식사 id를 함께)")
 		void postMeal() throws Exception {
+			// 하루 1~2회 측정이면 식후 알림은 고른 끼니 하나만
+			perform(patch("/users/me/profile", "{\"alarmMeals\":[\"LUNCH\"]}")).andExpect(status().isOk());
 			runAt("12:00");
 			var body = perform(post("/meal-records", """
 					{"clientRequestId": "%s", "mealType": "LUNCH", "eatenAt": "2026-12-16T03:00:00Z"}"""
@@ -262,6 +264,144 @@ class AlarmIntegrationTest {
 			runAt("18:30");
 
 			assertThat(pushes.sentTo(device)).anySatisfy(m -> assertThat(m.get("type")).isEqualTo("MISSION"));
+		}
+
+	}
+
+	/** 지난 며칠 동안 응답 없이 보낸 알림 */
+	void ignoredBefore(String type, int count) {
+		for (int d = 1; d <= count; d++) {
+			var at = Timestamp.from(MORNING.plusSeconds(1800).minus(Duration.ofDays(d)));
+			jdbc.update("""
+					insert into notification_logs (user_id, type, dedup_key, status, scheduled_at, sent_at, created_at)
+					values (?, ?, ?, 'SENT', ?, ?, ?)""", userId, type, type + ":ignored-" + d, at, at, at);
+		}
+	}
+
+	@Nested
+	@DisplayName("자동 빈도 조절")
+	class Frequency {
+
+		@Test
+		@DisplayName("같은 알림이 연속 5번 응답이 없으면 절반으로 줄이고, 알림 설정에 보이며, 원래대로 되돌릴 수 있다")
+		void reduceAndReset() throws Exception {
+			ignoredBefore("FASTING", 5);
+
+			runAt("07:30");
+
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(1))
+				.andExpect(jsonPath("$.reduced[0].type").value("FASTING"))
+				.andExpect(jsonPath("$.reduced[0].level").value("HALF"));
+			perform(post("/notification-settings/reset-frequency", "{}")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.reduced.length()").value(0));
+
+			// 되돌린 뒤 다음 회차가 옛 무응답을 다시 세어 또 줄이지 않는다
+			runAt("07:40");
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(0));
+		}
+
+		@Test
+		@DisplayName("방금 보낸 다섯 번째 알림은 아직 무응답으로 세지 않는다")
+		void justSent() throws Exception {
+			ignoredBefore("FASTING", 4);
+
+			runAt("07:30");
+			runAt("07:50");
+
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(0));
+		}
+
+		@Test
+		@DisplayName("알림을 누르지 않았어도 그날 공복을 적었으면 무응답이 아니다")
+		void recordedWithoutTap() throws Exception {
+			ignoredBefore("FASTING", 5);
+			recordFasting("2026-12-14T22:35:00Z");
+
+			runAt("07:30");
+
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(0));
+		}
+
+		@Test
+		@DisplayName("줄어든 뒤 알림을 누르지 않고 기록만 해도 한 단계 복구한다")
+		void recordRestores() throws Exception {
+			ignoredBefore("FASTING", 5);
+			runAt("07:30");
+			runAt(TODAY.plusDays(2), "07:30");
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(1));
+			clock.setInstant(Instant.parse("2026-12-17T22:40:00Z"));
+			recordFasting("2026-12-17T22:35:00Z");
+
+			runAt(TODAY.plusDays(2), "07:50");
+
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(0));
+		}
+
+		void recordFasting(String measuredAt) throws Exception {
+			perform(post("/glucose-records", """
+					{"clientRequestId": "%s", "valueMgDl": 110, "measuredAt": "%s", "context": "FASTING"}"""
+				.formatted(UUID.randomUUID(), measuredAt))).andExpect(status().isCreated());
+		}
+
+		@Test
+		@DisplayName("4번이면 줄이지 않는다")
+		void four() throws Exception {
+			ignoredBefore("FASTING", 4);
+
+			runAt("07:30");
+
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(0));
+		}
+
+		@Test
+		@DisplayName("줄인 뒤 알림에 응답하면 한 단계 복구한다")
+		void answered() throws Exception {
+			ignoredBefore("FASTING", 5);
+			runAt("07:30");
+			var id = pushes.sentTo(device).getLast().get("notificationId");
+
+			perform(post("/notifications/" + id + "/responses", "{\"response\":\"OPENED\"}"))
+				.andExpect(status().isNoContent());
+
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(0));
+			runAt("07:40");
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(0));
+		}
+
+	}
+
+	@Nested
+	@DisplayName("기록 공백")
+	class Gap {
+
+		@Test
+		@DisplayName("마지막 기록(없으면 가입) 후 8일째에는 저녁 시각에 다시 시작 알림 하나 (수치 없음)")
+		void weekly() throws Exception {
+			jdbc.update("update users set created_at = ? where id = ?", Timestamp.from(MORNING.minus(Duration.ofDays(8))),
+					userId);
+
+			runAt("07:30");
+			runAt("19:00");
+
+			assertThat(pushes.sentTo(device)).singleElement().satisfies(m -> {
+				assertThat(m.get("type")).isEqualTo("REENGAGE");
+				assertThat(m.title() + m.body()).doesNotContainPattern("\\d");
+			});
+		}
+
+		@Test
+		@DisplayName("기록이 있으면 마지막 기록 시각부터 센다")
+		void recorded() throws Exception {
+			jdbc.update("update users set created_at = ? where id = ?", Timestamp.from(MORNING.minus(Duration.ofDays(30))),
+					userId);
+			perform(post("/glucose-records", """
+					{"clientRequestId": "%s", "valueMgDl": 110, "measuredAt": "2026-12-15T21:50:00Z", "context": "FASTING"}"""
+				.formatted(UUID.randomUUID()))).andExpect(status().isCreated());
+
+			runAt("20:00");
+
+			assertThat(pushes.sentTo(device)).singleElement()
+				.satisfies(m -> assertThat(m.get("type")).isEqualTo("MEAL_CHECK"));
 		}
 
 	}
