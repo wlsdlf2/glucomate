@@ -92,7 +92,7 @@ class RewardApiIntegrationTest {
 				.perform(MockMvcRequestBuilders.post("/users/me/consents")
 					.header(HttpHeaders.AUTHORIZATION, "Bearer " + access)
 					.contentType(MediaType.APPLICATION_JSON)
-					.content("{\"consents\": [{\"type\": \"MARKETING\", \"version\": \"2026-12\", \"agreed\": true}]}"))
+					.content("{\"consents\": [{\"type\": \"MARKETING\", \"version\": \"2026-12-01\", \"agreed\": true}]}"))
 				.andExpect(status().isOk());
 			mockMvc.perform(MockMvcRequestBuilders.post("/users/me/onboarding")
 				.header(HttpHeaders.AUTHORIZATION, "Bearer " + access)).andExpect(status().isOk());

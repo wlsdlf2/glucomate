@@ -62,7 +62,7 @@ public final class TestUsers {
 	}
 
 	private static String item(String type) {
-		return "{\"type\": \"" + type + "\", \"version\": \"2026-12\", \"agreed\": true}";
+		return "{\"type\": \"" + type + "\", \"version\": \"2026-12-01\", \"agreed\": true}";
 	}
 
 }

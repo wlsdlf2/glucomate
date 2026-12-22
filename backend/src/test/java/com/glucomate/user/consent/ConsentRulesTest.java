@@ -12,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @DisplayName("필수 동의 규칙")
 class ConsentRulesTest {
@@ -52,6 +53,22 @@ class ConsentRulesTest {
 		put(ConsentType.SENSITIVE_HEALTH, "2026-11-01", false);
 
 		assertThat(rules.pending(latest)).isEmpty();
+	}
+
+	@ParameterizedTest(name = "버전 \"{0}\"")
+	@ValueSource(strings = { "zzz", "9", "2026-12-9", "2027-02-30", "2027-01-01x" })
+	@DisplayName("날짜(yyyy-MM-dd)가 아닌 버전은 지금 버전으로 보지 않는다 (필수가 아닌 항목도)")
+	void malformedVersion(String version) {
+		assertThat(rules.current(ConsentType.TERMS, version)).isFalse();
+		assertThat(rules.current(ConsentType.MARKETING, version)).isFalse();
+	}
+
+	@Test
+	@DisplayName("설정한 버전이 날짜가 아니면 시작할 때 실패한다")
+	void malformedRequiredVersion() {
+		assertThatThrownBy(() -> new ConsentRules(Map.of(ConsentType.AGE_14_OR_OLDER, "2026-12-01", ConsentType.TERMS,
+				"2026-12", ConsentType.PRIVACY, "2026-12-01", ConsentType.SENSITIVE_HEALTH, "2026-12-01")))
+			.isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test

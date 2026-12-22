@@ -135,7 +135,7 @@ class AlarmIntegrationTest {
 		@DisplayName("건강정보 동의를 철회했으면 기록 알림을 보내지 않는다")
 		void healthRevoked() throws Exception {
 			perform(post("/users/me/consents",
-					"{\"consents\":[{\"type\":\"SENSITIVE_HEALTH\",\"version\":\"2026-12\",\"agreed\":false}]}"))
+					"{\"consents\":[{\"type\":\"SENSITIVE_HEALTH\",\"version\":\"2026-12-01\",\"agreed\":false}]}"))
 				.andExpect(status().isOk());
 
 			runAt("07:30");

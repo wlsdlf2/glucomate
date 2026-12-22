@@ -238,7 +238,7 @@ class ConsentIntegrationTest {
 			var access = oldTerms();
 			long before = consentRowCount(access);
 
-			postConsents(access, TERMS.replace("2026-12", "2026-11")).andExpect(status().isBadRequest())
+			postConsents(access, TERMS.replace("2026-12-01", "2026-11-30")).andExpect(status().isBadRequest())
 					.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
 			assertThat(consentRowCount(access)).isEqualTo(before);
 		}
@@ -247,7 +247,7 @@ class ConsentIntegrationTest {
 		String oldTerms() throws Exception {
 			var access = newUser();
 			postConsents(access, AGE, TERMS, PRIVACY, HEALTH);
-			jdbcTemplate.update("update consents set version = '2026-11' where user_id = ? and type = 'TERMS'",
+			jdbcTemplate.update("update consents set version = '2026-11-30' where user_id = ? and type = 'TERMS'",
 					userIdOf(access));
 			return access;
 		}
@@ -276,7 +276,7 @@ class ConsentIntegrationTest {
 	}
 
 	private static String item(String type, boolean agreed) {
-		return "{\"type\": \"" + type + "\", \"version\": \"2026-12\", \"agreed\": " + agreed + "}";
+		return "{\"type\": \"" + type + "\", \"version\": \"2026-12-01\", \"agreed\": " + agreed + "}";
 	}
 
 	private String newUser() throws Exception {
