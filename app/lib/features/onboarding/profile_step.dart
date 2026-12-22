@@ -9,11 +9,20 @@ import 'onboarding_screen.dart';
 
 /// 2/6 기본 정보 (디자인 Ob4): 당뇨 유형(선택) · 목표 범위
 class ProfileStep extends StatefulWidget {
-  const ProfileStep({super.key, required this.profile, required this.busy, required this.onSubmit});
+  const ProfileStep({
+    super.key,
+    required this.profile,
+    required this.busy,
+    required this.onSubmit,
+    this.submitLabel = '다음',
+  });
 
   final UserProfile profile;
   final bool busy;
   final Future<void> Function(Map<String, dynamic> change) onSubmit;
+
+  /// 온보딩은 '다음', 마이에서 고칠 때는 '저장'
+  final String submitLabel;
 
   @override
   State<ProfileStep> createState() => _ProfileStepState();
@@ -79,7 +88,7 @@ class _ProfileStepState extends State<ProfileStep> {
         ),
         GmButton(
           key: const Key('onboarding-next'),
-          label: '다음',
+          label: widget.submitLabel,
           loading: widget.busy,
           onPressed: widget.busy ? null : _submit,
         ),

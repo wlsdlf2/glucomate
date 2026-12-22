@@ -8,11 +8,20 @@ import 'onboarding_screen.dart';
 
 /// 3/6 측정 빈도 · 생활 시간 (디자인 Ob5). 안 먹는 끼니는 '안 먹음'
 class RoutineStep extends StatefulWidget {
-  const RoutineStep({super.key, required this.profile, required this.busy, required this.onSubmit});
+  const RoutineStep({
+    super.key,
+    required this.profile,
+    required this.busy,
+    required this.onSubmit,
+    this.submitLabel = '다음',
+  });
 
   final UserProfile profile;
   final bool busy;
   final Future<void> Function(Map<String, dynamic> change) onSubmit;
+
+  /// 온보딩은 '다음', 마이에서 고칠 때는 '저장'
+  final String submitLabel;
 
   @override
   State<RoutineStep> createState() => _RoutineStepState();
@@ -111,13 +120,13 @@ class _RoutineStepState extends State<RoutineStep> {
                   onToggleSkip: () => setState(() => _meals[meal] = _meals[meal] == null ? _defaultMeals[meal] : null),
                 ),
               const SizedBox(height: GmSpace.s3),
-              Text('안 먹는 끼니는 눌러서 ‘안 먹음’으로. 기록이 쌓이면 실제 시간으로 맞춰져요.', style: GmText.bodySm.copyWith(color: c.inkSoft)),
+              Text('안 먹는 끼니는 눌러서 ‘안 먹음’으로. 마이에서 언제든 바꿀 수 있어요.', style: GmText.bodySm.copyWith(color: c.inkSoft)),
             ],
           ),
         ),
         GmButton(
           key: const Key('onboarding-next'),
-          label: '다음',
+          label: widget.submitLabel,
           loading: widget.busy,
           onPressed: widget.busy ? null : _submit,
         ),

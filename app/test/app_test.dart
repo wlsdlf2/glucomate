@@ -179,6 +179,7 @@ void main() {
       await tester.tap(find.descendant(of: find.byKey(const Key('bottom-nav')), matching: find.text('마이')));
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(find.byKey(const Key('sign-out')), 100, scrollable: find.byType(Scrollable).last);
       await tester.tap(find.byKey(const Key('sign-out')));
       await tester.pumpAndSettle();
 

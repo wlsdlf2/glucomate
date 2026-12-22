@@ -11,6 +11,7 @@ import '../auth/auth_providers.dart';
 import '../medication/medication_schedule_screen.dart';
 import '../theme/theme_screen.dart';
 import '../user/user_profile.dart';
+import 'profile_loader.dart';
 import 'profile_step.dart';
 import 'routine_step.dart';
 
@@ -35,7 +36,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   /// 0 기본 정보 · 1 생활 시간 · 2 약 · 3 알림 · 4 테마
   int _step = 0;
   bool _busy = false;
-  late final Future<UserProfile> _profile = ref.read(userApiProvider).profile();
+
+  /// 마지막으로 저장한 프로필. 뒤로 가도 저장한 값을 보여 준다
+  UserProfile? _saved;
 
   void _back() => setState(() => _step--);
 
@@ -45,7 +48,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Future<void> _save(Map<String, dynamic> change) async {
     setState(() => _busy = true);
     try {
-      await ref.read(userApiProvider).updateProfile(change);
+      _saved = await ref.read(userApiProvider).updateProfile(change);
       if (mounted) _next();
     } on ApiException catch (e) {
       _error(e.message);
@@ -81,20 +84,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       key: const Key('screen-onboarding'),
       backgroundColor: c.bg,
       body: SafeArea(
-        child: FutureBuilder<UserProfile>(
-          future: _profile,
-          builder: (context, snapshot) {
-            final profile = snapshot.data;
-            if (profile == null) {
-              return snapshot.hasError
-                  ? Center(
-                      child: Text('정보를 불러오지 못했어요', style: GmText.body.copyWith(color: c.inkSoft)),
-                    )
-                  : const Center(child: CircularProgressIndicator());
-            }
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: GmSpace.s5),
-              child: Column(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: GmSpace.s5),
+          child: ProfileLoader(
+            builder: (loaded) {
+              final profile = _saved ?? loaded;
+              return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   OnboardingHeader(step: _step + 2, title: _titles[_step], onBack: _step == 0 ? null : _back),
@@ -107,9 +102,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     },
                   ),
                 ],
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -165,7 +160,10 @@ class _MedicationStep extends StatelessWidget {
         const SizedBox(height: GmSpace.s4),
         Text('드시는 약이 있나요?', style: GmText.titleXl.copyWith(color: c.ink)),
         const SizedBox(height: GmSpace.s2),
-        Text('있으면 챙길 때를 알려 드리고, 홈에서 먹었는지 체크할 수 있어요. 약 이름은 기기에만 보여요.', style: GmText.bodySm.copyWith(color: c.inkSoft)),
+        Text(
+          '있으면 챙길 때를 알려 드리고, 홈에서 먹었는지 체크할 수 있어요. 약 이름은 알림에 나오지 않아요.',
+          style: GmText.bodySm.copyWith(color: c.inkSoft),
+        ),
         const Spacer(),
         GmButton(key: const Key('medication-yes'), label: '네, 있어요', onPressed: busy ? null : () => onAnswer(true)),
         const SizedBox(height: GmSpace.s2),
