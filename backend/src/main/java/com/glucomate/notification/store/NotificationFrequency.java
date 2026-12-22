@@ -13,7 +13,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
 import jakarta.persistence.Table;
 
-/** 줄어든 알림 빈도 하나 (FULL로 돌아오면 행을 지운다) */
+/** 조절한 알림 빈도 하나. FULL로 돌아와도 행을 남겨 그 뒤에 보낸 알림부터 다시 센다 */
 @Entity
 @Table(name = "notification_frequencies")
 @IdClass(NotificationFrequency.Key.class)

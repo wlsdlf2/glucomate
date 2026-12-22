@@ -10,7 +10,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class RecordGapTest {
 
-	static final RecordGap GAP = new RecordGap(3, 8, 29);
+	static final RecordGap GAP = new RecordGap(3, 8, 29, 7);
 
 	@ParameterizedTest(name = "마지막 기록 후 {0}일 → {1}")
 	@CsvSource({ "0, NORMAL", "2, NORMAL", "3, DAILY_NUDGE", "7, DAILY_NUDGE", "8, WEEKLY_NUDGE", "28, WEEKLY_NUDGE",
@@ -30,7 +30,7 @@ class RecordGapTest {
 	@Test
 	@DisplayName("일 수가 오름차순이 아니면 시작하지 않는다")
 	void invalid() {
-		assertThatThrownBy(() -> new RecordGap(8, 3, 29)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> new RecordGap(8, 3, 29, 7)).isInstanceOf(IllegalArgumentException.class);
 	}
 
 }

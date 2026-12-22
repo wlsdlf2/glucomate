@@ -113,11 +113,22 @@ glucomate:
     scheduler-cron: "0 */10 * * * *"
     # 연속 무응답 시 빈도 한 단계 줄임 (설정값 표 alarm.ignore-streak, 복약 제외)
     ignore-streak: 5
+    # 보낸 지 이만큼 지나야 무응답으로 셈 (새 가정값)
+    ignore-after-hours: 24
+    # 줄어든 알림은 며칠에 한 번
+    reduced:
+      half-every-days: 2
+      weekly-every-days: 7
+    # 평소 하루 1회 미만으로 재면 공복 · 식후 알림을 보내는 요일 (명세 "주 2~3회")
+    few-measure-days: [MONDAY, WEDNESDAY, FRIDAY]
+    # 실험 알림 = 대상 끼니 시각 − 이만큼
+    mission-before-meal-minutes: 30
     # 기록 공백 단계 시작 일 (설정값 표 reengage.stage-days: 1~2 / 3~7 / 8~28 / 29+)
     reengage:
       daily-from: 3
       weekly-from: 8
       pause-from: 29
+      weekly-every-days: 7
   push:
     # fake(기본): 보내지 않고 메모리에만, fcm: FCM HTTP v1 (키 발급은 사용자 몫, 키 파일은 커밋하지 않음)
     provider: ${PUSH_PROVIDER:fake}

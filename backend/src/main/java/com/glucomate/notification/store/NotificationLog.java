@@ -80,6 +80,14 @@ public class NotificationLog {
 		return mealType;
 	}
 
+	public Long getMealRecordId() {
+		return mealRecordId;
+	}
+
+	public Instant getSentAt() {
+		return sentAt;
+	}
+
 	public String getResponse() {
 		return response;
 	}

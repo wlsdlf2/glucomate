@@ -2,6 +2,8 @@ package com.glucomate.notification.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -27,15 +29,18 @@ class AlarmPlannerTest {
 
 	static final LocalDate TODAY = LocalDate.of(2026, 12, 16);
 
-	static final AlarmSettings SETTINGS = new AlarmSettings(60, 30, LocalTime.of(22, 0), LocalTime.of(8, 0), 4, 30, 30);
+	static final AlarmSettings SETTINGS = new AlarmSettings(60, 30, LocalTime.of(22, 0), LocalTime.of(8, 0), 4, 30, 30, 30,
+			Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY));
+
+	static final FrequencyRules RULES = new FrequencyRules(5, Duration.ofHours(24), 2, 7);
 
 	/** 기상 07:00 · 공복 07:30 · 아침 08:00 · 점심 12:30 · 저녁 19:00 · 취침 23:00, 대상 끼니 저녁 */
 	static final Routine ROUTINE = new Routine(LocalTime.of(7, 0), LocalTime.of(7, 30), LocalTime.of(8, 0),
 			LocalTime.of(12, 30), LocalTime.of(19, 0), LocalTime.of(23, 0), Set.of("DINNER"));
 
-	static final RecordGap GAP = new RecordGap(3, 8, 29);
+	static final RecordGap GAP = new RecordGap(3, 8, 29, 7);
 
-	final AlarmPlanner planner = new AlarmPlanner(SETTINGS, GAP);
+	final AlarmPlanner planner = new AlarmPlanner(SETTINGS, GAP, RULES);
 
 	static Instant at(int hour, int minute) {
 		return at(TODAY, hour, minute);
@@ -451,6 +456,19 @@ class AlarmPlannerTest {
 		}
 
 		@Test
+		@DisplayName("복약 말고 켜 둔 알림이 하나도 없으면 다시 시작 알림도 보내지 않는다, 하나라도 켜져 있으면 보낸다")
+		void allOff() {
+			var facts = new Facts();
+			facts.daysSinceRecord = 3;
+
+			facts.enabled = EnumSet.of(AlarmType.MEDICATION);
+			assertThat(sent(facts, at(19, 0))).isEmpty();
+
+			facts.enabled = EnumSet.of(AlarmType.MEDICATION, AlarmType.FASTING);
+			assertThat(sent(facts, at(19, 0))).containsExactly("REENGAGE:2026-12-16");
+		}
+
+		@Test
 		@DisplayName("29일부터는 복약 말고는 보내지 않는다")
 		void paused() {
 			var facts = new Facts();
@@ -494,7 +512,8 @@ class AlarmPlannerTest {
 	@DisplayName("설정값이 맞지 않으면 시작하지 않는다")
 	void settings() {
 		org.assertj.core.api.Assertions
-			.assertThatThrownBy(() -> new AlarmSettings(0, 30, LocalTime.of(22, 0), LocalTime.of(8, 0), 4, 30, 30))
+			.assertThatThrownBy(() -> new AlarmSettings(0, 30, LocalTime.of(22, 0), LocalTime.of(8, 0), 4, 30, 30, 30,
+					Set.of(DayOfWeek.MONDAY)))
 			.isInstanceOf(IllegalArgumentException.class);
 	}
 
