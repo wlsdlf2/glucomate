@@ -1,0 +1,73 @@
+# 배포
+
+서버를 둘 곳은 아직 정하지 않았다. 어디에 두든 필요한 것만 적는다.
+
+> **지금은 운영(prod)으로 시작되지 않는다.** 실제 소셜 로그인 검증(53번)이 없어 서버가 시작을 거부한다. 가짜 로그인이 있는 `dev` 프로필을 인터넷에 열면 누구나 아무 계정으로 들어올 수 있으니 대신 쓰지 않는다.
+
+## 서버 이미지
+
+테스트를 통과한 jar를 그대로 담는다. CI도 PR마다 이미지를 만들어 본다.
+
+```bash
+cd backend
+./gradlew build
+docker build -t glucomate-api .
+```
+
+- root가 아닌 사용자로 돌고, 기본 프로필은 `prod`, 포트는 8080
+- 상태 확인: `/api/v1/actuator/health`
+- 내려갈 때 진행 중인 요청을 최대 20초 기다린다. 강제 종료까지의 시간은 30초 이상으로
+
+## 환경 변수
+
+| 이름 | 필수 | 내용 |
+| --- | --- | --- |
+| `DB_URL` | 예 | `jdbc:postgresql://호스트:5432/glucomate?sslmode=verify-full` (PostgreSQL 18) |
+| `DB_USERNAME` · `DB_PASSWORD` | 예 | |
+| `JWT_SECRET` | 예 | 32바이트 이상 무작위 (`openssl rand -base64 48`). 바꾸면 발급된 Access 토큰이 끊김 |
+| `PUSH_PROVIDER` | 예 | `fcm`. 푸시 없이 띄울 때만 `fake` |
+| `FCM_PROJECT_ID` · `GOOGLE_APPLICATION_CREDENTIALS` | fcm일 때 | 서비스 계정 키 파일 경로. 파일은 이미지에 넣지 않고 실행할 때 연결 |
+| `AI_ENABLED` · `AI_CHAT_MODEL` · `OPENAI_API_KEY` | 아니오 | 기본 꺼짐 |
+
+비밀값은 이미지 · 레포가 아니라 실행 환경의 비밀 저장소에 둔다.
+
+## 서버를 둘 때 지킬 것
+
+| 항목 | 이유 |
+| --- | --- |
+| 8080 포트는 앞단 프록시(로드밸런서)만 닿게 | 프록시가 적은 `X-Forwarded-For`로 IP별 횟수를 센다. 직접 열면 헤더를 꾸며 한도를 피할 수 있다 |
+| 프록시는 내부망 주소에서 접속하고 `X-Forwarded-For` · `-Proto`를 보냄 | 내부망(10.x, 172.16~31.x, 192.168.x)에서 온 헤더만 믿는다 |
+| TLS는 프록시에서 끝냄 | 앱은 https만 부른다 |
+| 서버는 한 대 | 요청 횟수를 서버 메모리에 세고, 알림 · 재계산 주기 작업이 서버마다 돈다. 늘리기 전에 둘 다 손봐야 한다 |
+| 프록시 접근 로그에 요청 본문을 남기지 않음 | 건강정보 |
+| DB 저장 · 백업 암호화, 매일 백업과 복구 연습 | 건강정보. 탈퇴한 사용자의 자료가 백업에 남는 기간을 처리방침에 적는다 |
+| DB는 서버만 접속, 사람의 접속은 기록 | 관리자 접근 최소화 |
+
+스키마는 서버가 시작할 때 Flyway가 바꾼다. 되돌리는 스크립트는 없으니 배포 전에 백업한다.
+
+## 약관을 바꿀 때
+
+1. 앱의 `consentVersion`을 새 날짜로 올려 먼저 배포한다
+2. 사용자들이 새 앱을 받은 뒤 서버의 `glucomate.consent.required-versions`를 올린다
+
+순서가 바뀌면 옛 앱 사용자가 동의를 저장하지 못한다.
+
+## Android 릴리스
+
+1. 업로드 키 만들기 (한 번. 잃어버리면 갱신이 번거로우니 따로 보관)
+   ```bash
+   keytool -genkeypair -v -keystore glucomate-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+   ```
+2. `app/android/key.properties.example`을 `key.properties`로 복사해 채운다 (둘 다 커밋 제외)
+3. 빌드
+   ```bash
+   cd app
+   flutter build appbundle --release --dart-define=API_BASE_URL=https://주소/api/v1
+   ```
+
+- `key.properties`가 없으면 서명하지 않은 파일이 나온다 (스토어에 올릴 수 없음)
+- `applicationId`는 `com.glucomate.glucomate`. **처음 올린 뒤에는 바꿀 수 없다**
+
+## iOS 릴리스
+
+Mac의 Xcode와 Apple Developer 계정이 필요하다. 계정이 생기면 Runner의 팀을 지정하고 `flutter build ipa --release --dart-define=API_BASE_URL=...`로 만든다.
