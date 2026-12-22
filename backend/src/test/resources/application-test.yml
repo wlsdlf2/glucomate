@@ -20,6 +20,11 @@ glucomate:
   auth:
     jwt-secret: test-only-jwt-secret-0123456789abcdef
 spring:
+  datasource:
+    hikari:
+      # 설정이 다른 컨텍스트가 모두 컨테이너 하나를 같이 쓴다. 쉬는 연결을 10개씩 잡아 두면 PostgreSQL 한도(100)를 넘는다
+      minimum-idle: 1
+      idle-timeout: 10000
   modulith:
     events:
       # 운영은 끝난 이벤트를 지운다(delete). 테스트는 처리가 끝났는지 이벤트 기록으로 확인하므로 남긴다
