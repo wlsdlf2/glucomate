@@ -16,7 +16,7 @@ void main() {
     api = MockComebackApi();
     notifications = MockNotificationApi();
     when(api.checked).thenAnswer((_) async {});
-    when(() => notifications.change(any(), any()))
+    when(() => notifications.turnOff(any()))
         .thenAnswer((_) async => const NotificationSettings(items: [], reduced: []));
   });
 
@@ -55,19 +55,18 @@ void main() {
     await pump(tester);
     await tap(tester, 'comeback-start');
 
-    verifyNever(() => notifications.change(any(), any()));
+    verifyNever(() => notifications.turnOff(any()));
     expect(find.byKey(const Key('opener')), findsOneWidget);
   });
 
-  testWidgets('공복만 재기를 고르면 끌 알림을 미리 알리고, 식후 · 끼니 확인만 끈다', (tester) async {
+  testWidgets('공복만 재기를 고르면 끌 알림을 미리 알리고, 식후 · 끼니 확인만 한 요청으로 끈다', (tester) async {
     await pump(tester);
     expect(find.textContaining('꺼 둘게요'), findsNothing);
     await tap(tester, 'comeback-fastingOnly');
     expect(find.textContaining('꺼 둘게요'), findsOneWidget);
     await tap(tester, 'comeback-start');
 
-    verify(() => notifications.change('POST_MEAL', false)).called(1);
-    verify(() => notifications.change('MEAL_CHECK', false)).called(1);
+    verify(() => notifications.turnOff(['POST_MEAL', 'MEAL_CHECK'])).called(1);
     verifyNoMoreInteractions(notifications);
   });
 
@@ -78,7 +77,7 @@ void main() {
   });
 
   testWidgets('알림을 바꾸지 못하면 화면에 남아 다시 할 수 있다', (tester) async {
-    when(() => notifications.change(any(), any())).thenThrow(const NetworkException());
+    when(() => notifications.turnOff(any())).thenThrow(const NetworkException());
     await pump(tester);
     await tap(tester, 'comeback-fastingOnly');
     await tap(tester, 'comeback-start');

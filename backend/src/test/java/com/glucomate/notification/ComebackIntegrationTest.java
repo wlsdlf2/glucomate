@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -74,6 +75,23 @@ class ComebackIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("돌아와서 지난 시각의 식사를 적어도 쉰 것으로 보지 않는다: 먹은 시각이 아니라 적은 시각으로 센다")
+	void backfilledRecordCounts() throws Exception {
+		record();
+		after(8);
+		perform(post("/comeback/check")).andExpect(status().isNoContent());
+		after(1);
+
+		record(clock.instant().minus(Duration.ofDays(5)));
+
+		due(false).andExpect(jsonPath("$.lastRecordedOn").value("2026-12-25"));
+		after(7);
+		due(false);
+		after(1);
+		due(true);
+	}
+
+	@Test
 	@DisplayName("가입만 하고 기록한 적이 없으면 보이지 않는다")
 	void neverRecorded() throws Exception {
 		after(30);
@@ -110,9 +128,13 @@ class ComebackIntegrationTest {
 	}
 
 	void record() throws Exception {
+		record(clock.instant());
+	}
+
+	void record(Instant eatenAt) throws Exception {
 		perform(post("/meal-records").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"clientRequestId\": \"%s\", \"mealType\": \"BREAKFAST\", \"eatenAt\": \"%s\"}"
-				.formatted(UUID.randomUUID(), clock.instant())))
+				.formatted(UUID.randomUUID(), eatenAt)))
 			.andExpect(status().isCreated());
 	}
 
