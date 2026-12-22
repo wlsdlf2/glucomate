@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/call_api.dart';
+import '../../core/connectivity.dart';
 import 'timeline.dart';
 
 class TimelineApi {
@@ -25,6 +26,6 @@ final timelineApiProvider = Provider<TimelineApi>((ref) => TimelineApi(ref.watch
 /// 그날 타임라인. 기록을 저장 · 수정 · 삭제하면 invalidate한다.
 /// 실패하면 자동으로 다시 시도하지 않고 화면의 '다시 시도'에 맡긴다 (오프라인에서 계속 요청하지 않게)
 final timelineProvider = FutureProvider.autoDispose.family<TimelineDay, DateTime>(
-  (ref, date) => ref.watch(timelineApiProvider).day(date),
+  (ref, date) => loadOnline(ref, () => ref.watch(timelineApiProvider).day(date)),
   retry: (retryCount, error) => null,
 );

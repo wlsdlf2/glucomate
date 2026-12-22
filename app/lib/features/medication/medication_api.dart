@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/call_api.dart';
+import '../../core/connectivity.dart';
 import 'medication.dart';
 
 class MedicationApi {
@@ -47,12 +48,12 @@ String _date(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d
 final medicationApiProvider = Provider<MedicationApi>((ref) => MedicationApi(ref.watch(dioProvider)));
 
 final medicationSchedulesProvider = FutureProvider.autoDispose<List<MedicationSchedule>>(
-  (ref) => ref.watch(medicationApiProvider).schedules(),
+  (ref) => loadOnline(ref, () => ref.watch(medicationApiProvider).schedules()),
   retry: (retryCount, error) => null,
 );
 
 /// 실패하면 홈 타일 · 식사 흐름 질문을 숨긴다
 final medicationDayProvider = FutureProvider.autoDispose<MedicationDay>(
-  (ref) => ref.watch(medicationApiProvider).day(),
+  (ref) => loadOnline(ref, () => ref.watch(medicationApiProvider).day()),
   retry: (retryCount, error) => null,
 );

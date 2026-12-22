@@ -4,9 +4,12 @@ import '../theme/gm_colors.dart';
 
 /// 말랑이 정지 그림 (평소 표정). 윤곽은 docs/design/README.md의 몸 path를 그대로 쓴다 (모양을 바꾸지 않음).
 class Mallang extends StatelessWidget {
-  const Mallang({super.key, this.width = 120});
+  const Mallang({super.key, this.width = 120, this.happy = false});
 
   final double width;
+
+  /// 활짝 웃는 표정 (복귀 환영)
+  final bool happy;
 
   /// 원본 viewBox: 104 126 142 132
   static const _viewBox = Rect.fromLTWH(104, 126, 142, 132);
@@ -18,16 +21,17 @@ class Mallang extends StatelessWidget {
       image: true,
       child: CustomPaint(
         size: Size(width, width * _viewBox.height / _viewBox.width),
-        painter: _MallangPainter(context.colors),
+        painter: _MallangPainter(context.colors, happy: happy),
       ),
     );
   }
 }
 
 class _MallangPainter extends CustomPainter {
-  _MallangPainter(this.c);
+  _MallangPainter(this.c, {required this.happy});
 
   final GmColors c;
+  final bool happy;
 
   static final _body = Path()
     ..moveTo(112, 236)
@@ -49,6 +53,17 @@ class _MallangPainter extends CustomPainter {
     ..moveTo(168, 218)
     ..quadraticBezierTo(175, 225, 182, 218);
 
+  // docs/design/screens/Comeback.dc.html의 눈 · 입
+  static final _happyEyes = Path()
+    ..moveTo(149, 207)
+    ..quadraticBezierTo(156, 198, 163, 207)
+    ..moveTo(187, 207)
+    ..quadraticBezierTo(194, 198, 201, 207);
+  static final _happyMouth = Path()
+    ..moveTo(166, 216)
+    ..quadraticBezierTo(175, 227, 184, 216)
+    ..close();
+
   @override
   void paint(Canvas canvas, Size size) {
     final box = Mallang._viewBox;
@@ -67,23 +82,27 @@ class _MallangPainter extends CustomPainter {
     );
     canvas.drawPath(_leaf, fill..color = c.leaf);
 
+    final line = Paint()
+      ..color = c.ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    for (final x in [140.0, 210.0]) {
+      canvas.drawOval(Rect.fromCenter(center: Offset(x, 220), width: 18, height: 10), fill..color = c.blush);
+    }
+    if (happy) {
+      canvas
+        ..drawPath(_happyEyes, line)
+        ..drawPath(_happyMouth, fill..color = c.ink);
+      return;
+    }
     for (final x in [156.0, 194.0]) {
       canvas.drawOval(Rect.fromCenter(center: Offset(x, 206), width: 12, height: 14), fill..color = c.ink);
       canvas.drawCircle(Offset(x + 2, 204), 2, fill..color = c.mallang);
     }
-    for (final x in [140.0, 210.0]) {
-      canvas.drawOval(Rect.fromCenter(center: Offset(x, 220), width: 18, height: 10), fill..color = c.blush);
-    }
-    canvas.drawPath(
-      _mouth,
-      Paint()
-        ..color = c.ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round,
-    );
+    canvas.drawPath(_mouth, line);
   }
 
   @override
-  bool shouldRepaint(_MallangPainter old) => old.c != c;
+  bool shouldRepaint(_MallangPainter old) => old.c != c || old.happy != happy;
 }

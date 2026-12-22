@@ -15,12 +15,17 @@ class NotificationApi {
     return NotificationSettings.fromJson(response.data!);
   });
 
-  Future<NotificationSettings> change(String type, bool enabled) => callApi(() async {
+  Future<NotificationSettings> change(String type, bool enabled) => _patch([type], enabled);
+
+  /// 여러 유형을 한 요청으로 끈다 (일부만 꺼지지 않게)
+  Future<NotificationSettings> turnOff(List<String> types) => _patch(types, false);
+
+  Future<NotificationSettings> _patch(List<String> types, bool enabled) => callApi(() async {
     final response = await _dio.patch<Map<String, dynamic>>(
       '/notification-settings',
       data: {
         'items': [
-          {'type': type, 'enabled': enabled},
+          for (final type in types) {'type': type, 'enabled': enabled},
         ],
       },
     );

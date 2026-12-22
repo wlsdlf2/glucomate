@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/core/api/api_exception.dart';
 import 'package:glucomate/core/clock.dart';
+import 'package:glucomate/core/connectivity.dart';
 import 'package:glucomate/core/theme/app_theme.dart';
 import 'package:glucomate/core/theme/gm_colors.dart';
+import 'package:glucomate/features/comeback/comeback.dart';
+import 'package:glucomate/features/comeback/comeback_api.dart';
 import 'package:glucomate/features/insight/insight_api.dart';
 import 'package:glucomate/features/medication/medication.dart';
 import 'package:glucomate/features/medication/medication_api.dart';
@@ -35,6 +38,15 @@ class MockRecordsApi extends Mock implements RecordsApi {}
 class MockWalletApi extends Mock implements WalletApi {}
 
 class MockShopApi extends Mock implements ShopApi {}
+
+class MockComebackApi extends Mock implements ComebackApi {}
+
+/// 복귀 환영을 쓰지 않는 화면 테스트: 보일 것 없음
+class _NoComebackApi extends Mock implements ComebackApi {
+  _NoComebackApi() {
+    when(get).thenAnswer((_) async => const Comeback(due: false, lastRecordedOn: null));
+  }
+}
 
 class MockUserApi extends Mock implements UserApi {}
 
@@ -115,6 +127,7 @@ Future<void> pumpScreen(
   WalletApi? walletApi,
   ShopApi? shopApi,
   UserApi? userApi,
+  ComebackApi? comebackApi,
   OutboxSender? outbox,
   DateTime? now,
   DateTime Function()? clock,
@@ -134,6 +147,8 @@ Future<void> pumpScreen(
         medicationApiProvider.overrideWithValue(medicationApi ?? _EmptyMedicationApi()),
         walletApiProvider.overrideWithValue(walletApi ?? _QuietWalletApi()),
         shopApiProvider.overrideWithValue(shopApi ?? _EmptyShopApi()),
+        comebackApiProvider.overrideWithValue(comebackApi ?? _NoComebackApi()),
+        connectivityChangesProvider.overrideWithValue(const Stream.empty()),
         userApiProvider.overrideWithValue(userApi ?? MockUserApi()),
         // 저장 뒤 지갑을 다시 볼 때 기다리지 않는다 (테스트가 끝난 뒤 남는 타이머가 없게)
         rewardSleepProvider.overrideWithValue((delay) async {}),

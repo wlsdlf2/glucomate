@@ -18,6 +18,7 @@ class NotificationWithdrawalListener {
 			"delete from notification_logs where user_id = :userId",
 			"delete from notification_frequencies where user_id = :userId",
 			"delete from notification_settings where user_id = :userId",
+			"delete from comeback_checks where user_id = :userId",
 			"delete from device_tokens where user_id = :userId");
 
 	private final JdbcClient jdbc;

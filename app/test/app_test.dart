@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/app.dart';
+import 'package:glucomate/core/connectivity.dart';
 import 'package:glucomate/features/auth/auth_api.dart';
 import 'package:glucomate/features/auth/auth_providers.dart';
 import 'package:glucomate/features/auth/token_store.dart';
+import 'package:glucomate/features/comeback/comeback.dart';
+import 'package:glucomate/features/comeback/comeback_api.dart';
 import 'package:glucomate/features/consent/consent_form.dart';
 import 'package:glucomate/features/records/timeline.dart';
 import 'package:glucomate/features/records/timeline_api.dart';
@@ -17,7 +20,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'features/consent/consent_fixture.dart';
 import 'support/memory_token_store.dart';
-import 'support/screen_harness.dart' show memoryOutbox;
+import 'support/screen_harness.dart' show MockComebackApi, memoryOutbox;
 
 class _MockAuthApi extends Mock implements AuthApi {}
 
@@ -35,6 +38,7 @@ void main() {
   late _MockUserApi userApi;
   late _MockTimelineApi timelineApi;
   late _MockRecordsApi recordsApi;
+  late MockComebackApi comebackApi;
 
   setUpAll(() {
     registerFallbackValue(const ConsentForm());
@@ -49,6 +53,9 @@ void main() {
     userApi = _MockUserApi();
     timelineApi = _MockTimelineApi();
     recordsApi = _MockRecordsApi();
+    comebackApi = MockComebackApi();
+    when(comebackApi.get).thenAnswer((_) async => const Comeback(due: false, lastRecordedOn: null));
+    when(comebackApi.checked).thenAnswer((_) async {});
     when(() => recordsApi.fastingSuggested(any())).thenAnswer((_) async => false);
     when(() => timelineApi.day(any())).thenAnswer(
       (_) async => TimelineDay.fromJson({'date': '2026-12-16', 'timezone': 'Asia/Seoul', 'fasting': null, 'items': []}),
@@ -66,6 +73,7 @@ void main() {
           authApiProvider.overrideWithValue(authApi),
           userApiProvider.overrideWithValue(userApi),
           timelineApiProvider.overrideWithValue(timelineApi),
+          comebackApiProvider.overrideWithValue(comebackApi),
           recordsApiProvider.overrideWithValue(recordsApi),
           // 기기 DB · 네트워크 상태 플러그인 대신
           outboxSenderProvider.overrideWithValue(memoryOutbox()),
@@ -83,6 +91,18 @@ void main() {
       store.tokens = _tokens;
       when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => true);
       when(() => userApi.onboardingCompleted()).thenAnswer((_) async => true);
+    });
+
+    testWidgets('오래 쉬고 돌아오면 홈 위에 복귀 환영이 한 번 열리고, 시작하면 홈으로', (tester) async {
+      when(comebackApi.get).thenAnswer((_) async => Comeback(due: true, lastRecordedOn: DateTime(2026, 11, 18)));
+      await pumpApp(tester);
+      expect(find.byKey(const Key('screen-comeback')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('comeback-start')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('screen-comeback')), findsNothing);
+      expect(find.byKey(const Key('screen-today')), findsOneWidget);
     });
 
     testWidgets('하단 메뉴는 오늘 · 기록 · 인사이트 · 마이이고 처음에는 오늘이 열린다', (tester) async {

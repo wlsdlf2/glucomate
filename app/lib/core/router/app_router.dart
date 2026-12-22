@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/auth_providers.dart';
+import '../../features/comeback/comeback_screen.dart';
 import '../../features/consent/consent_manage_screen.dart';
 import '../../features/consent/consent_screen.dart';
 import '../../features/dashboard/dashboard_screen.dart';
@@ -20,6 +21,7 @@ import '../../features/records/records_screen.dart';
 import '../../features/records/timeline.dart';
 import '../../features/records/timeline_rows.dart';
 import '../../features/records/write_routes.dart';
+import '../../features/reward/ledger_screen.dart';
 import '../../features/shop/room_screen.dart';
 import '../../features/shop/shop_screen.dart';
 import '../../features/splash/splash_screen.dart';
@@ -57,6 +59,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.onboarding, builder: (context, state) => const OnboardingScreen()),
       GoRoute(path: unsentPath, builder: (context, state) => const UnsentScreen()),
       GoRoute(path: roomPath, builder: (context, state) => const RoomScreen()),
+      GoRoute(path: ledgerPath, builder: (context, state) => const LedgerScreen()),
+      GoRoute(
+        path: comebackPath,
+        builder: (context, state) =>
+            ComebackScreen(lastRecordedOn: state.extra is DateTime ? state.extra! as DateTime : null),
+      ),
       GoRoute(path: dashboardPath, builder: (context, state) => const DashboardScreen()),
       GoRoute(path: consentManagePath, builder: (context, state) => const ConsentManageScreen()),
       GoRoute(path: withdrawPath, builder: (context, state) => const WithdrawScreen()),
