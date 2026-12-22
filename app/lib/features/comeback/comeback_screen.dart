@@ -45,9 +45,7 @@ class _ComebackScreenState extends ConsumerState<ComebackScreen> {
   Future<void> _start() async {
     setState(() => _busy = true);
     try {
-      for (final type in _goal.alarmsOff) {
-        await ref.read(notificationApiProvider).change(type, false);
-      }
+      if (_goal.alarmsOff.isNotEmpty) await ref.read(notificationApiProvider).turnOff(_goal.alarmsOff);
       if (mounted) Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (mounted) showApiError(context, e);

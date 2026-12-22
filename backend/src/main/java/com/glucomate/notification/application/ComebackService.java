@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -46,7 +47,7 @@ public class ComebackService {
 	@Transactional(readOnly = true)
 	public Comeback of(long userId) {
 		var last = Stream.of(records.lastRecordedAt(userId), medications.lastCheckedAt(userId))
-			.flatMap(java.util.Optional::stream)
+			.flatMap(Optional::stream)
 			.max(Instant::compareTo);
 		if (last.isEmpty()) {
 			return new Comeback(false, null);
