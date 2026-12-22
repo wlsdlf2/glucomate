@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/features/my/my_screen.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../../support/screen_harness.dart';
+import '../consent/consent_fixture.dart';
 
 void main() {
   testWidgets('꾸미기에 화면 테마(지금 테마 이름)와 말랑이의 방, 그리고 로그아웃', (tester) async {
@@ -14,6 +16,15 @@ void main() {
     expect(find.byKey(const Key('my-room')), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const Key('sign-out')), 200);
     expect(find.byKey(const Key('sign-out')), findsOneWidget);
+  });
+
+  testWidgets('내 데이터에 동의 관리와 건강정보 동의 상태', (tester) async {
+    final api = MockUserApi();
+    when(() => api.consents()).thenAnswer((_) async => consentStatus(agreed: {'SENSITIVE_HEALTH': false}));
+    await pumpScreen(tester, const MyScreen(), userApi: api);
+
+    await tester.scrollUntilVisible(find.byKey(const Key('my-consents')), 200);
+    expect(find.text('건강정보 철회함'), findsOneWidget);
   });
 
   testWidgets('내 데이터에 탈퇴', (tester) async {

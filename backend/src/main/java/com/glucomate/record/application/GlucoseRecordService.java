@@ -84,7 +84,7 @@ public class GlucoseRecordService {
 
 	private CreateResult<GlucoseRecordView> createOnce(long userId, GlucoseCommand command) {
 		writeLock.lock(userId);
-		HealthConsent.require(userService, userId);
+		userService.requireHealthConsent(userId);
 		var now = clock.instant();
 		var input = new GlucoseInput(command.valueMgDl(), Micros.of(command.measuredAt()), command.context(),
 				command.memo(), Micros.of(command.recordedAt()));
@@ -124,7 +124,7 @@ public class GlucoseRecordService {
 		writeLock.lock(userId);
 		// 남의 리소스는 동의 상태와 상관없이 404가 먼저 (CLAUDE.md)
 		var record = RecordEdits.found(records.findByIdAndUserIdAndDeletedAtIsNull(recordId, userId));
-		HealthConsent.require(userService, userId);
+		userService.requireHealthConsent(userId);
 		RecordEdits.requireVersion(record.getVersion(), update.version());
 		var now = clock.instant();
 		var input = new GlucoseInput(update.valueMgDl(), Micros.of(update.measuredAt()), update.context(),

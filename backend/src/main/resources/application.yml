@@ -70,6 +70,14 @@ springdoc:
 
 # 도메인 기준값. 키와 값은 docs/notion '15 설정값 표'를 따른다 (바꿀 때는 표 → 테스트 → 이 파일 순서)
 glucomate:
+  consent:
+    # 항목마다 지금 유효한 가장 이른 약관 버전(날짜). 올리면 그 전에 동의한 사용자에게 다시 동의를 받는다.
+    # 앱의 consentVersion이 이 값보다 이르면 동의를 저장할 수 없으니 앱을 먼저 배포한다
+    required-versions:
+      AGE_14_OR_OLDER: "2026-12-18"
+      TERMS: "2026-12-18"
+      PRIVACY: "2026-12-18"
+      SENSITIVE_HEALTH: "2026-12-18"
   glucose:
     min-mg-dl: 20
     max-mg-dl: 600

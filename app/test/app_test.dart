@@ -15,6 +15,7 @@ import 'package:glucomate/features/outbox/outbox_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'features/consent/consent_fixture.dart';
 import 'support/memory_token_store.dart';
 import 'support/screen_harness.dart' show memoryOutbox;
 
@@ -179,7 +180,13 @@ void main() {
       await tester.tap(find.descendant(of: find.byKey(const Key('bottom-nav')), matching: find.text('마이')));
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(find.byKey(const Key('sign-out')), 100, scrollable: find.byType(Scrollable).last);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('sign-out')),
+        100,
+        scrollable: find.descendant(of: find.byKey(const Key('screen-my')), matching: find.byType(Scrollable)).first,
+      );
+      await tester.ensureVisible(find.byKey(const Key('sign-out')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('sign-out')));
       await tester.pumpAndSettle();
 
@@ -191,6 +198,7 @@ void main() {
   testWidgets('처음 쓰는 사람: 개발용 로그인 → 동의 → 온보딩 → 오늘', (tester) async {
     when(() => authApi.login('fake-dev1')).thenAnswer((_) async => _tokens);
     when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => false);
+    when(() => userApi.consents()).thenAnswer((_) async => consentStatus(pending: ['TERMS'], none: true));
     when(() => userApi.saveConsents(any())).thenAnswer((_) async => true);
     when(() => userApi.onboardingCompleted()).thenAnswer((_) async => false);
     final profile = UserProfile.fromJson({

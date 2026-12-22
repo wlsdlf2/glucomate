@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../core/api/call_api.dart';
 import '../consent/consent_form.dart';
+import '../consent/consent_status.dart';
 import 'user_profile.dart';
 
 class UserApi {
@@ -13,6 +14,25 @@ class UserApi {
   Future<bool> requiredConsentsCompleted() => callApi(() async {
     final response = await _dio.get<Map<String, dynamic>>('/users/me/consents');
     return response.data!['requiredCompleted'] as bool;
+  });
+
+  /// 항목별 동의 현황 (`GET /users/me/consents`)
+  Future<ConsentStatus> consents() => callApi(() async {
+    final response = await _dio.get<Map<String, dynamic>>('/users/me/consents');
+    return ConsentStatus.fromJson(response.data!);
+  });
+
+  /// 항목 하나를 철회하거나 다시 동의한다
+  Future<ConsentStatus> changeConsent(ConsentType type, {required bool agreed}) => callApi(() async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/users/me/consents',
+      data: {
+        'consents': [
+          {'type': type.code, 'version': consentVersion, 'agreed': agreed},
+        ],
+      },
+    );
+    return ConsentStatus.fromJson(response.data!);
   });
 
   /// 동의를 저장하고, 필수 동의를 마쳤는지 돌려준다

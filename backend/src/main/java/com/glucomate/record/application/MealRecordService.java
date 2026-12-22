@@ -82,7 +82,7 @@ public class MealRecordService {
 
 	private CreateResult<MealRecordView> createOnce(long userId, MealCommand command) {
 		writeLock.lock(userId);
-		HealthConsent.require(userService, userId);
+		userService.requireHealthConsent(userId);
 		var now = clock.instant();
 		var input = new MealInput(command.mealType(), Micros.of(command.eatenAt()), command.menuText(), command.carbsG(),
 				command.carbsLevel(), command.source(), Micros.of(command.recordedAt()));
@@ -127,7 +127,7 @@ public class MealRecordService {
 		writeLock.lock(userId);
 		// 남의 리소스는 동의 상태와 상관없이 404가 먼저 (CLAUDE.md)
 		var record = RecordEdits.found(records.findByIdAndUserIdAndDeletedAtIsNull(recordId, userId));
-		HealthConsent.require(userService, userId);
+		userService.requireHealthConsent(userId);
 		RecordEdits.requireVersion(record.getVersion(), update.version());
 		var now = clock.instant();
 		var input = new MealInput(update.mealType(), Micros.of(update.eatenAt()), update.menuText(), update.carbsG(),

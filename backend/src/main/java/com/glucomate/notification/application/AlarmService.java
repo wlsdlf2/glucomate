@@ -87,6 +87,10 @@ public class AlarmService {
 	}
 
 	public void runFor(long userId, Instant now) {
+		// 건강정보 동의를 철회하면 기록할 수 없으니 기록하자는 알림도 보내지 않는다
+		if (!users.isHealthConsentActive(userId)) {
+			return;
+		}
 		var plan = planner.plan(facts(userId, now), now);
 		for (var alarm : plan.send()) {
 			dispatcher.send(userId, AlarmCopy.message(alarm), alarm.dueAt());

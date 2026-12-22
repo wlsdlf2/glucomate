@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/auth_providers.dart';
+import '../../features/consent/consent_manage_screen.dart';
 import '../../features/consent/consent_screen.dart';
 import '../../features/home/today_screen.dart';
 import '../../features/insight/insight_detail_screen.dart';
@@ -55,6 +56,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.onboarding, builder: (context, state) => const OnboardingScreen()),
       GoRoute(path: unsentPath, builder: (context, state) => const UnsentScreen()),
       GoRoute(path: roomPath, builder: (context, state) => const RoomScreen()),
+      GoRoute(path: consentManagePath, builder: (context, state) => const ConsentManageScreen()),
       GoRoute(path: withdrawPath, builder: (context, state) => const WithdrawScreen()),
       GoRoute(path: themePath, builder: (context, state) => const ThemeScreen()),
       GoRoute(path: notificationSettingsPath, builder: (context, state) => const NotificationSettingsScreen()),

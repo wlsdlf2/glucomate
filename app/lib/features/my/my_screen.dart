@@ -7,6 +7,9 @@ import '../../core/theme/gm_tokens.dart';
 import '../../core/widgets/gm_button.dart';
 import '../../core/widgets/gm_screen.dart';
 import '../auth/auth_providers.dart';
+import '../consent/consent_form.dart';
+import '../consent/consent_manage_screen.dart';
+import '../consent/consent_status.dart';
 import '../medication/medication_schedule_screen.dart';
 import '../notification/notification_settings_screen.dart';
 import '../onboarding/profile_edit_screen.dart';
@@ -23,6 +26,7 @@ class MyScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final theme = ref.watch(themeProvider);
+    final health = ref.watch(consentStatusProvider).value?.of(ConsentType.sensitiveHealth);
     return GmScreen(
       key: const Key('screen-my'),
       title: '마이',
@@ -55,6 +59,13 @@ class MyScreen extends ConsumerWidget {
           _Row(key: const Key('my-notifications'), title: '알림 설정', onTap: () => context.push(notificationSettingsPath)),
           const SizedBox(height: GmSpace.s5),
           Text('내 데이터', style: GmText.label.copyWith(color: c.inkSoft)),
+          const SizedBox(height: GmSpace.s2),
+          _Row(
+            key: const Key('my-consents'),
+            title: '동의 관리',
+            value: health == null ? null : '건강정보 ${health.agreed ? '동의함' : '철회함'}',
+            onTap: () => context.push(consentManagePath),
+          ),
           const SizedBox(height: GmSpace.s2),
           _Row(key: const Key('my-withdraw'), title: '탈퇴', value: '기록 즉시 삭제', onTap: () => context.push(withdrawPath)),
           const SizedBox(height: GmSpace.s5),

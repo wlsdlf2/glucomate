@@ -80,6 +80,7 @@ public class MedicationService {
 
 	/** 같은 자리에 같은 내용이 있으면 그 일정(created=false), 다른 내용이면 409 */
 	public Created create(long userId, ScheduleSpec input) {
+		users.requireHealthConsent(userId);
 		var spec = valid(input);
 		lock.lock(userId);
 		var existing = active(userId);
@@ -101,6 +102,7 @@ public class MedicationService {
 	public ScheduleView update(long userId, long id, ScheduleSpec input) {
 		lock.lock(userId);
 		var schedule = found(userId, id);
+		users.requireHealthConsent(userId);
 		var current = schedule.spec();
 		var spec = valid(new ScheduleSpec(current.slot(), input.customTime(), input.labels(), input.repeat(),
 				input.daysOfWeek()));
@@ -148,6 +150,7 @@ public class MedicationService {
 	public LogView check(long userId, long scheduleId, LocalDate date, String status, String source) {
 		var schedule = schedules.findActiveForUpdate(scheduleId, userId)
 			.orElseThrow(() -> new GlucomateException(CommonErrorCode.NOT_FOUND));
+		users.requireHealthConsent(userId);
 		if (!rules.editable(date, today(userId))) {
 			throw new GlucomateException(MedicationErrorCode.MEDICATION_DATE_NOT_EDITABLE);
 		}
