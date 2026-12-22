@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.glucomate.common.ratelimit.RateLimitRule;
+import com.glucomate.common.ratelimit.RateLimited;
 import com.glucomate.common.security.CurrentUserId;
 import com.glucomate.record.application.RecordQuery;
 import com.glucomate.record.domain.query.RecordPage;
@@ -39,6 +41,7 @@ class MealRecordController {
 	}
 
 	@PostMapping("/meal-records")
+	@RateLimited(RateLimitRule.RECORD_WRITE)
 	ResponseEntity<MealRecordView> create(@CurrentUserId Long userId, @Valid @RequestBody MealRequest request) {
 		var command = new MealCommand(request.clientRequestId(), request.mealType(), request.eatenAt().toInstant(),
 				request.menuText(), request.carbsG(), request.carbsLevel(), request.source(),

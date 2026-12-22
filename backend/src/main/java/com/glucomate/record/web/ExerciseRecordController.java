@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.glucomate.common.ratelimit.RateLimitRule;
+import com.glucomate.common.ratelimit.RateLimited;
 import com.glucomate.common.security.CurrentUserId;
 import com.glucomate.record.application.RecordQuery;
 import com.glucomate.record.domain.query.RecordPage;
@@ -38,6 +40,7 @@ class ExerciseRecordController {
 	}
 
 	@PostMapping("/exercise-records")
+	@RateLimited(RateLimitRule.RECORD_WRITE)
 	ResponseEntity<ExerciseRecordView> create(@CurrentUserId Long userId,
 			@Valid @RequestBody ExerciseRequest request) {
 		var command = new ExerciseCommand(request.clientRequestId(), request.kind(), request.startedAt().toInstant(),

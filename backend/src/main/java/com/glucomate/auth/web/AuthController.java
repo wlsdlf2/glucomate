@@ -14,6 +14,8 @@ import com.glucomate.auth.application.TokenPair;
 import com.glucomate.auth.domain.SocialProvider;
 import com.glucomate.common.error.CommonErrorCode;
 import com.glucomate.common.error.GlucomateException;
+import com.glucomate.common.ratelimit.RateLimitRule;
+import com.glucomate.common.ratelimit.RateLimited;
 import com.glucomate.common.security.CurrentUserId;
 
 import jakarta.validation.Valid;
@@ -29,6 +31,7 @@ class AuthController {
 	}
 
 	@PostMapping("/auth/{provider}/login")
+	@RateLimited(RateLimitRule.LOGIN)
 	LoginResponse login(@PathVariable String provider, @Valid @RequestBody LoginRequest request) {
 		var socialProvider = SocialProvider.fromPath(provider)
 				.orElseThrow(() -> new GlucomateException(CommonErrorCode.VALIDATION_FAILED));
@@ -37,6 +40,7 @@ class AuthController {
 	}
 
 	@PostMapping("/auth/refresh")
+	@RateLimited(RateLimitRule.TOKEN_REFRESH)
 	TokenResponse refresh(@Valid @RequestBody RefreshRequest request) {
 		return TokenResponse.of(authService.refresh(request.refreshToken()));
 	}

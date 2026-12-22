@@ -70,6 +70,22 @@ springdoc:
 
 # 도메인 기준값. 키와 값은 docs/notion '15 설정값 표'를 따른다 (바꿀 때는 표 → 테스트 → 이 파일 순서)
 glucomate:
+  # 요청 횟수 제한 (가정값, docs/decisions.md 2026-12-23). 넘으면 429 RATE_LIMITED
+  rate-limit:
+    # 묶음마다 기억할 사용자 · IP 수 (서버 메모리)
+    max-keys: 10000
+    rules:
+      # 로그인 · 갱신은 IP별: 통신사 · 회사 공유기처럼 여러 사람이 한 IP를 쓰는 것을 감안
+      login:
+        limit: 20
+        period: 1m
+      token-refresh:
+        limit: 60
+        period: 1m
+      # 기록 생성 · 복약 체크는 사용자별: 오프라인에 쌓인 기록을 한꺼번에 보내도 넘지 않게
+      record-write:
+        limit: 60
+        period: 1m
   consent:
     # 항목마다 지금 유효한 가장 이른 약관 버전(날짜). 올리면 그 전에 동의한 사용자에게 다시 동의를 받는다.
     # 앱의 consentVersion이 이 값보다 이르면 동의를 저장할 수 없으니 앱을 먼저 배포한다
