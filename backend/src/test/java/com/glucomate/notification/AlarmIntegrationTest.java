@@ -294,6 +294,53 @@ class AlarmIntegrationTest {
 				.andExpect(jsonPath("$.reduced[0].level").value("HALF"));
 			perform(post("/notification-settings/reset-frequency", "{}")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.reduced.length()").value(0));
+
+			// 되돌린 뒤 다음 회차가 옛 무응답을 다시 세어 또 줄이지 않는다
+			runAt("07:40");
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(0));
+		}
+
+		@Test
+		@DisplayName("방금 보낸 다섯 번째 알림은 아직 무응답으로 세지 않는다")
+		void justSent() throws Exception {
+			ignoredBefore("FASTING", 4);
+
+			runAt("07:30");
+			runAt("07:50");
+
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(0));
+		}
+
+		@Test
+		@DisplayName("알림을 누르지 않았어도 그날 공복을 적었으면 무응답이 아니다")
+		void recordedWithoutTap() throws Exception {
+			ignoredBefore("FASTING", 5);
+			recordFasting("2026-12-14T22:35:00Z");
+
+			runAt("07:30");
+
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(0));
+		}
+
+		@Test
+		@DisplayName("줄어든 뒤 알림을 누르지 않고 기록만 해도 한 단계 복구한다")
+		void recordRestores() throws Exception {
+			ignoredBefore("FASTING", 5);
+			runAt("07:30");
+			runAt(TODAY.plusDays(2), "07:30");
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(1));
+			clock.setInstant(Instant.parse("2026-12-17T22:40:00Z"));
+			recordFasting("2026-12-17T22:35:00Z");
+
+			runAt(TODAY.plusDays(2), "07:50");
+
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(0));
+		}
+
+		void recordFasting(String measuredAt) throws Exception {
+			perform(post("/glucose-records", """
+					{"clientRequestId": "%s", "valueMgDl": 110, "measuredAt": "%s", "context": "FASTING"}"""
+				.formatted(UUID.randomUUID(), measuredAt))).andExpect(status().isCreated());
 		}
 
 		@Test
@@ -316,6 +363,8 @@ class AlarmIntegrationTest {
 			perform(post("/notifications/" + id + "/responses", "{\"response\":\"OPENED\"}"))
 				.andExpect(status().isNoContent());
 
+			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(0));
+			runAt("07:40");
 			perform(get("/notification-settings")).andExpect(jsonPath("$.reduced.length()").value(0));
 		}
 

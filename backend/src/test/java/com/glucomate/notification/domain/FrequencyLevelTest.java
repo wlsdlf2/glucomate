@@ -2,8 +2,6 @@ package com.glucomate.notification.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.LocalDate;
-
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,16 +23,6 @@ class FrequencyLevelTest {
 	@DisplayName("다시 응답하면 한 단계씩 복구한다")
 	void afterAnswered(FrequencyLevel level, FrequencyLevel expected) {
 		assertThat(level.afterAnswered()).isEqualTo(expected);
-	}
-
-	@ParameterizedTest(name = "{0}, 줄인 날부터 {1}일째 → {2}")
-	@CsvSource({ "FULL, 1, true", "HALF, 0, true", "HALF, 1, false", "HALF, 2, true", "WEEKLY, 6, false",
-			"WEEKLY, 7, true" })
-	@DisplayName("절반은 이틀에 한 번, 주 1회는 7일에 한 번 보낸다")
-	void sendsOn(FrequencyLevel level, int days, boolean sends) {
-		var adjusted = LocalDate.of(2026, 12, 10);
-
-		assertThat(level.sendsOn(adjusted, adjusted.plusDays(days))).isEqualTo(sends);
 	}
 
 	@Test
