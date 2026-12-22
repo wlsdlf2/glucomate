@@ -136,7 +136,7 @@ public class UserService {
 	/**
 	 * @param breakfast null = 안 먹음 (점심 · 저녁도 같음)
 	 * @param primaryMeasure 하루 1회 미만일 때 주로 재는 쪽 (null = 고르지 않음)
-	 * @param usesMedication false면 복약 알림 없음 (null = 아직 답하지 않음)
+	 * @param usesMedication 온보딩 답 (복약 알림은 활성 일정으로 판단, null = 아직 답하지 않음)
 	 */
 	public record RoutineView(java.time.LocalTime wake, java.time.LocalTime fasting, java.time.LocalTime breakfast,
 			java.time.LocalTime lunch, java.time.LocalTime dinner, java.time.LocalTime bed,

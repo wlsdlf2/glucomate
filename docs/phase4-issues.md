@@ -183,7 +183,7 @@ GitHub 이슈로 하나씩 옮겨서 진행한다. 묶음 순서대로 하고, �
 - V21 `user_profiles`: `diabetes_type`(TYPE1 · TYPE2 · PRE · OTHER · NONE, null = 고르지 않음), `primary_measure`(FASTING · POST_MEAL, 하루 1회 미만일 때 주로 재는 쪽), `uses_medication`(null = 아직 답하지 않음), `onboarding_completed_at`. 끼니 시각은 null 허용(안 먹음)
 - `PATCH /users/me/profile`에 `diabetesType` · `primaryMeasure` · `usesMedication` · `skippedMeals`(안 먹는 끼니, 그 끼니 시각을 비움. 다시 시각을 보내면 먹는 끼니)
 - `GET /users/me`에 `onboardingCompleted`와 위 항목. `POST /users/me/onboarding`(완료, 멱등) → `OnboardingCompleted` 이벤트 → 시작 선물(지금은 필수 동의 완료 때 주던 것을 옮김, 같은 키라 이미 받은 사람은 다시 받지 않음)
-- 알림: 안 먹는 끼니는 끼니 확인 · 실험 알림을 만들지 않고, 그 끼니 앞뒤 복약은 기본 끼니 시각(08:00 · 12:30 · 19:00)으로. `usesMedication = false`면 복약 알림 없음. 하루 1회 미만이면 `primaryMeasure`가 공복이면 식후 알림 없이, 식후면 공복 알림 없이(고르지 않았으면 둘 다 월 · 수 · 금)
+- 알림: 안 먹는 끼니는 끼니 확인 · 실험 알림을 만들지 않고, 그 끼니 앞뒤 복약은 기본 끼니 시각(08:00 · 12:30 · 19:00)으로. 복약 알림은 `usesMedication` 답과 상관없이 활성 일정이 있으면 보냄(없다고 답한 뒤 일정을 만들 수 있음). 하루 1회 미만이면 `primaryMeasure`가 공복이면 식후 알림 없이, 식후면 공복 알림 없이(고르지 않았으면 둘 다 월 · 수 · 금)
 
 ### 45. 남은 온보딩 앱 (디자인 `Ob4` ~ `Ob8`)
 - 세션에 `needsOnboarding`: 필수 동의 뒤 `onboardingCompleted`가 false면 온보딩으로

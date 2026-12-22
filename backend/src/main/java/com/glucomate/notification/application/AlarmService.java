@@ -103,8 +103,6 @@ public class AlarmService {
 		var dayEnd = today.plusDays(1).atStartOfDay(zone).toInstant();
 		var r = users.routineOf(userId);
 		var routine = new Routine(r.wake(), r.fasting(), r.breakfast(), r.lunch(), r.dinner(), r.bed(), r.alarmMeals());
-		// 약이 없다고 답했으면 복약 알림 없음
-		boolean medicationOn = !Boolean.FALSE.equals(r.usesMedication());
 		var input = records.missionInput(userId, dayStart, now.plusSeconds(1));
 		Map<String, Instant> eaten = new HashMap<>();
 		Map<Long, String> mealTypes = new HashMap<>();
@@ -118,9 +116,9 @@ public class AlarmService {
 			.stream()
 			.map(d -> new AlarmFacts.PostMealDue(d.mealRecordId(), mealTypes.get(d.mealRecordId()), d.alarmAt()))
 			.toList();
-		var meds = medicationOn ? medicationsOn(userId, today) : java.util.List.<AlarmFacts.MedicationDue>of();
-		var medsYesterday = medicationOn ? medicationsOn(userId, today.minusDays(1))
-				: java.util.List.<AlarmFacts.MedicationDue>of();
+		// 복약 사용 여부는 온보딩 답이 아니라 활성 일정으로 본다
+		var meds = medicationsOn(userId, today);
+		var medsYesterday = medicationsOn(userId, today.minusDays(1));
 		var reminders = missions.mealReminders(userId, today)
 			.stream()
 			.map(m -> new AlarmFacts.MissionDue(m.missionId(), m.mealType(), m.performedToday()))
