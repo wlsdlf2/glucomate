@@ -1,5 +1,8 @@
 # API 명세의 Base URL. 상태 확인 · Swagger도 이 아래 (/api/v1/actuator/health)
 server:
+  # 리버스 프록시 뒤에서 X-Forwarded-For · -Proto의 실제 IP · https를 쓴다 (IP별 요청 횟수 제한). 톰캣은 내부망 주소에서 온 요청의
+  # 헤더만, 맨 뒤(프록시가 적은 것)부터 믿는다. 서버 포트는 프록시만 닿게 연다 (docs/decisions.md 2026-12-23)
+  forward-headers-strategy: native
   servlet:
     context-path: /api/v1
 

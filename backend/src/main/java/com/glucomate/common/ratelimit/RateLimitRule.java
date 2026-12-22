@@ -4,10 +4,26 @@ package com.glucomate.common.ratelimit;
 public enum RateLimitRule {
 
 	/** 로그인 (IP별) */
-	LOGIN,
+	LOGIN(Basis.ADDRESS),
 	/** 토큰 갱신 (IP별) */
-	TOKEN_REFRESH,
+	TOKEN_REFRESH(Basis.ADDRESS),
 	/** 기록 생성 · 복약 체크 (사용자별) */
-	RECORD_WRITE
+	RECORD_WRITE(Basis.USER);
+
+	enum Basis {
+
+		ADDRESS, USER
+
+	}
+
+	private final Basis basis;
+
+	RateLimitRule(Basis basis) {
+		this.basis = basis;
+	}
+
+	Basis basis() {
+		return basis;
+	}
 
 }

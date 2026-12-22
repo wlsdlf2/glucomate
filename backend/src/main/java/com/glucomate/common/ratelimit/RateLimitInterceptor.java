@@ -36,8 +36,10 @@ class RateLimitInterceptor implements HandlerInterceptor {
 		if (limited == null) {
 			return true;
 		}
-		var key = CurrentUser.id().map(id -> "user:" + id)
-			.orElseGet(() -> "ip:" + ClientAddress.group(request.getRemoteAddr()));
+		var key = switch (limited.value().basis()) {
+			case ADDRESS -> ClientAddress.group(request.getRemoteAddr());
+			case USER -> String.valueOf(CurrentUser.id().orElseThrow());
+		};
 		var wait = limiters.get(limited.value()).tryAcquire(key, clock.instant());
 		if (wait.isPresent()) {
 			response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(seconds(wait.get())));
