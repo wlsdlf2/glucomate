@@ -30,7 +30,8 @@ class AlarmPlannerTest {
 	static final LocalDate TODAY = LocalDate.of(2026, 12, 16);
 
 	static final AlarmSettings SETTINGS = new AlarmSettings(60, 30, LocalTime.of(22, 0), LocalTime.of(8, 0), 4, 30, 30, 30,
-			Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY));
+			Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY),
+			Map.of("BREAKFAST", LocalTime.of(8, 0), "LUNCH", LocalTime.of(12, 30), "DINNER", LocalTime.of(19, 0)));
 
 	static final FrequencyRules RULES = new FrequencyRules(5, Duration.ofHours(24), 2, 7);
 
@@ -513,7 +514,7 @@ class AlarmPlannerTest {
 	void settings() {
 		org.assertj.core.api.Assertions
 			.assertThatThrownBy(() -> new AlarmSettings(0, 30, LocalTime.of(22, 0), LocalTime.of(8, 0), 4, 30, 30, 30,
-					Set.of(DayOfWeek.MONDAY)))
+					Set.of(DayOfWeek.MONDAY), SETTINGS.defaultMealTimes()))
 			.isInstanceOf(IllegalArgumentException.class);
 	}
 

@@ -96,6 +96,16 @@ class OnboardingIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("같은 요청에서 끼니 시각을 보내면서 그 끼니를 안 먹는다고 하면 400이고 아무것도 바꾸지 않는다")
+	void contradictingMeal() throws Exception {
+		perform(patch("/users/me/profile", "{\"breakfastTime\": \"09:00\", \"skippedMeals\": [\"BREAKFAST\"]}"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errors[0].field").value("skippedMeals"));
+
+		perform(get("/users/me")).andExpect(jsonPath("$.profile.breakfastTime").value("08:00:00"));
+	}
+
+	@Test
 	@DisplayName("온보딩을 마치면 완료로 바뀌고 시작 선물 +10을 한 번 받는다 (다시 보내도 그대로)")
 	void complete() throws Exception {
 		perform(post("/users/me/onboarding")).andExpect(status().isOk())
