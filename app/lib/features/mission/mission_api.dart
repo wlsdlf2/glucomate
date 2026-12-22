@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/call_api.dart';
+import '../../core/connectivity.dart';
 import 'mission.dart';
 
 class MissionApi {
@@ -45,17 +46,17 @@ final missionApiProvider = Provider<MissionApi>((ref) => MissionApi(ref.watch(di
 
 /// 실패하면 자동으로 다시 시도하지 않는다 (홈 카드는 숨기고, 화면은 '다시 시도')
 final missionListProvider = FutureProvider.autoDispose<List<Mission>>(
-  (ref) => ref.watch(missionApiProvider).list(),
+  (ref) => loadOnline(ref, () => ref.watch(missionApiProvider).list()),
   retry: (retryCount, error) => null,
 );
 
 final missionDetailProvider = FutureProvider.autoDispose.family<MissionDetail, int>(
-  (ref, id) => ref.watch(missionApiProvider).detail(id),
+  (ref, id) => loadOnline(ref, () => ref.watch(missionApiProvider).detail(id)),
   retry: (retryCount, error) => null,
 );
 
 final missionResultProvider = FutureProvider.autoDispose.family<MissionResult, int>(
-  (ref, id) => ref.watch(missionApiProvider).result(id),
+  (ref, id) => loadOnline(ref, () => ref.watch(missionApiProvider).result(id)),
   retry: (retryCount, error) => null,
 );
 

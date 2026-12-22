@@ -32,6 +32,11 @@ public record RecordGap(int dailyFrom, int weeklyFrom, int pauseFrom, int weekly
 		return daysSinceRecord >= dailyFrom ? Stage.DAILY_NUDGE : Stage.NORMAL;
 	}
 
+	/** 이만큼 쉬고 돌아오면 복귀 환영 화면을 보이는지 (S14) */
+	public boolean welcomesBack(int daysSinceRecord) {
+		return daysSinceRecord >= weeklyFrom;
+	}
+
 	/** 그날 다시 시작 알림을 보내는지 */
 	public boolean nudgesOn(int daysSinceRecord) {
 		return switch (stageOf(daysSinceRecord)) {

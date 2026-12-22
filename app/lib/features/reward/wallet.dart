@@ -26,14 +26,54 @@ class Wallet {
 }
 
 class LedgerEntry {
-  const LedgerEntry({required this.id, required this.amount, required this.reason});
+  const LedgerEntry({required this.id, required this.amount, required this.reason, this.localDate});
 
-  factory LedgerEntry.fromJson(Map<String, dynamic> json) =>
-      LedgerEntry(id: json['id'] as int, amount: json['amount'] as int, reason: json['reason'] as String);
+  factory LedgerEntry.fromJson(Map<String, dynamic> json) => LedgerEntry(
+    id: json['id'] as int,
+    amount: json['amount'] as int,
+    reason: json['reason'] as String,
+    localDate: json['localDate'] == null ? null : DateTime.parse(json['localDate'] as String),
+  );
 
   final int id;
   final int amount;
   final String reason;
+
+  /// 사용자 현지 날짜
+  final DateTime? localDate;
+
+  /// 앱이 모르는 새 이유는 '별사탕'으로 보인다
+  String get label => _reasonLabels[reason] ?? '별사탕';
+
+  String get amountLabel => amount > 0 ? '+$amount' : '−${-amount}';
+}
+
+const _reasonLabels = {
+  'FASTING_RECORDED': '공복 혈당 기록',
+  'MEAL_RECORDED': '식사 기록',
+  'PAIR_COMPLETED': '식전 · 식후 짝 완성',
+  'MEDICATION_CHECKED': '복약 체크',
+  'EXERCISE_RECORDED': '운동 기록',
+  'MISSION_DAY': '오늘의 실험',
+  'MISSION_RESULT': '실험 결과 확인',
+  'WEEKLY_GOAL': '주간 목표',
+  'WELCOME': '시작 선물',
+  'PURCHASE': '방 꾸미기 아이템',
+};
+
+/// 별사탕 내역 한 쪽 (`GET /reward-ledger`)
+class LedgerPage {
+  const LedgerPage({required this.items, required this.nextCursor});
+
+  factory LedgerPage.fromJson(Map<String, dynamic> json) => LedgerPage(
+    items: [for (final e in json['items'] as List) LedgerEntry.fromJson(e as Map<String, dynamic>)],
+    nextCursor: json['nextCursor'] as String?,
+  );
+
+  final List<LedgerEntry> items;
+
+  /// 다음 쪽이 없으면 null
+  final String? nextCursor;
 }
 
 /// 저장 뒤 지갑을 다시 보는 횟수 · 간격. 지급은 서버가 저장 뒤 따로 처리해 조금 늦게 보인다

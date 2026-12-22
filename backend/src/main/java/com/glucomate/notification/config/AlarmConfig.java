@@ -32,10 +32,14 @@ class AlarmConfig {
 	}
 
 	@Bean
-	AlarmPlanner alarmPlanner(AlarmSettings settings, AlarmProperties p, FrequencyRules rules) {
+	RecordGap recordGap(AlarmProperties p) {
 		var stages = p.reengage();
-		return new AlarmPlanner(settings, new RecordGap(stages.dailyFrom(), stages.weeklyFrom(), stages.pauseFrom(),
-				stages.weeklyEveryDays()), rules);
+		return new RecordGap(stages.dailyFrom(), stages.weeklyFrom(), stages.pauseFrom(), stages.weeklyEveryDays());
+	}
+
+	@Bean
+	AlarmPlanner alarmPlanner(AlarmSettings settings, RecordGap gap, FrequencyRules rules) {
+		return new AlarmPlanner(settings, gap, rules);
 	}
 
 }

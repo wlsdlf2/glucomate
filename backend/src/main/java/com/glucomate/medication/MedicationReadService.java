@@ -1,10 +1,12 @@
 package com.glucomate.medication;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -14,7 +16,7 @@ import com.glucomate.medication.store.MedicationLog;
 import com.glucomate.medication.store.MedicationLogRepository;
 import com.glucomate.medication.store.MedicationScheduleRepository;
 
-/** 다른 모듈이 읽는 복약 정보 (reward의 하루 복약 몫, notification의 복약 알림, insight의 대시보드) */
+/** 다른 모듈이 읽는 복약 정보 (reward의 하루 복약 몫, notification의 복약 알림 · 복귀 환영, insight의 대시보드) */
 @Service
 @Transactional(readOnly = true)
 public class MedicationReadService {
@@ -81,6 +83,11 @@ public class MedicationReadService {
 	}
 
 	public record Adherence(int taken, int due) {
+	}
+
+	/** 마지막으로 복약을 체크한 시각 */
+	public Optional<Instant> lastCheckedAt(long userId) {
+		return Optional.ofNullable(logs.findLastCheckedAt(userId));
 	}
 
 	/** 그날 해당하는 활성 일정 수 */

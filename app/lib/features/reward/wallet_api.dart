@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/call_api.dart';
+import '../../core/connectivity.dart';
 import 'wallet.dart';
 
 class WalletApi {
@@ -16,13 +17,25 @@ class WalletApi {
     final response = await _dio.get<Map<String, dynamic>>('/wallet');
     return Wallet.fromJson(response.data!);
   });
+
+  /// 별사탕 내역 한 쪽 (최근 순)
+  Future<LedgerPage> ledger({String? cursor}) => callApi(() async {
+    final response = await _dio.get<Map<String, dynamic>>('/reward-ledger', queryParameters: {'cursor': ?cursor});
+    return LedgerPage.fromJson(response.data!);
+  });
 }
 
 final walletApiProvider = Provider<WalletApi>((ref) => WalletApi(ref.watch(dioProvider)));
 
 /// 화면을 오가도 남겨 둔다: 저장 직전에 본 마지막 지급이 저장 뒤 새 지급을 가려내는 기준
 final walletProvider = FutureProvider<Wallet>(
-  (ref) => ref.watch(walletApiProvider).wallet(),
+  (ref) => loadOnline(ref, () => ref.watch(walletApiProvider).wallet()),
+  retry: (retryCount, error) => null,
+);
+
+/// 별사탕 내역 첫 쪽
+final ledgerProvider = FutureProvider.autoDispose<LedgerPage>(
+  (ref) => loadOnline(ref, () => ref.watch(walletApiProvider).ledger()),
   retry: (retryCount, error) => null,
 );
 

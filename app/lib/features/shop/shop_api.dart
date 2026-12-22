@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/call_api.dart';
+import '../../core/connectivity.dart';
 import 'room.dart';
 
 class ShopApi {
@@ -41,12 +42,12 @@ final shopApiProvider = Provider<ShopApi>((ref) => ShopApi(ref.watch(dioProvider
 final purchaseKeysProvider = Provider<Map<String, String>>((ref) => {});
 
 final shopItemsProvider = FutureProvider.autoDispose<List<ShopItem>>(
-  (ref) => ref.watch(shopApiProvider).items(),
+  (ref) => loadOnline(ref, () => ref.watch(shopApiProvider).items()),
   retry: (retryCount, error) => null,
 );
 
 /// 홈 · 방 꾸미기가 함께 본다
 final roomProvider = FutureProvider<RoomState>(
-  (ref) => ref.watch(shopApiProvider).room(),
+  (ref) => loadOnline(ref, () => ref.watch(shopApiProvider).room()),
   retry: (retryCount, error) => null,
 );

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/call_api.dart';
+import '../../core/connectivity.dart';
 import 'dashboard.dart';
 
 class DashboardApi {
@@ -22,6 +23,6 @@ class DashboardApi {
 final dashboardApiProvider = Provider<DashboardApi>((ref) => DashboardApi(ref.watch(dioProvider)));
 
 final dashboardProvider = FutureProvider.autoDispose.family<DashboardSummary, DashboardPeriod>(
-  (ref, period) => ref.watch(dashboardApiProvider).summary(period),
+  (ref, period) => loadOnline(ref, () => ref.watch(dashboardApiProvider).summary(period)),
   retry: (retryCount, error) => null,
 );

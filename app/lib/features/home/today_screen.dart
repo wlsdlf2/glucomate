@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +13,9 @@ import '../../core/widgets/gm_button.dart';
 import '../../core/widgets/gm_choice_chip.dart';
 import '../../core/widgets/mallang_room.dart';
 import '../../core/widgets/show_error.dart';
+import '../comeback/comeback.dart';
+import '../comeback/comeback_api.dart';
+import '../comeback/comeback_screen.dart';
 import '../insight/insight.dart';
 import '../insight/insight_api.dart';
 import '../medication/medication.dart';
@@ -44,6 +49,7 @@ class TodayScreen extends ConsumerStatefulWidget {
 
 class _TodayScreenState extends ConsumerState<TodayScreen> {
   late final AppLifecycleListener _lifecycle;
+  bool _welcoming = false;
 
   @override
   void initState() {
@@ -56,9 +62,18 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         ref.invalidate(medicationDayProvider);
         ref.invalidate(walletProvider);
         ref.invalidate(roomProvider);
+        ref.invalidate(comebackProvider);
         setState(() {});
       },
     );
+  }
+
+  /// 오래 쉬고 돌아왔으면 홈 위에 복귀 환영을 한 번 연다
+  Future<void> _welcomeBack(Comeback? comeback) async {
+    if (comeback == null || !comeback.due || _welcoming) return;
+    _welcoming = true;
+    await context.push<void>(comebackPath, extra: comeback.lastRecordedOn);
+    _welcoming = false;
   }
 
   @override
@@ -69,6 +84,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(comebackProvider, (_, next) {
+      if (next is AsyncData<Comeback>) unawaited(_welcomeBack(next.value));
+    });
     final c = context.colors;
     final now = ref.watch(clockProvider)();
     final today = dateOnly(now);

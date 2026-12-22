@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/call_api.dart';
 import '../../core/clock.dart';
+import '../../core/connectivity.dart';
 import '../auth/auth_providers.dart';
 import '../auth/session.dart';
 import '../insight/insight_api.dart';
@@ -47,11 +47,6 @@ final outboxItemsProvider = Provider<List<OutboxItem>>((ref) {
   ref.onDispose(() => sender.removeListener(changed));
   return sender.items;
 });
-
-/// 네트워크가 바뀔 때마다 (테스트에서는 빈 스트림으로 바꾼다)
-final connectivityChangesProvider = Provider<Stream<void>>(
-  (ref) => Connectivity().onConnectivityChanged.where((results) => !results.contains(ConnectivityResult.none)),
-);
 
 /// 앱 시작 · 로그인 · 네트워크 복구 때 큐를 보낸다. 앱 루트에서 watch
 final outboxAutoSendProvider = Provider<void>((ref) {

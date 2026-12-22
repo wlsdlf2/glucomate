@@ -14,6 +14,7 @@ import '../dashboard/dashboard_screen.dart';
 import '../medication/medication_schedule_screen.dart';
 import '../notification/notification_settings_screen.dart';
 import '../onboarding/profile_edit_screen.dart';
+import '../reward/ledger_screen.dart';
 import '../shop/room_screen.dart';
 import '../theme/theme_controller.dart';
 import '../theme/theme_screen.dart';
@@ -56,6 +57,8 @@ class MyScreen extends ConsumerWidget {
           _Row(key: const Key('my-theme'), title: '화면 테마', value: theme.label, onTap: () => context.push(themePath)),
           const SizedBox(height: GmSpace.s2),
           _Row(key: const Key('my-room'), title: '말랑이의 방', onTap: () => context.push(roomPath)),
+          const SizedBox(height: GmSpace.s2),
+          _Row(key: const Key('my-ledger'), title: '별사탕 내역', onTap: () => context.push(ledgerPath)),
           const SizedBox(height: GmSpace.s4),
           Text('알림', style: GmText.label.copyWith(color: c.inkSoft)),
           const SizedBox(height: GmSpace.s2),

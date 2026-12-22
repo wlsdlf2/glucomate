@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/call_api.dart';
+import '../../core/connectivity.dart';
 import 'insight.dart';
 
 class InsightApi {
@@ -30,16 +31,16 @@ final insightApiProvider = Provider<InsightApi>((ref) => InsightApi(ref.watch(di
 
 /// 실패하면 자동으로 다시 시도하지 않고 화면의 '다시 시도'에 맡긴다
 final insightListProvider = FutureProvider.autoDispose<List<InsightSummary>>(
-  (ref) => ref.watch(insightApiProvider).list(),
+  (ref) => loadOnline(ref, () => ref.watch(insightApiProvider).list()),
   retry: (retryCount, error) => null,
 );
 
 final insightProgressProvider = FutureProvider.autoDispose<List<InsightProgress>>(
-  (ref) => ref.watch(insightApiProvider).progress(),
+  (ref) => loadOnline(ref, () => ref.watch(insightApiProvider).progress()),
   retry: (retryCount, error) => null,
 );
 
 final insightDetailProvider = FutureProvider.autoDispose.family<InsightDetail, int>(
-  (ref, id) => ref.watch(insightApiProvider).detail(id),
+  (ref, id) => loadOnline(ref, () => ref.watch(insightApiProvider).detail(id)),
   retry: (retryCount, error) => null,
 );
