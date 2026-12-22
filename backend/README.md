@@ -36,6 +36,7 @@ curl localhost:8080/api/v1/actuator/health   # {"status":"UP"}, API는 모두 /a
 | (기본) | DB 접속 정보는 환경 변수 `DB_URL` · `DB_USERNAME` · `DB_PASSWORD` 필수, Swagger 꺼짐 |
 | local | DB 기본값 `localhost:${DB_PORT}/glucomate`, Swagger 켜짐 |
 | dev | Swagger 켜짐 |
+| prod | 운영. `PUSH_PROVIDER`까지 필수, 종료할 때 진행 중 요청을 기다림 (`docs/deploy.md`) |
 
 ## 스키마
 
