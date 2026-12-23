@@ -41,6 +41,10 @@
                 <data android:scheme="kakao9279e395c89a4c9a27de78efc0d3283b" android:host="oauth"/>
             </intent-filter>
         </activity>
+        <!-- 알림 버튼 (flutter_local_notifications) -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
+            android:exported="false"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

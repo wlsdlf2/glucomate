@@ -1,7 +1,7 @@
 import '../outbox/outbox.dart';
 import 'timeline.dart';
 
-enum TimelineRowKind { glucose, meal, exercise, waiting }
+enum TimelineRowKind { glucose, meal, exercise, waiting, medication }
 
 /// 행을 누르면 고칠 기록
 sealed class RecordRef {
@@ -210,9 +210,10 @@ List<TimelineRow> queuedRows(
   DateTime date, {
   required DateTime Function(DateTime utc) toLocal,
 }) {
-  final rows = [for (final item in items) queuedRow(item, toLocal: toLocal)]
-      .where((row) => row.at.year == date.year && row.at.month == date.month && row.at.day == date.day)
-      .toList();
+  final rows = [
+    for (final item in items)
+      if (item.kind != OutboxKind.medication) queuedRow(item, toLocal: toLocal),
+  ].where((row) => row.at.year == date.year && row.at.month == date.month && row.at.day == date.day).toList();
   rows.sort((a, b) => a.at.compareTo(b.at));
   return rows;
 }
@@ -222,6 +223,15 @@ TimelineRow queuedRow(OutboxItem item, {required DateTime Function(DateTime utc)
   final status = item.state == OutboxState.failed ? '보내지 못함' : '보내는 중';
   DateTime at(String key) => toLocal(DateTime.parse(body[key] as String).toUtc());
   switch (item.kind) {
+    case OutboxKind.medication:
+      // 타임라인에는 넣지 않고 '못 보낸 기록' 화면에서만 보인다. 약 이름은 없다
+      return TimelineRow(
+        at: at('recordedAt'),
+        kind: TimelineRowKind.medication,
+        title: '복약 체크',
+        value: body['status'] == 'TAKEN' ? '먹었어요' : '못 먹었어요',
+        status: status,
+      );
     case OutboxKind.glucose:
       return TimelineRow(
         at: at('measuredAt'),

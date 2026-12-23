@@ -8,11 +8,15 @@ import '../../core/api/api_exception.dart';
 enum OutboxKind {
   glucose('/glucose-records'),
   meal('/meal-records'),
-  exercise('/exercise-records');
+  exercise('/exercise-records'),
 
-  const OutboxKind(this.path);
+  /// 알림 버튼의 복약 체크 (일정 · 날짜로 덮어씀)
+  medication('/medication-logs', method: 'PUT');
+
+  const OutboxKind(this.path, {this.method = 'POST'});
 
   final String path;
+  final String method;
 }
 
 enum OutboxState {

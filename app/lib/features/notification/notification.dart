@@ -60,6 +60,12 @@ class NotificationSettings {
 /// 알림을 누르면 갈 화면 (서버 알림 데이터의 type · mealType)
 String pushRouteFor(Map<String, String> data) {
   switch (data['type']) {
+    case 'LOW_NOTICE':
+      final value = int.tryParse(data['value'] ?? '');
+      final at = data['measuredAt'];
+      return value == null || at == null
+          ? '/today'
+          : Uri(path: '/safety/low', queryParameters: {'value': '$value', 'at': at}).toString();
     case 'FASTING':
       return '/write/glucose?context=FASTING';
     case 'POST_MEAL':

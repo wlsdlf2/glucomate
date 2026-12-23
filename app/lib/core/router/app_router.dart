@@ -31,6 +31,8 @@ import '../../features/write/exercise_write_screen.dart';
 import '../../features/write/glucose_write_screen.dart';
 import '../../features/write/meal_write_screen.dart';
 import '../widgets/gm_bottom_nav.dart';
+import '../../features/write/records_api.dart';
+import '../../features/write/safety_notice_screen.dart';
 import 'redirect.dart';
 
 abstract final class Routes {
@@ -85,6 +87,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         redirect: (context, state) => insightIdOf(state.pathParameters['id']) == null ? Routes.insight : null,
         builder: (context, state) => InsightDetailScreen(id: insightIdOf(state.pathParameters['id'])!),
       ),
+      // 알림에서 낮은 수치를 적었을 때 보내는 안내 알림을 누르면
+      GoRoute(
+        path: '/safety/low',
+        redirect: (context, state) => _lowSaved(state.uri) == null ? Routes.today : null,
+        builder: (context, state) => SafetyNoticeScreen(
+          notice: SafetyNotice.low,
+          saved: _lowSaved(state.uri)!,
+          onAgain: () => context.go(WriteRoutes.glucose),
+          onDone: () => context.go(Routes.today),
+        ),
+      ),
       GoRoute(
         path: WriteRoutes.glucose,
         builder: (context, state) => GlucoseWriteScreen(
@@ -135,6 +148,12 @@ final routerProvider = Provider<GoRouter>((ref) {
 StatefulShellBranch _tab(String path, Widget screen) => StatefulShellBranch(
   routes: [GoRoute(path: path, builder: (context, state) => screen)],
 );
+
+GlucoseSaved? _lowSaved(Uri uri) {
+  final value = int.tryParse(uri.queryParameters['value'] ?? '');
+  final at = DateTime.tryParse(uri.queryParameters['at'] ?? '');
+  return value == null || at == null ? null : GlucoseSaved(valueMgDl: value, measuredAt: at.toUtc());
+}
 
 /// 인사이트 상세 경로의 ID (숫자가 아니면 null → 목록으로)
 int? insightIdOf(String? raw) => raw == null ? null : int.tryParse(raw);

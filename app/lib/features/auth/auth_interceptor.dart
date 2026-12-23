@@ -55,6 +55,7 @@ class AuthInterceptor extends Interceptor {
 
     final Tokens fresh;
     try {
+      await _store.reload();
       final current = await _store.read();
       if (current == null) return handler.next(err);
       // 이 요청이 나간 뒤 다른 요청이 이미 갱신했으면 새 토큰으로 다시 보내기만 한다

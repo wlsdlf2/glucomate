@@ -19,10 +19,12 @@ val keyProperties = Properties().apply {
 
 android {
     namespace = "com.glucomate"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications가 37을 요구한다
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -67,4 +69,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
