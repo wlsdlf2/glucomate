@@ -1,0 +1,10 @@
+# 인증서는 Caddy가 자동으로 받는다. 접근 로그는 켜지 않는다 (건강정보).
+# X-Forwarded-For · -Proto는 Caddy가 새로 적고, 클라이언트가 보낸 값은 버린다
+{$DOMAIN} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy app:8080
+}

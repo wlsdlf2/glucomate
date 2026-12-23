@@ -1,0 +1,73 @@
+# 서버 한 대에 모두 띄우는 운영 구성: Caddy(TLS) → 앱(prod) → PostgreSQL. 사용법은 docs/deploy.md
+# 설정값은 같은 폴더의 .env (커밋 제외, .env.example 참고)
+name: glucomate-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: glucomate
+      POSTGRES_USER: glucomate
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD를 설정하세요}
+      TZ: UTC
+    # 포트를 열지 않는다: 앱만 내부 네트워크로 접속
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U glucomate -d glucomate"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logging
+
+  app:
+    image: glucomate-api
+    build: ../backend
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://db:5432/glucomate
+      DB_USERNAME: glucomate
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?.env에 JWT_SECRET을 설정하세요}
+      PUSH_PROVIDER: ${PUSH_PROVIDER:?.env에 PUSH_PROVIDER(fcm 또는 fake)를 설정하세요}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-unset}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase.json
+    volumes:
+      # 키 파일은 이미지에 넣지 않고 연결한다. 푸시를 끄면(fake) 비워 둔다
+      - ${FIREBASE_KEY_FILE:-/dev/null}:/run/secrets/firebase.json:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    stop_grace_period: 30s
+    logging: *logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?.env에 DOMAIN을 설정하세요}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    logging: *logging
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

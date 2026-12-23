@@ -45,6 +45,25 @@ jobs:
       - name: Docker image
         run: docker build -t glucomate-api .
 
+      # 운영 서버(Oracle ARM)용으로도 만들어지는지 본다
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+
+      - name: Docker image (arm64)
+        run: docker build --platform linux/arm64 -t glucomate-api:arm64 .
+
+      - name: 배포 구성 확인
+        working-directory: deploy
+        env:
+          DOMAIN: localhost
+          DB_PASSWORD: ci
+          JWT_SECRET: ci
+          PUSH_PROVIDER: fake
+        run: |
+          docker compose config -q
+          bash -n backup.sh restore.sh
+
       - name: Test report
         if: ${{ !cancelled() }}
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1

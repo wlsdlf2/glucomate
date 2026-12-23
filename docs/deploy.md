@@ -1,6 +1,6 @@
 # 배포
 
-서버를 둘 곳은 아직 정하지 않았다. 어디에 두든 필요한 것만 적는다.
+서버 한 대(Oracle Cloud Always Free ARM VM 기준)에 `deploy/compose.yml`로 Caddy · 앱 · PostgreSQL을 띄운다. 다른 곳에 둘 때도 아래의 환경 변수와 지킬 것은 같다.
 
 > 인터넷에 여는 서버는 **`prod` 프로필로만** 띄운다. `local` · `dev` 프로필에는 가짜 로그인이 있어 누구나 아무 계정으로 들어올 수 있다.
 > 소셜 로그인은 카카오 · Google만 된다 (애플은 iOS를 낼 때).
@@ -32,6 +32,50 @@ docker build -t glucomate-api .
 | `AI_ENABLED` · `AI_CHAT_MODEL` · `OPENAI_API_KEY` | 아니오 | 기본 꺼짐 |
 
 비밀값은 이미지 · 레포가 아니라 실행 환경의 비밀 저장소에 둔다.
+
+## 서버 한 대에 올리기 (`deploy/`)
+
+직접 해야 하는 것 (한 번)
+
+1. Oracle Cloud 가입 (홈 리전 서울 또는 춘천), Ubuntu ARM VM 생성. 부트 볼륨은 저장 암호화가 기본
+2. 방화벽에서 80 · 443만 연다 (VCN 보안 목록과 VM의 iptables 둘 다). SSH는 키로만
+3. 무료 도메인(예: DuckDNS)의 A 레코드를 VM의 공인 IP로
+4. **내 PC에서** 백업용 키를 만들고 공개키만 서버로 보낸다. 개인키는 서버에 두지 않고 따로 백업한다
+   ```bash
+   gpg --quick-gen-key glucomate-backup rsa4096 encr never
+   gpg --armor --export glucomate-backup > backup-public-key.asc
+   ```
+
+VM에서
+
+```bash
+sudo apt install -y docker.io docker-compose-v2 openjdk-21-jdk-headless gnupg rclone
+git clone <레포 주소> glucomate && cd glucomate
+(cd backend && ./gradlew bootJar)
+cd deploy
+cp .env.example .env && chmod 600 .env   # 값을 채운다
+docker compose up -d --build --wait
+curl https://<도메인>/api/v1/actuator/health
+```
+
+`docker` 명령에 권한이 없으면 `sudo usermod -aG docker $USER` 뒤 다시 접속한다.
+
+갱신: `git pull && (cd backend && ./gradlew bootJar) && cd deploy && ./backup.sh && docker compose up -d --build --wait`
+
+### 백업과 복구
+
+```bash
+./backup.sh                 # backups/glucomate-<UTC>.dump.gpg
+crontab -e                  # 17 19 * * * /home/ubuntu/glucomate/deploy/backup.sh >> /home/ubuntu/backup.log 2>&1
+```
+
+- 서버가 사라지면 함께 없어지므로 `rclone config`로 VM 밖 저장소를 만들고 `BACKUP_REMOTE`를 채운다
+- 보관은 `BACKUP_KEEP_DAYS`(기본 14일). 탈퇴한 사용자의 자료도 이 기간 동안 백업에 남는다
+- 복구: 개인키가 있는 곳에서 풀어 넘긴다. 지금 DB는 이름을 바꿔 남긴다
+  ```bash
+  ssh 서버 cat glucomate/deploy/backups/파일.dump.gpg | gpg -d | ssh 서버 glucomate/deploy/restore.sh --yes
+  ```
+- 한 달에 한 번 복구를 시험한다
 
 ## 서버를 둘 때 지킬 것
 
