@@ -6,6 +6,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase 설정 파일(커밋 제외)이 있을 때만. 없으면(CI) 푸시 없이 빌드된다
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // 업로드 키는 android/key.properties(커밋 제외)에서 읽는다. 없으면 릴리스는 서명하지 않은 채 빌드된다 (디버그 키로 서명하지 않음)
 val keyProperties = Properties().apply {
     val file = rootProject.file("key.properties")

@@ -9,6 +9,7 @@ import '../../core/widgets/gm_button.dart';
 import '../../core/widgets/gm_choice_chip.dart';
 import '../auth/auth_providers.dart';
 import '../medication/medication_schedule_screen.dart';
+import '../notification/push.dart';
 import '../theme/theme_screen.dart';
 import '../user/user_profile.dart';
 import 'profile_loader.dart';
@@ -21,8 +22,22 @@ final onboardingFinisherProvider = Provider<Future<void> Function()>(
       () => ref.read(sessionProvider).completeOnboarding(),
 );
 
-/// 알림 권한을 묻는다. 푸시 공급자(Firebase)를 붙이기 전에는 아무것도 하지 않는다
-final notificationPermissionProvider = Provider<Future<void> Function()>((ref) => () async {});
+/// 알림 권한을 묻는다. 실패해도 온보딩은 이어 간다
+final notificationPermissionProvider = Provider<Future<void> Function()>(
+  (ref) => () async {
+    try {
+      await ref.read(pushSourceProvider).requestPermission();
+    } catch (_) {
+      // 권한은 기기 설정에서 다시 켤 수 있다
+    }
+  },
+);
+
+/// 알림을 '나중에' 정하기로 함. 온보딩을 마치며 토큰을 등록할 때 바로 다시 묻지 않게
+final notificationPostponeProvider = Provider<void Function()>(
+  (ref) =>
+      () => ref.read(pushSourceProvider).postponePermission(),
+);
 
 /// 남은 온보딩 2/6 ~ 6/6 (디자인 Ob4 ~ Ob8). 1/6은 소개 · 로그인 · 동의
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -69,6 +84,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (uses && mounted && _step == 3) await context.push(medicationPath);
   }
 
+  void _later() {
+    ref.read(notificationPostponeProvider)();
+    _next();
+  }
+
   Future<void> _notify() async {
     await ref.read(notificationPermissionProvider)();
     if (mounted) _next();
@@ -107,7 +127,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       0 => ProfileStep(profile: profile, busy: _busy, onSubmit: _save),
                       1 => RoutineStep(profile: profile, busy: _busy, onSubmit: _save),
                       2 => _MedicationStep(busy: _busy, onAnswer: _medication),
-                      _ => _NotifyStep(onEnable: _notify, onLater: _next),
+                      _ => _NotifyStep(onEnable: _notify, onLater: _later),
                     },
                   ),
                 ],
