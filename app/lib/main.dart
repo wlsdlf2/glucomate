@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'core/config/app_config.dart';
+import 'features/auth/social_sign_in.dart';
 import 'features/notification/fcm_push_source.dart';
 import 'features/notification/push.dart';
 
@@ -12,6 +13,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   AppConfig.check();
   _registerFontLicenses();
+  await initSocialSdks();
   final push = await createPushSource(initFirebaseMessaging);
   runApp(ProviderScope(overrides: [pushSourceProvider.overrideWithValue(push)], child: const GlucomateApp()));
 }

@@ -12,6 +12,7 @@ import '../user/user_api.dart';
 import 'auth_api.dart';
 import 'auth_signals.dart';
 import 'session.dart';
+import 'social_sign_in.dart';
 import 'token_store.dart';
 
 /// 개발용 로그인 버튼을 보일지 (테스트에서 바꿔 끼움)
@@ -44,6 +45,7 @@ final sessionProvider = Provider<Session>((ref) {
     ),
     onReady: () => ref.read(deviceRegistrationProvider).register(),
     beforeSignOut: () => ref.read(deviceRegistrationProvider).unregister(),
+    afterSignOut: () => ref.read(socialSignInProvider).signOut(),
     afterWithdraw: () => ref.read(outboxSenderProvider).clear(),
   );
   final signals = ref

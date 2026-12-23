@@ -311,4 +311,49 @@ void main() {
       }
     });
   });
+
+  test('소셜 로그인은 고른 제공자 경로로 보낸다', () async {
+    when(() => authApi.login('g-token', provider: 'google')).thenAnswer((_) async => _tokens);
+    when(() => userApi.requiredConsentsCompleted()).thenAnswer((_) async => true);
+
+    await session.signIn('g-token', provider: 'google');
+
+    verify(() => authApi.login('g-token', provider: 'google')).called(1);
+    expect(session.status, SessionStatus.ready);
+  });
+
+  test('로그아웃 · 탈퇴한 뒤에는 소셜 SDK의 로그인도 지운다', () async {
+    var cleared = 0;
+    final withSocial = Session(
+      store: store,
+      authApi: authApi,
+      userApi: userApi,
+      timezoneSync: timezoneSync,
+      afterSignOut: () async => cleared++,
+    );
+    when(() => authApi.logout(any())).thenAnswer((_) async {});
+    when(() => userApi.withdraw()).thenAnswer((_) async {});
+    store.tokens = _tokens;
+
+    await withSocial.signOut();
+    await withSocial.withdraw();
+
+    expect(cleared, 2);
+  });
+
+  test('소셜 SDK 로그인 지우기가 바로 던져도 로그아웃은 끝난다', () async {
+    final withSocial = Session(
+      store: store,
+      authApi: authApi,
+      userApi: userApi,
+      timezoneSync: timezoneSync,
+      afterSignOut: () => throw StateError('sdk'),
+    );
+    when(() => authApi.logout(any())).thenAnswer((_) async {});
+    store.tokens = _tokens;
+
+    await withSocial.signOut();
+
+    expect(withSocial.status, SessionStatus.signedOut);
+  });
 }

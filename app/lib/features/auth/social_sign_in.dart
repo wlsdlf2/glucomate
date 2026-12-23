@@ -1,0 +1,157 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
+
+import '../../core/config/app_config.dart';
+
+/// 이름이 곧 서버 로그인 경로 (`/auth/{name}/login`)
+enum SocialProvider { kakao, google }
+
+/// 사용자가 로그인 창을 닫았거나 동의를 취소함. 오류가 아니다
+class SignInCancelled implements Exception {
+  const SignInCancelled();
+}
+
+abstract interface class KakaoGateway {
+  Future<bool> isTalkInstalled();
+
+  /// 카카오 액세스 토큰. 취소하면 [SignInCancelled]
+  Future<String> loginWithTalk();
+
+  Future<String> loginWithAccount();
+
+  Future<void> logout();
+}
+
+abstract interface class GoogleGateway {
+  /// Google ID 토큰. 취소하면 [SignInCancelled]
+  Future<String> idToken();
+
+  Future<void> logout();
+}
+
+abstract interface class SocialSignIn {
+  /// 서버에 보낼 토큰. 취소하면 null, 그 밖의 실패는 던진다
+  Future<String?> token(SocialProvider provider);
+
+  /// SDK에 남은 로그인을 지운다 (다음에 계정을 다시 고를 수 있게). 실패해도 던지지 않는다
+  Future<void> signOut();
+}
+
+class SdkSocialSignIn implements SocialSignIn {
+  SdkSocialSignIn({required this._kakao, required this._google});
+
+  final KakaoGateway _kakao;
+  final GoogleGateway _google;
+
+  @override
+  Future<String?> token(SocialProvider provider) async {
+    try {
+      return await switch (provider) {
+        SocialProvider.kakao => _kakaoToken(),
+        SocialProvider.google => _google.idToken(),
+      };
+    } on SignInCancelled {
+      return null;
+    }
+  }
+
+  Future<String> _kakaoToken() async {
+    if (!await _kakao.isTalkInstalled()) return _kakao.loginWithAccount();
+    try {
+      return await _kakao.loginWithTalk();
+    } on SignInCancelled {
+      rethrow;
+    } catch (_) {
+      // 카카오톡에 계정이 연결돼 있지 않은 경우 등
+      return _kakao.loginWithAccount();
+    }
+  }
+
+  @override
+  Future<void> signOut() async {
+    for (final logout in [_kakao.logout, _google.logout]) {
+      try {
+        await logout();
+      } catch (_) {
+        // 그 제공자로 로그인한 적이 없으면 실패한다
+      }
+    }
+  }
+}
+
+class KakaoSdkGateway implements KakaoGateway {
+  @override
+  Future<bool> isTalkInstalled() => isKakaoTalkInstalled();
+
+  @override
+  Future<String> loginWithTalk() => _login(UserApi.instance.loginWithKakaoTalk);
+
+  @override
+  Future<String> loginWithAccount() => _login(UserApi.instance.loginWithKakaoAccount);
+
+  @override
+  Future<void> logout() async => UserApi.instance.logout();
+
+  Future<String> _login(Future<OAuthToken> Function() login) async {
+    try {
+      return (await login()).accessToken;
+    } on PlatformException catch (e) {
+      if (e.code == 'CANCELED') throw const SignInCancelled();
+      rethrow;
+    } on KakaoClientException catch (e) {
+      if (e.reason == ClientErrorCause.cancelled) throw const SignInCancelled();
+      rethrow;
+    } on KakaoAuthException catch (e) {
+      if (e.error == AuthErrorCause.accessDenied) throw const SignInCancelled();
+      rethrow;
+    }
+  }
+}
+
+class GoogleSdkGateway implements GoogleGateway {
+  Future<void>? _initialized;
+
+  /// initialize는 한 번만. 실패하면 다음에 다시 한다
+  Future<void> _initialize() => _initialized ??= GoogleSignIn.instance
+      .initialize(serverClientId: AppConfig.googleServerClientId)
+      .onError((Object e, StackTrace s) {
+        _initialized = null;
+        return Future<void>.error(e, s);
+      });
+
+  @override
+  Future<String> idToken() async {
+    await _initialize();
+    try {
+      final account = await GoogleSignIn.instance.authenticate();
+      final token = account.authentication.idToken;
+      if (token == null) throw StateError('Google ID 토큰이 없습니다');
+      return token;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) throw const SignInCancelled();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> logout() async {
+    await _initialize();
+    await GoogleSignIn.instance.signOut();
+  }
+}
+
+/// 앱 시작 때 한 번. 실패해도 앱은 뜬다 (카카오 로그인을 누르면 안내)
+Future<void> initSocialSdks() async {
+  try {
+    await KakaoSdk.init(nativeAppKey: AppConfig.kakaoNativeAppKey);
+  } catch (e) {
+    FlutterError.reportError(FlutterErrorDetails(exception: e, library: 'social sign in'));
+  }
+}
+
+final socialSignInProvider = Provider<SocialSignIn>(
+  (ref) => SdkSocialSignIn(kakao: KakaoSdkGateway(), google: GoogleSdkGateway()),
+);
