@@ -90,10 +90,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       // 알림에서 낮은 수치를 적었을 때 보내는 안내 알림을 누르면
       GoRoute(
         path: '/safety/low',
-        redirect: (context, state) => _lowSaved(state.uri) == null ? Routes.today : null,
+        redirect: (context, state) => state.extra is GlucoseSaved ? null : Routes.today,
         builder: (context, state) => SafetyNoticeScreen(
           notice: SafetyNotice.low,
-          saved: _lowSaved(state.uri)!,
+          saved: state.extra! as GlucoseSaved,
           onAgain: () => context.go(WriteRoutes.glucose),
           onDone: () => context.go(Routes.today),
         ),
@@ -148,12 +148,6 @@ final routerProvider = Provider<GoRouter>((ref) {
 StatefulShellBranch _tab(String path, Widget screen) => StatefulShellBranch(
   routes: [GoRoute(path: path, builder: (context, state) => screen)],
 );
-
-GlucoseSaved? _lowSaved(Uri uri) {
-  final value = int.tryParse(uri.queryParameters['value'] ?? '');
-  final at = DateTime.tryParse(uri.queryParameters['at'] ?? '');
-  return value == null || at == null ? null : GlucoseSaved(valueMgDl: value, measuredAt: at.toUtc());
-}
 
 /// 인사이트 상세 경로의 ID (숫자가 아니면 null → 목록으로)
 int? insightIdOf(String? raw) => raw == null ? null : int.tryParse(raw);

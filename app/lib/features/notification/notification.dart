@@ -1,4 +1,5 @@
 import '../records/timeline.dart';
+import '../write/records_api.dart';
 
 /// 알림 유형 이름 (서버 코드 → 화면)
 const _typeLabels = {
@@ -57,15 +58,18 @@ class NotificationSettings {
   final List<ReducedAlarm> reduced;
 }
 
+/// 낮은 수치 안내 알림의 값. 수치는 로그에 남지 않게 경로가 아니라 화면 이동의 extra로 넘긴다
+GlucoseSaved? lowSavedFrom(Map<String, String> data) {
+  final value = int.tryParse(data['value'] ?? '');
+  final at = DateTime.tryParse(data['measuredAt'] ?? '');
+  return value == null || at == null ? null : GlucoseSaved(valueMgDl: value, measuredAt: at.toUtc());
+}
+
 /// 알림을 누르면 갈 화면 (서버 알림 데이터의 type · mealType)
 String pushRouteFor(Map<String, String> data) {
   switch (data['type']) {
     case 'LOW_NOTICE':
-      final value = int.tryParse(data['value'] ?? '');
-      final at = data['measuredAt'];
-      return value == null || at == null
-          ? '/today'
-          : Uri(path: '/safety/low', queryParameters: {'value': '$value', 'at': at}).toString();
+      return lowSavedFrom(data) == null ? '/today' : '/safety/low';
     case 'FASTING':
       return '/write/glucose?context=FASTING';
     case 'POST_MEAL':

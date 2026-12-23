@@ -60,7 +60,7 @@ class _GlucomateAppState extends ConsumerState<GlucomateApp> {
     if (id != null) unawaited(ref.read(notificationApiProvider).respond(id, 'OPENED').catchError((_) {}));
     // 세션 변화에 따른 화면 이동이 끝난 뒤에 연다
     scheduleMicrotask(() {
-      if (mounted) ref.read(routerProvider).go(pushRouteFor(data));
+      if (mounted) ref.read(routerProvider).go(pushRouteFor(data), extra: lowSavedFrom(data));
     });
   }
 
