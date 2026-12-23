@@ -6,13 +6,11 @@ void main() {
   final records = <OutboxKind>[];
   final responses = <(int, String)>[];
   final shown = <String>[];
-  final dismissed = <int>[];
 
   setUp(() {
     records.clear();
     responses.clear();
     shown.clear();
-    dismissed.clear();
   });
 
   AlarmActionHandler handler({bool respondFails = false}) => AlarmActionHandler(
@@ -22,7 +20,6 @@ void main() {
       responses.add((id, response));
     },
     show: (alarm) async => shown.add(alarm.data['type']!),
-    dismiss: (id) async => dismissed.add(id),
   );
 
   AlarmActionEvent event(String action, {String? input}) => AlarmActionEvent(
@@ -37,16 +34,15 @@ void main() {
 
     expect(records, [OutboxKind.glucose]);
     expect(responses, [(9, 'OPENED')]);
-    expect(shown, isEmpty);
-    // 답장한 알림은 스스로 사라지지 않는다
-    expect(dismissed, [9]);
+    // 답장한 알림은 앱이 지울 수 없어 수치 없는 확인으로 바꾼다
+    expect(shown, ['DONE']);
   });
 
   test('응답 전송이 실패해도 기록은 남고 낮은 수치 안내를 보인다', () async {
     await handler(respondFails: true).handle(event('fasting', input: '60'));
 
     expect(records, [OutboxKind.glucose]);
-    expect(shown, ['LOW_NOTICE']);
+    expect(shown, ['DONE', 'LOW_NOTICE']);
   });
 
   test('범위 밖이면 저장하지 않고 다시 적으라고 알린다', () async {
@@ -55,7 +51,6 @@ void main() {
     expect(records, isEmpty);
     expect(responses, isEmpty);
     expect(shown, ['FASTING']);
-    expect(dismissed, isEmpty);
   });
 
   test('다른 isolate에 보냈다가 되살려도 같은 내용이다', () {

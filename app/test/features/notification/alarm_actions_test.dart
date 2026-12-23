@@ -102,6 +102,8 @@ void main() {
 
     expect(_record('mealLow', _meal).body['clientRequestId'], first);
     expect(_record('mealHigh', _meal).body['clientRequestId'], isNot(first));
+    // 알림 키(날짜 단위)는 사용자끼리 같을 수 있다
+    expect(_record('mealLow', {..._meal, 'notificationId': '10'}).body['clientRequestId'], isNot(first));
   });
 
   test('모르는 버튼은 아무것도 하지 않는다', () {
