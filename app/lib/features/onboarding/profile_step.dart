@@ -55,7 +55,7 @@ class _ProfileStepState extends State<ProfileStep> {
         fastingMax != null &&
         postMealMax != null &&
         fastingMin < fastingMax &&
-        postMealMin < postMealMax;
+        (postMealMin == null || postMealMin < postMealMax);
     setState(() => _invalidRange = !valid);
     if (!valid) return;
     widget.onSubmit({
