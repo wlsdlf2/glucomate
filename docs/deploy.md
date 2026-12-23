@@ -2,7 +2,8 @@
 
 서버를 둘 곳은 아직 정하지 않았다. 어디에 두든 필요한 것만 적는다.
 
-> **지금은 운영(prod)으로 시작되지 않는다.** 실제 소셜 로그인 검증(53번)이 없어 서버가 시작을 거부한다. 가짜 로그인이 있는 `dev` 프로필을 인터넷에 열면 누구나 아무 계정으로 들어올 수 있으니 대신 쓰지 않는다.
+> 인터넷에 여는 서버는 **`prod` 프로필로만** 띄운다. `local` · `dev` 프로필에는 가짜 로그인이 있어 누구나 아무 계정으로 들어올 수 있다.
+> 소셜 로그인은 카카오 · Google만 된다 (애플은 iOS를 낼 때).
 
 ## 서버 이미지
 
@@ -27,6 +28,7 @@ docker build -t glucomate-api .
 | `JWT_SECRET` | 예 | 32바이트 이상 무작위 (`openssl rand -base64 48`). 바꾸면 발급된 Access 토큰이 끊김 |
 | `PUSH_PROVIDER` | 예 | `fcm`. 푸시 없이 띄울 때만 `fake` |
 | `FCM_PROJECT_ID` · `GOOGLE_APPLICATION_CREDENTIALS` | fcm일 때 | 서비스 계정 키 파일 경로. 파일은 이미지에 넣지 않고 실행할 때 연결 |
+| `KAKAO_APP_ID` · `GOOGLE_CLIENT_ID` | 아니오 | 기본값이 이 앱의 값 (공개 식별자). 다른 카카오 · Google 프로젝트를 쓸 때만 |
 | `AI_ENABLED` · `AI_CHAT_MODEL` · `OPENAI_API_KEY` | 아니오 | 기본 꺼짐 |
 
 비밀값은 이미지 · 레포가 아니라 실행 환경의 비밀 저장소에 둔다.

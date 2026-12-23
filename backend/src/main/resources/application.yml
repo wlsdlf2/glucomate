@@ -295,3 +295,11 @@ glucomate:
     refresh-token-ttl: 14d
     # Access 토큰 서명용 HS256 비밀키 (32바이트 이상). 환경 변수로만 넣는다
     jwt-secret: ${JWT_SECRET}
+    # 소셜 토큰 검증. 앱 ID · 클라이언트 ID는 앱에도 담기는 공개 식별자 (비밀값 아님)
+    social:
+      kakao-base-url: https://kapi.kakao.com
+      kakao-app-id: ${KAKAO_APP_ID:1708524}
+      google-client-id: ${GOOGLE_CLIENT_ID:460487689971-2pim02796a0ken7tab5nh8m7vgdf6a7j.apps.googleusercontent.com}
+      google-jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
+      connect-timeout: 5s
+      read-timeout: 5s
