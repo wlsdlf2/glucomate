@@ -9,10 +9,10 @@ import '../../core/widgets/gm_button.dart';
 import '../../core/widgets/gm_choice_chip.dart';
 import '../auth/auth_providers.dart';
 import '../medication/medication_schedule_screen.dart';
+import '../notification/push.dart';
 import '../theme/theme_screen.dart';
 import '../user/user_profile.dart';
 import 'profile_loader.dart';
-import '../notification/push.dart';
 import 'profile_step.dart';
 import 'routine_step.dart';
 

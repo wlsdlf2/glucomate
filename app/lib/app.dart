@@ -37,7 +37,13 @@ class _GlucomateAppState extends ConsumerState<GlucomateApp> {
     _pushTaps = ref.read(pushSourceProvider).opened.listen(_pushGate.tapped);
   }
 
-  void _syncPushGate() => _pushGate.ready(_session.status == SessionStatus.ready);
+  void _syncPushGate() {
+    if (_session.status == SessionStatus.signedOut) {
+      _pushGate.signedOut();
+    } else {
+      _pushGate.ready(_session.status == SessionStatus.ready);
+    }
+  }
 
   /// 알림을 누르면 열람을 알리고(자동 빈도 조절) 그 화면으로
   void _openPush(Map<String, String> data) {

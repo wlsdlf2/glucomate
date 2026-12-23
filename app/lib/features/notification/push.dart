@@ -16,6 +16,9 @@ abstract class PushSource {
   /// 이 기기의 푸시 토큰 (권한이 없거나 설정 전이면 null)
   Future<String?> token();
 
+  /// 권한을 묻지 않고 구하는 토큰 (로그아웃할 때 지우기용)
+  Future<String?> existingToken();
+
   /// 토큰이 새로 발급될 때
   Stream<String> get tokenChanges;
 
@@ -35,6 +38,9 @@ class NoPushSource implements PushSource {
 
   @override
   Future<String?> token() async => null;
+
+  @override
+  Future<String?> existingToken() async => null;
 
   @override
   Stream<String> get tokenChanges => const Stream.empty();
@@ -82,7 +88,7 @@ class DeviceRegistration {
     unawaited(_changes?.cancel());
     _changes = null;
     try {
-      final token = _registered ?? await source.token();
+      final token = _registered ?? await source.existingToken();
       if (token == null) return;
       await api.deleteToken(token);
     } catch (_) {
@@ -100,18 +106,27 @@ class PushTapGate {
   final void Function(Map<String, String> data) open;
 
   bool _ready = false;
+  bool _signedOut = false;
   Map<String, String>? _pending;
 
   void tapped(Map<String, String> data) {
     if (_ready) {
       open(data);
-    } else {
+    } else if (!_signedOut) {
       _pending = data;
     }
   }
 
+  /// 로그아웃 · 세션 만료: 다음에 로그인하는 사람이 같다는 보장이 없어 버린다
+  void signedOut() {
+    _ready = false;
+    _signedOut = true;
+    _pending = null;
+  }
+
   void ready(bool value) {
     _ready = value;
+    if (value) _signedOut = false;
     final pending = _pending;
     if (value && pending != null) {
       _pending = null;

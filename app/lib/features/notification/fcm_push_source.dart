@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 
 import 'push.dart';
 
@@ -52,7 +53,9 @@ Future<Messaging> initFirebaseMessaging() async {
 Future<PushSource> createPushSource(Future<Messaging> Function() init) async {
   try {
     return FcmPushSource(await init());
-  } catch (_) {
+  } catch (e) {
+    // 설정 파일이 없는 것과 다른 실패를 개발 중에 가려 볼 수 있게 (예외 종류만)
+    if (kDebugMode) debugPrint('푸시를 켤 수 없음: ${e.runtimeType}');
     return const NoPushSource();
   }
 }
@@ -77,6 +80,9 @@ class FcmPushSource implements PushSource {
     if (_postponed || !await _messaging.requestPermission()) return null;
     return _messaging.getToken();
   }
+
+  @override
+  Future<String?> existingToken() => _messaging.getToken();
 
   @override
   Stream<String> get tokenChanges => _messaging.tokenRefresh;
