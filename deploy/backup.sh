@@ -5,7 +5,8 @@ cd "$(dirname "$0")"
 
 setting() {
 	local value=${!1:-}
-	[ -n "$value" ] || value=$(sed -n "s/^$1=//p" .env | tail -n 1)
+	# Compose처럼 앞뒤 따옴표는 벗긴다
+	[ -n "$value" ] || value=$(sed -n "s/^$1=//p" .env | tail -n 1 | sed "s/^[\"']//; s/[\"']\$//")
 	echo "${value:-$2}"
 }
 

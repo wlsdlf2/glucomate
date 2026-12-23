@@ -13,9 +13,13 @@ db dropdb -U glucomate --if-exists glucomate_restore </dev/null
 db createdb -U glucomate glucomate_restore </dev/null
 db pg_restore -U glucomate -d glucomate_restore --no-owner --exit-on-error
 
+# 이름 바꾸기가 실패해도 앱은 다시 켠다
+trap 'docker compose start app' EXIT
 docker compose stop app
+# 남은 접속(백업 · psql)이 있으면 이름을 바꿀 수 없다
+db psql -U glucomate -d postgres -v ON_ERROR_STOP=1 -q -o /dev/null \
+	-c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'glucomate'" </dev/null
 db psql -U glucomate -d postgres -v ON_ERROR_STOP=1 -q --single-transaction \
 	-c "ALTER DATABASE glucomate RENAME TO $old" \
 	-c "ALTER DATABASE glucomate_restore RENAME TO glucomate" </dev/null
-docker compose start app
 echo "복원 완료. 확인한 뒤 이전 DB를 지워 주세요: docker compose exec db dropdb -U glucomate $old"
