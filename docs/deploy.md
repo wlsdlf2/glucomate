@@ -66,7 +66,7 @@ docker build -t glucomate-api .
    ```
 
 - `key.properties`가 없으면 서명하지 않은 파일이 나온다 (스토어에 올릴 수 없음)
-- `applicationId`는 `com.glucomate.glucomate`. **처음 올린 뒤에는 바꿀 수 없다**
+- `applicationId`는 `com.glucomate`. **처음 올린 뒤에는 바꿀 수 없다**
 
 ## iOS 릴리스
 
