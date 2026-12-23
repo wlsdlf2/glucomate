@@ -12,6 +12,7 @@ import '../medication/medication_schedule_screen.dart';
 import '../theme/theme_screen.dart';
 import '../user/user_profile.dart';
 import 'profile_loader.dart';
+import '../notification/push.dart';
 import 'profile_step.dart';
 import 'routine_step.dart';
 
@@ -21,8 +22,16 @@ final onboardingFinisherProvider = Provider<Future<void> Function()>(
       () => ref.read(sessionProvider).completeOnboarding(),
 );
 
-/// 알림 권한을 묻는다. 푸시 공급자(Firebase)를 붙이기 전에는 아무것도 하지 않는다
-final notificationPermissionProvider = Provider<Future<void> Function()>((ref) => () async {});
+/// 알림 권한을 묻는다. 실패해도 온보딩은 이어 간다
+final notificationPermissionProvider = Provider<Future<void> Function()>(
+  (ref) => () async {
+    try {
+      await ref.read(pushSourceProvider).requestPermission();
+    } catch (_) {
+      // 권한은 기기 설정에서 다시 켤 수 있다
+    }
+  },
+);
 
 /// 남은 온보딩 2/6 ~ 6/6 (디자인 Ob4 ~ Ob8). 1/6은 소개 · 로그인 · 동의
 class OnboardingScreen extends ConsumerStatefulWidget {

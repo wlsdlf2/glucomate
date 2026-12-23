@@ -63,6 +63,11 @@ class FcmPushSource implements PushSource {
   final Messaging _messaging;
 
   @override
+  Future<void> requestPermission() async {
+    await _messaging.requestPermission();
+  }
+
+  @override
   Future<String?> token() async => await _messaging.requestPermission() ? _messaging.getToken() : null;
 
   @override

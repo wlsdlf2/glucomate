@@ -7,6 +7,9 @@ import 'notification_api.dart';
 
 /// 푸시 토큰 · 알림 탭 공급자. 실제 구현은 fcm_push_source.dart
 abstract class PushSource {
+  /// 알림 권한을 묻는다 (이미 답했으면 다시 묻지 않는 것은 OS가 정함)
+  Future<void> requestPermission();
+
   /// 이 기기의 푸시 토큰 (권한이 없거나 설정 전이면 null)
   Future<String?> token();
 
@@ -20,6 +23,9 @@ abstract class PushSource {
 /// Firebase를 켤 수 없을 때: 토큰이 없어 등록하지 않는다
 class NoPushSource implements PushSource {
   const NoPushSource();
+
+  @override
+  Future<void> requestPermission() async {}
 
   @override
   Future<String?> token() async => null;
