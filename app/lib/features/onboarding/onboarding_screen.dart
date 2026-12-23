@@ -33,6 +33,12 @@ final notificationPermissionProvider = Provider<Future<void> Function()>(
   },
 );
 
+/// 알림을 '나중에' 정하기로 함. 온보딩을 마치며 토큰을 등록할 때 바로 다시 묻지 않게
+final notificationPostponeProvider = Provider<void Function()>(
+  (ref) =>
+      () => ref.read(pushSourceProvider).postponePermission(),
+);
+
 /// 남은 온보딩 2/6 ~ 6/6 (디자인 Ob4 ~ Ob8). 1/6은 소개 · 로그인 · 동의
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -78,6 +84,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (uses && mounted && _step == 3) await context.push(medicationPath);
   }
 
+  void _later() {
+    ref.read(notificationPostponeProvider)();
+    _next();
+  }
+
   Future<void> _notify() async {
     await ref.read(notificationPermissionProvider)();
     if (mounted) _next();
@@ -116,7 +127,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       0 => ProfileStep(profile: profile, busy: _busy, onSubmit: _save),
                       1 => RoutineStep(profile: profile, busy: _busy, onSubmit: _save),
                       2 => _MedicationStep(busy: _busy, onAnswer: _medication),
-                      _ => _NotifyStep(onEnable: _notify, onLater: _next),
+                      _ => _NotifyStep(onEnable: _notify, onLater: _later),
                     },
                   ),
                 ],

@@ -10,6 +10,9 @@ abstract class PushSource {
   /// 알림 권한을 묻는다 (이미 답했으면 다시 묻지 않는 것은 OS가 정함)
   Future<void> requestPermission();
 
+  /// 이번 실행에서는 [token]을 구하면서 권한을 묻지 않는다
+  void postponePermission();
+
   /// 이 기기의 푸시 토큰 (권한이 없거나 설정 전이면 null)
   Future<String?> token();
 
@@ -26,6 +29,9 @@ class NoPushSource implements PushSource {
 
   @override
   Future<void> requestPermission() async {}
+
+  @override
+  void postponePermission() {}
 
   @override
   Future<String?> token() async => null;
