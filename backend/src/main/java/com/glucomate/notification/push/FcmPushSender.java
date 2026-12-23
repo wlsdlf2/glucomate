@@ -1,5 +1,6 @@
 package com.glucomate.notification.push;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -32,8 +33,13 @@ public class FcmPushSender implements PushSender {
 
 	@Override
 	public PushResult send(String token, PushMessage message) {
-		var body = Map.of("message", Map.of("token", token, "notification",
-				Map.of("title", message.title(), "body", message.body()), "data", message.data()));
+		// Android는 data만 보내야 앱이 버튼을 붙여 직접 그린다. iOS(아직 없음)는 data만으로는 안 보여 aps.alert를 함께 둔다
+		var data = new HashMap<>(message.data());
+		data.put("title", message.title());
+		data.put("body", message.body());
+		var alert = Map.of("title", message.title(), "body", message.body());
+		var body = Map.of("message", Map.of("token", token, "data", data, "android", Map.of("priority", "HIGH"), "apns",
+				Map.of("payload", Map.of("aps", Map.of("alert", alert)))));
 		try {
 			client.post()
 				.uri("https://fcm.googleapis.com/v1/projects/{project}/messages:send", projectId)
