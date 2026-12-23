@@ -106,6 +106,19 @@ void main() {
     expect(_record('mealLow', {..._meal, 'notificationId': '10'}).body['clientRequestId'], isNot(first));
   });
 
+  test('복약 알림에 값이 빠졌거나 틀리면 저장하지 않고 앱에서 적으라고 알린다', () {
+    for (final data in [
+      _data('MEDICATION'),
+      _data('MEDICATION', {'scheduleId': 'x', 'dedupKey': 'MEDICATION:x:2026-12-23'}),
+      _data('MEDICATION', {'scheduleId': '7', 'dedupKey': 'MEDICATION:7'}),
+    ]) {
+      final outcome = outcomeOfAction('taken', data, at: _at);
+
+      expect(outcome, isA<ActionInvalid>(), reason: '$data');
+      expect((outcome! as ActionInvalid).retry.buttons, isEmpty);
+    }
+  });
+
   test('모르는 버튼은 아무것도 하지 않는다', () {
     expect(outcomeOfAction('unknown', _meal, at: _at), isNull);
   });
