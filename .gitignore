@@ -35,3 +35,7 @@ app/ios/Pods/
 app/ios/.symlinks/
 app/android/.gradle/
 app/android/local.properties
+
+# 배포 서버에만 있는 것
+deploy/backups/
+deploy/*.asc
