@@ -275,3 +275,4 @@
 | 2026-12-23 | Android 릴리스는 업로드 키(`key.properties`)로만 서명하고 없으면 서명하지 않음. 앱 표시 이름은 '글루코메이트' | 디버그 키로 서명한 파일이 배포되지 않게 |
 | 2026-12-23 | 보안 점검은 모든 API를 도는 테스트(`EndpointSecurityTest`)로 남김 | 새 API가 토큰 · 사용자 구분을 빠뜨리면 바로 실패하게. 결과는 `docs/security-check.md` |
 | 2026-12-23 | 테스트의 쉬는 DB 연결은 컨텍스트마다 1개 (`application-test.yml`) | 컨텍스트가 늘면서 CI(JVM 하나)에서 PostgreSQL 연결 한도 100개를 넘어 실패. 고친 뒤 최대 23개 (#121) |
+| 2026-12-23 | 앱 ID(Android `applicationId` · iOS Bundle ID)를 `com.glucomate.glucomate`에서 `com.glucomate`로 바꿈 | 사용자 결정. 스토어 · Firebase · 소셜 로그인에 등록하기 전이라 지금이 바꿀 수 있는 때 |

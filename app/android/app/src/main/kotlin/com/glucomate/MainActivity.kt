@@ -1,4 +1,4 @@
-package com.glucomate.glucomate
+package com.glucomate
 
 import io.flutter.embedding.android.FlutterActivity
 
