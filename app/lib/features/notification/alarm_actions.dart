@@ -4,10 +4,12 @@ import '../outbox/outbox.dart';
 
 /// 알림 버튼의 순수 규칙 (기능 명세 F-07). 알림 제목 · 본문에는 혈당 수치를 넣지 않는다.
 
-/// 알림 버튼에서 저장할 수 있는 공복 혈당 범위 · 낮은 수치 기준. 서버 설정값(`glucomate.*`)과 같아야 한다
+/// 알림 버튼에서 저장할 수 있는 공복 혈당 범위 · 낮은 수치 기준 (앱을 열지 않고 판단해야 해서 앱에도 둔다). 서버 설정값
+/// `glucomate.glucose.min-mg-dl` · `max-mg-dl` · `glucomate.safety.low-threshold`를 바꾸면 여기도 바꾼다
 const _minValue = 20;
 const _maxValue = 600;
 const _lowThreshold = 70;
+final _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
 enum AlarmButton {
   mealLow('적게'),
@@ -119,15 +121,20 @@ ActionOutcome? outcomeOfAction(String actionId, Map<String, String> data, {Strin
         },
       );
     case AlarmButton.taken || AlarmButton.missed:
+      // 알림 키 `MEDICATION:{일정}:{날짜}`
+      final scheduleId = int.tryParse(data['scheduleId'] ?? '');
+      final date = data['dedupKey']?.split(':').last;
+      if (scheduleId == null || date == null || !_date.hasMatch(date)) {
+        return ActionInvalid(LocalAlarm(title: '복약 체크를 저장하지 못했어요', body: '앱을 열어 오늘 복약에서 체크해 주세요', data: data));
+      }
       final status = button == AlarmButton.taken ? 'TAKEN' : 'MISSED';
       return ActionRecord(
         kind: OutboxKind.medication,
         response: 'ACTION_$status',
         body: {
           'clientRequestId': key,
-          'scheduleId': int.parse(data['scheduleId']!),
-          // 알림 키 `MEDICATION:{일정}:{날짜}`
-          'date': data['dedupKey']!.split(':').last,
+          'scheduleId': scheduleId,
+          'date': date,
           'status': status,
           'source': 'NOTIFICATION',
           'recordedAt': now,
