@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
+import 'local_notifications.dart';
 import 'push.dart';
 
 /// firebase_messaging에서 쓰는 것만 (테스트에서 바꿔 끼움)
@@ -37,16 +40,34 @@ class FirebaseMessagingAdapter implements Messaging {
   // ignore: deprecated_member_use
   Stream<String> get tokenRefresh => _messaging.onTokenRefresh;
 
+  // Android는 data 메시지라 앱이 그린 알림을 누른다. FCM 쪽은 OS가 보여 주는 iOS용
   @override
-  Future<Map<String, dynamic>?> initialMessage() async => (await _messaging.getInitialMessage())?.data;
+  Future<Map<String, dynamic>?> initialMessage() async =>
+      await LocalNotifications.instance.launchData() ?? (await _messaging.getInitialMessage())?.data;
 
   @override
-  Stream<Map<String, dynamic>> get messageOpened => FirebaseMessaging.onMessageOpenedApp.map((m) => m.data);
+  Stream<Map<String, dynamic>> get messageOpened {
+    final opened = StreamController<Map<String, dynamic>>();
+    final subscriptions = [
+      LocalNotifications.instance.taps.listen(opened.add),
+      FirebaseMessaging.onMessageOpenedApp.listen((m) => opened.add(m.data)),
+    ];
+    opened.onCancel = () async {
+      for (final subscription in subscriptions) {
+        await subscription.cancel();
+      }
+    };
+    return opened.stream;
+  }
 }
 
 /// 설정 파일(google-services.json)이 없으면 예외
 Future<Messaging> initFirebaseMessaging() async {
   await Firebase.initializeApp();
+  await LocalNotifications.instance.initialize();
+  FirebaseMessaging.onBackgroundMessage(onBackgroundMessage);
+  // 앱을 보고 있을 때도 보여 준다
+  FirebaseMessaging.onMessage.listen((message) => unawaited(showRemoteAlarm(message.data)));
   return FirebaseMessagingAdapter(FirebaseMessaging.instance);
 }
 

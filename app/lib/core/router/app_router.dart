@@ -31,6 +31,8 @@ import '../../features/write/exercise_write_screen.dart';
 import '../../features/write/glucose_write_screen.dart';
 import '../../features/write/meal_write_screen.dart';
 import '../widgets/gm_bottom_nav.dart';
+import '../../features/write/records_api.dart';
+import '../../features/write/safety_notice_screen.dart';
 import 'redirect.dart';
 
 abstract final class Routes {
@@ -84,6 +86,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.insightDetailPattern,
         redirect: (context, state) => insightIdOf(state.pathParameters['id']) == null ? Routes.insight : null,
         builder: (context, state) => InsightDetailScreen(id: insightIdOf(state.pathParameters['id'])!),
+      ),
+      // 알림에서 낮은 수치를 적었을 때 보내는 안내 알림을 누르면
+      GoRoute(
+        path: '/safety/low',
+        redirect: (context, state) => state.extra is GlucoseSaved ? null : Routes.today,
+        builder: (context, state) => SafetyNoticeScreen(
+          notice: SafetyNotice.low,
+          saved: state.extra! as GlucoseSaved,
+          onAgain: () => context.go(WriteRoutes.glucose),
+          onDone: () => context.go(Routes.today),
+        ),
       ),
       GoRoute(
         path: WriteRoutes.glucose,

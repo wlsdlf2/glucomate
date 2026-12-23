@@ -14,11 +14,13 @@ import org.springframework.stereotype.Service;
 
 import com.glucomate.medication.MedicationReadService;
 import com.glucomate.mission.MissionReadService;
+import com.glucomate.notification.domain.Alarm;
 import com.glucomate.notification.domain.AlarmCopy;
 import com.glucomate.notification.domain.AlarmFacts;
 import com.glucomate.notification.domain.AlarmPlanner;
 import com.glucomate.notification.domain.AlarmSettings;
 import com.glucomate.notification.domain.AlarmType;
+import com.glucomate.notification.domain.PushMessage;
 import com.glucomate.notification.domain.Routine;
 import com.glucomate.notification.postmeal.PostMealAlarms;
 import com.glucomate.notification.store.DeviceTokenRepository;
@@ -93,11 +95,19 @@ public class AlarmService {
 		}
 		var plan = planner.plan(facts(userId, now), now);
 		for (var alarm : plan.send()) {
-			dispatcher.send(userId, AlarmCopy.message(alarm), alarm.dueAt());
+			dispatcher.send(userId, message(alarm), alarm.dueAt());
 		}
 		for (var alarm : plan.skipped()) {
-			dispatcher.skipByCap(userId, AlarmCopy.message(alarm), alarm.dueAt());
+			dispatcher.skipByCap(userId, message(alarm), alarm.dueAt());
 		}
+	}
+
+	/** 끼니 확인에는 평소 끼니 시각(알림 시각 - 지연)을 담는다: 알림 버튼으로 기록할 식사 시각 */
+	private PushMessage message(Alarm alarm) {
+		var message = AlarmCopy.message(alarm);
+		return alarm.type() == AlarmType.MEAL_CHECK
+				? message.with("eatenAt", alarm.dueAt().minus(Duration.ofMinutes(settings.mealCheckDelayMinutes())))
+				: message;
 	}
 
 	private AlarmFacts facts(long userId, Instant now) {

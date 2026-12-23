@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,9 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_providers.dart';
 import 'features/auth/session.dart';
+import 'features/notification/alarm_action_handler.dart';
+import 'features/notification/alarm_action_port.dart';
+import 'features/notification/local_notifications.dart';
 import 'features/notification/notification.dart';
 import 'features/notification/notification_api.dart';
 import 'features/notification/push.dart';
@@ -23,6 +27,7 @@ class GlucomateApp extends ConsumerStatefulWidget {
 class _GlucomateAppState extends ConsumerState<GlucomateApp> {
   late final AppLifecycleListener _lifecycle;
   StreamSubscription<Map<String, String>>? _pushTaps;
+  late final ReceivePort _alarmActions;
   late final PushTapGate _pushGate = PushTapGate(open: _openPush);
   late final Session _session;
 
@@ -35,6 +40,10 @@ class _GlucomateAppState extends ConsumerState<GlucomateApp> {
     _session.addListener(_syncPushGate);
     _syncPushGate();
     _pushTaps = ref.read(pushSourceProvider).opened.listen(_pushGate.tapped);
+    // 알림 버튼은 켜져 있는 앱이 받아 처리한다
+    _alarmActions = listenForAlarmActions(
+      (message) => unawaited(alarmActionHandler(ref.read).handle(AlarmActionEvent.fromMessage(message))),
+    );
   }
 
   void _syncPushGate() {
@@ -51,13 +60,14 @@ class _GlucomateAppState extends ConsumerState<GlucomateApp> {
     if (id != null) unawaited(ref.read(notificationApiProvider).respond(id, 'OPENED').catchError((_) {}));
     // 세션 변화에 따른 화면 이동이 끝난 뒤에 연다
     scheduleMicrotask(() {
-      if (mounted) ref.read(routerProvider).go(pushRouteFor(data));
+      if (mounted) ref.read(routerProvider).go(pushRouteFor(data), extra: lowSavedFrom(data));
     });
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _alarmActions.close();
     _session.removeListener(_syncPushGate);
     unawaited(_pushTaps?.cancel());
     super.dispose();

@@ -202,6 +202,9 @@ class AlarmIntegrationTest {
 				assertThat(m.get("type")).isEqualTo("MEAL_CHECK");
 				assertThat(m.get("mealType")).isEqualTo("DINNER");
 				assertThat(m.title()).contains("저녁");
+				// 알림 버튼으로 기록할 식사 시각 = 평소 저녁 시각
+				assertThat(java.time.Instant.parse(m.get("eatenAt")).atZone(java.time.ZoneId.of("Asia/Seoul"))
+					.toLocalTime()).isEqualTo(java.time.LocalTime.of(19, 0));
 			});
 		}
 

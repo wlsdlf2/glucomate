@@ -22,6 +22,10 @@ class Tokens {
 
 abstract interface class TokenStore {
   Future<Tokens?> read();
+
+  /// 다음 [read]는 저장소에서 다시 읽는다 (다른 isolate가 갱신했을 수 있음)
+  Future<void> reload();
+
   Future<void> save(Tokens tokens);
   Future<void> clear();
 }
@@ -46,6 +50,9 @@ class SecureTokenStore implements TokenStore {
     _loaded = true;
     return _cached;
   }
+
+  @override
+  Future<void> reload() async => _loaded = false;
 
   @override
   Future<void> save(Tokens tokens) async {
