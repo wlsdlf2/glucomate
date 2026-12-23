@@ -10,6 +10,9 @@ class MemoryTokenStore implements TokenStore {
   Future<Tokens?> read() async => tokens;
 
   @override
+  Future<void> reload() async {}
+
+  @override
   Future<void> save(Tokens tokens) async => this.tokens = tokens;
 
   @override
