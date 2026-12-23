@@ -17,6 +17,9 @@ class _FakeSource implements PushSource {
   Stream<String> get tokenChanges => refresh.stream;
 
   @override
+  Future<void> requestPermission() async {}
+
+  @override
   Future<String?> token() async => _token;
 
   @override
