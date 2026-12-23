@@ -11,7 +11,7 @@ SIZE, SS = 1024, 4  # SS배로 그린 뒤 줄여 가장자리를 매끈하게
 
 WHITE, LINE, INK, BLUSH, LEAF = "#FFFFFF", "#DCE6F5", "#1B2A4A", "#FFB3C7", "#3E9C7F"
 PRIMARY, BG, WALL, FLOOR = "#2F6BED", "#E6F0FF", "#CFE2FF", "#A9C6F5"
-STAR, STAR_LINE = "#FFD66B", "#E5A93A"
+STAR, STAR_LINE = "#FFC14D", "#B07A00"  # star · star-line 토큰
 
 
 def cubic(p0, p1, p2, p3, n=60):
