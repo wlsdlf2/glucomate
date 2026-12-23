@@ -13,8 +13,13 @@ class _FakeMessaging implements Messaging {
   final refresh = StreamController<String>.broadcast();
   final taps = StreamController<Map<String, dynamic>>.broadcast();
 
+  int asked = 0;
+
   @override
-  Future<bool> requestPermission() async => allowed;
+  Future<bool> requestPermission() async {
+    asked++;
+    return allowed;
+  }
 
   @override
   Future<String?> getToken() async => 'tok-1';
@@ -36,6 +41,23 @@ void main() {
 
   test('알림을 거부하면 토큰이 없다', () async {
     expect(await FcmPushSource(_FakeMessaging(allowed: false)).token(), isNull);
+  });
+
+  test('권한을 나중에 정하겠다고 하면 이번 실행에서는 토큰을 등록하며 다시 묻지 않는다', () async {
+    final messaging = _FakeMessaging();
+    final source = FcmPushSource(messaging)..postponePermission();
+
+    expect(await source.token(), isNull);
+    expect(messaging.asked, 0);
+  });
+
+  test('나중에 하겠다고 한 뒤에도 직접 허용을 고르면 묻고 토큰을 준다', () async {
+    final messaging = _FakeMessaging();
+    final source = FcmPushSource(messaging)..postponePermission();
+
+    await source.requestPermission();
+
+    expect(await source.token(), 'tok-1');
   });
 
   test('바뀐 토큰을 알려 준다', () async {

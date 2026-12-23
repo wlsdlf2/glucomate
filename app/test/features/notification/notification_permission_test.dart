@@ -29,4 +29,13 @@ void main() {
 
     await expectLater(container.read(notificationPermissionProvider)(), completes);
   });
+
+  test('나중에 할게요를 고르면 권한 묻기를 미룬다', () {
+    when(() => source.postponePermission()).thenReturn(null);
+
+    container.read(notificationPostponeProvider)();
+
+    verify(() => source.postponePermission()).called(1);
+    verifyNever(() => source.requestPermission());
+  });
 }

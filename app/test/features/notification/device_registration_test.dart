@@ -20,6 +20,9 @@ class _FakeSource implements PushSource {
   Future<void> requestPermission() async {}
 
   @override
+  void postponePermission() {}
+
+  @override
   Future<String?> token() async => _token;
 
   @override
