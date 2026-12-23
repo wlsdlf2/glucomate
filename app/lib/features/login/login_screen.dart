@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -57,7 +59,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     try {
       final token = await ref.read(socialSignInProvider).token(provider);
       if (token == null) return;
-      await ref.read(sessionProvider).signIn(token, provider: provider.name);
+      try {
+        await ref.read(sessionProvider).signIn(token, provider: provider.name);
+      } on ApiException {
+        // SDK에 로그인이 남으면 다음에 계정을 고를 수 없다
+        unawaited(ref.read(socialSignInProvider).signOut());
+        rethrow;
+      }
     } on ApiException catch (e) {
       if (mounted) showApiError(context, e);
     } catch (e) {

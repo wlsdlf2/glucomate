@@ -125,7 +125,8 @@ class Session extends ChangeNotifier {
 
   /// 화면은 먼저 옮기고 뒤에서 지운다
   void _clearSocialSignIn() {
-    if (afterSignOut != null) unawaited(afterSignOut!().catchError((Object _) {}));
+    final clear = afterSignOut;
+    if (clear != null) unawaited(Future.sync(clear).catchError((Object _) {}));
   }
 
   Future<void> _checkConsents() async {
