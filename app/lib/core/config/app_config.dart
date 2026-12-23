@@ -13,6 +13,12 @@ abstract final class AppConfig {
   /// 개발용 로그인(`fake-{id}`) 버튼을 보일지. 릴리스 빌드에서는 항상 꺼진다
   static final devLogin = resolveDevLogin(release: kReleaseMode, defined: const bool.fromEnvironment('DEV_LOGIN'));
 
+  /// 소셜 로그인의 공개 식별자 (비밀값 아님). 카카오 키를 바꾸면 AndroidManifest의 `kakao{키}` 스킴도 바꾼다
+  static const kakaoNativeAppKey = '9279e395c89a4c9a27de78efc0d3283b';
+
+  /// Google ID 토큰의 대상. 서버의 `glucomate.auth.social.google-client-id`와 같아야 한다
+  static const googleServerClientId = '460487689971-2pim02796a0ken7tab5nh8m7vgdf6a7j.apps.googleusercontent.com';
+
   /// 시작할 때 설정을 확인한다. 틀리면 [StateError]
   static void check() => apiBaseUrl;
 

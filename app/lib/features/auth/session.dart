@@ -31,6 +31,7 @@ class Session extends ChangeNotifier {
     required this._timezoneSync,
     this.onReady,
     this.beforeSignOut,
+    this.afterSignOut,
     this.afterWithdraw,
     this.beforeSignOutTimeout = const Duration(seconds: 3),
   });
@@ -43,6 +44,9 @@ class Session extends ChangeNotifier {
 
   /// 로그아웃할 때 토큰을 지우기 전에 (기기 토큰 지우기, 인증이 필요해서)
   final Future<void> Function()? beforeSignOut;
+
+  /// 로그아웃 · 탈퇴한 뒤 (소셜 SDK에 남은 로그인 지우기)
+  final Future<void> Function()? afterSignOut;
 
   /// 탈퇴한 뒤 기기에 남은 기록을 지운다
   final Future<void> Function()? afterWithdraw;
@@ -61,8 +65,8 @@ class Session extends ChangeNotifier {
   }
 
   /// 실패하면 [ApiException]을 그대로 던진다 (화면이 안내)
-  Future<void> signIn(String socialToken) async {
-    await _store.save(await _authApi.login(socialToken));
+  Future<void> signIn(String socialToken, {String provider = 'kakao'}) async {
+    await _store.save(await _authApi.login(socialToken, provider: provider));
     await _checkConsents();
   }
 
@@ -103,6 +107,7 @@ class Session extends ChangeNotifier {
     }
     await _store.clear();
     _set(SessionStatus.signedOut);
+    _clearSocialSignIn();
   }
 
   /// 탈퇴: 서버가 모두 지운 뒤 기기의 기록 · 토큰도 지운다. 실패하면 아무것도 지우지 않고 [ApiException]을 그대로 던진다
@@ -115,6 +120,12 @@ class Session extends ChangeNotifier {
     }
     await _store.clear();
     _set(SessionStatus.signedOut);
+    _clearSocialSignIn();
+  }
+
+  /// 화면은 먼저 옮기고 뒤에서 지운다
+  void _clearSocialSignIn() {
+    if (afterSignOut != null) unawaited(afterSignOut!().catchError((Object _) {}));
   }
 
   Future<void> _checkConsents() async {
