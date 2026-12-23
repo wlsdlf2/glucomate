@@ -340,4 +340,20 @@ void main() {
 
     expect(cleared, 2);
   });
+
+  test('소셜 SDK 로그인 지우기가 바로 던져도 로그아웃은 끝난다', () async {
+    final withSocial = Session(
+      store: store,
+      authApi: authApi,
+      userApi: userApi,
+      timezoneSync: timezoneSync,
+      afterSignOut: () => throw StateError('sdk'),
+    );
+    when(() => authApi.logout(any())).thenAnswer((_) async {});
+    store.tokens = _tokens;
+
+    await withSocial.signOut();
+
+    expect(withSocial.status, SessionStatus.signedOut);
+  });
 }

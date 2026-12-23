@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:glucomate/core/api/api_exception.dart';
 import 'package:glucomate/features/auth/auth_providers.dart';
 import 'package:glucomate/features/auth/session.dart';
 import 'package:glucomate/features/auth/social_sign_in.dart';
@@ -70,5 +71,17 @@ void main() {
     await tap(tester, 'login-google');
 
     verify(() => social.token(SocialProvider.google)).called(2);
+  });
+
+  testWidgets('서버 로그인이 실패하면 SDK 로그인을 지워 다음에 계정을 다시 고르게 한다', (tester) async {
+    when(() => social.token(any())).thenAnswer((_) async => 'token');
+    when(() => social.signOut()).thenAnswer((_) async {});
+    when(() => session.signIn(any(), provider: any(named: 'provider'))).thenThrow(const NetworkException());
+    await pump(tester);
+
+    await tap(tester, 'login-google');
+
+    verify(() => social.signOut()).called(1);
+    expect(find.text('인터넷 연결을 확인해 주세요.'), findsOneWidget);
   });
 }
