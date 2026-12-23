@@ -39,13 +39,17 @@ class FcmPushSenderTest {
 			Map.of("type", "FASTING", "notificationId", "9"));
 
 	@Test
-	@DisplayName("FCM HTTP v1으로 토큰 · 제목 · 본문 · 데이터를 보낸다 (Bearer 토큰)")
+	@DisplayName("앱이 버튼을 붙여 직접 그리도록 data 메시지로 보낸다 (제목 · 본문도 data에, 높은 우선순위)")
 	void sends() {
 		server.expect(requestTo("https://fcm.googleapis.com/v1/projects/demo-project/messages:send"))
 			.andExpect(method(HttpMethod.POST))
 			.andExpect(header("Authorization", "Bearer access-1"))
 			.andExpect(jsonPath("$.message.token").value("device-1"))
-			.andExpect(jsonPath("$.message.notification.title").value("공복 혈당"))
+			.andExpect(jsonPath("$.message.notification").doesNotExist())
+			.andExpect(jsonPath("$.message.data.title").value("공복 혈당"))
+			.andExpect(jsonPath("$.message.data.body").value("아침 공복 혈당을 적어 볼까요?"))
+			.andExpect(jsonPath("$.message.android.priority").value("HIGH"))
+			.andExpect(jsonPath("$.message.apns.payload.aps.alert.title").value("공복 혈당"))
 			.andExpect(jsonPath("$.message.data.notificationId").value("9"))
 			.andRespond(withSuccess("{\"name\":\"projects/demo-project/messages/1\"}", MediaType.APPLICATION_JSON));
 
