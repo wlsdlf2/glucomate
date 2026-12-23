@@ -60,6 +60,13 @@ void main() {
     expect(await source.token(), 'tok-1');
   });
 
+  test('지울 때 쓰는 토큰은 권한을 묻지 않고 준다', () async {
+    final messaging = _FakeMessaging(allowed: false);
+
+    expect(await FcmPushSource(messaging).existingToken(), 'tok-1');
+    expect(messaging.asked, 0);
+  });
+
   test('바뀐 토큰을 알려 준다', () async {
     final messaging = _FakeMessaging();
     final changes = <String>[];

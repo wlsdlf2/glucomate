@@ -42,4 +42,25 @@ void main() {
       {'type': 'POST_MEAL'},
     ]);
   });
+
+  test('기다리던 알림은 로그아웃 상태가 되면 버린다 (다른 계정에서 열리지 않게)', () {
+    gate.tapped({'type': 'FASTING'});
+
+    gate.signedOut();
+    gate.ready(true);
+
+    expect(opened, isEmpty);
+  });
+
+  test('로그아웃한 상태에서 누른 알림은 로그인한 뒤에도 열지 않는다', () {
+    gate.signedOut();
+    gate.tapped({'type': 'FASTING'});
+
+    gate.ready(true);
+    gate.tapped({'type': 'POST_MEAL'});
+
+    expect(opened, [
+      {'type': 'POST_MEAL'},
+    ]);
+  });
 }

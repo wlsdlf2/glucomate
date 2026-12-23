@@ -22,8 +22,16 @@ class _FakeSource implements PushSource {
   @override
   void postponePermission() {}
 
+  int asked = 0;
+
   @override
-  Future<String?> token() async => _token;
+  Future<String?> existingToken() async => _token;
+
+  @override
+  Future<String?> token() async {
+    asked++;
+    return _token;
+  }
 
   @override
   Stream<Map<String, String>> get opened => const Stream.empty();
@@ -65,6 +73,15 @@ void main() {
 
     await devices.register();
     await devices.unregister();
+  });
+
+  test('앱을 다시 켠 뒤 로그아웃해도 권한을 묻는 조회 없이 토큰을 지운다', () async {
+    final source = _FakeSource('tok-1');
+
+    await DeviceRegistration(api: api, source: source, platform: 'ANDROID').unregister();
+
+    expect(source.asked, 0);
+    verify(() => api.deleteToken('tok-1')).called(1);
   });
 
   test('토큰이 바뀌면 새 토큰을 등록하고, 로그아웃 때는 새 토큰을 지운다', () async {
