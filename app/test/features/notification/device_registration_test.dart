@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/features/notification/notification_api.dart';
 import 'package:glucomate/features/notification/push.dart';
@@ -9,6 +11,10 @@ class _FakeSource implements PushSource {
   _FakeSource(this._token);
 
   final String? _token;
+  final refresh = StreamController<String>.broadcast();
+
+  @override
+  Stream<String> get tokenChanges => refresh.stream;
 
   @override
   Future<String?> token() async => _token;
@@ -53,5 +59,30 @@ void main() {
 
     await devices.register();
     await devices.unregister();
+  });
+
+  test('토큰이 바뀌면 새 토큰을 등록하고, 로그아웃 때는 새 토큰을 지운다', () async {
+    final source = _FakeSource('tok-1');
+    final devices = DeviceRegistration(api: api, source: source, platform: 'ANDROID');
+    await devices.register();
+
+    source.refresh.add('tok-2');
+    await pumpEventQueue();
+    await devices.unregister();
+
+    verify(() => api.registerToken('ANDROID', 'tok-2')).called(1);
+    verify(() => api.deleteToken('tok-2')).called(1);
+  });
+
+  test('로그아웃한 뒤에 바뀐 토큰은 등록하지 않는다', () async {
+    final source = _FakeSource('tok-1');
+    final devices = DeviceRegistration(api: api, source: source, platform: 'ANDROID');
+    await devices.register();
+    await devices.unregister();
+
+    source.refresh.add('tok-2');
+    await pumpEventQueue();
+
+    verifyNever(() => api.registerToken('ANDROID', 'tok-2'));
   });
 }
