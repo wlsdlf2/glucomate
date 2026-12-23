@@ -26,6 +26,8 @@ class AuthConfig {
 		return new AccessTokenIssuer(jwtEncoder, clock, properties.accessTokenTtl());
 	}
 
+	// NimbusJwtDecoder의 타임아웃 설정은 RestOperations만 받는다 (RestTemplate은 제거 예정)
+	@SuppressWarnings("removal")
 	@Bean
 	ProviderSocialTokenVerifier providerSocialTokenVerifier(AuthProperties properties, Clock clock) {
 		var social = properties.social();

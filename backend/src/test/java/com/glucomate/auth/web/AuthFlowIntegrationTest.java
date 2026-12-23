@@ -101,7 +101,8 @@ class AuthFlowIntegrationTest {
 		@Test
 		@DisplayName("소셜 토큰 검증에 실패하면 401 SOCIAL_LOGIN_FAILED")
 		void socialVerificationFails() throws Exception {
-			loginWithSocialToken("kakao", "not-a-valid-social-token")
+			// 테스트에서는 카카오에 연결할 수 없어, 네트워크 없이 판정되는 Google 토큰 형식 오류로 본다
+			loginWithSocialToken("google", "not-a-valid-social-token")
 					.andExpect(status().isUnauthorized())
 					.andExpect(jsonPath("$.code").value("SOCIAL_LOGIN_FAILED"));
 		}
