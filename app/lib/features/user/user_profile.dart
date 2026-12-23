@@ -19,7 +19,7 @@ class UserProfile {
     return UserProfile(
       fastingMin: fasting['min'] as int,
       fastingMax: fasting['max'] as int,
-      postMealMin: postMeal['min'] as int,
+      postMealMin: postMeal['min'] as int?,
       postMealMax: postMeal['max'] as int,
       fastingTime: _time(json['fastingTime']) ?? '07:30',
       meals: {for (final meal in mealTypes) meal: _time(json['${meal.toLowerCase()}Time'])},
@@ -34,7 +34,9 @@ class UserProfile {
 
   final int fastingMin;
   final int fastingMax;
-  final int postMealMin;
+
+  /// 식후 목표의 최솟값은 정하지 않을 수 있다
+  final int? postMealMin;
   final int postMealMax;
 
   /// 'HH:mm'
