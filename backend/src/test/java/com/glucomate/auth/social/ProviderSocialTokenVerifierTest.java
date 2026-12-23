@@ -1,6 +1,7 @@
 package com.glucomate.auth.social;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
@@ -15,6 +16,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,7 +35,9 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+import com.glucomate.auth.AuthErrorCode;
 import com.glucomate.auth.domain.SocialProvider;
+import com.glucomate.common.error.GlucomateException;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
@@ -81,13 +85,45 @@ class ProviderSocialTokenVerifierTest {
 	}
 
 	@ParameterizedTest
-	@DisplayName("카카오: 카카오가 에러를 주면 거절하고, 로그에 토큰을 남기지 않는다")
-	@ValueSource(ints = { 401, 400, 500 })
-	void kakaoError(int status, CapturedOutput output) {
+	@DisplayName("카카오: 토큰이 잘못됐다고 하면(400 · 401) 거절하고, 로그에 토큰을 남기지 않는다")
+	@ValueSource(ints = { 401, 400 })
+	void kakaoRejectsToken(int status, CapturedOutput output) {
 		kakao.expect(requestTo(TOKEN_INFO)).andRespond(withStatus(HttpStatus.valueOf(status)));
 
 		assertThat(verifier.verify(SocialProvider.KAKAO, "secret-kakao-token")).isEmpty();
 		assertThat(output).doesNotContain("secret-kakao-token");
+	}
+
+	@ParameterizedTest
+	@DisplayName("카카오: 카카오 쪽 문제(429 · 5xx)면 로그인 실패가 아니라 '잠시 뒤 다시'로 알린다")
+	@ValueSource(ints = { 429, 500, 503 })
+	void kakaoUnavailable(int status) {
+		kakao.expect(requestTo(TOKEN_INFO)).andRespond(withStatus(HttpStatus.valueOf(status)));
+
+		assertUnavailable(() -> verifier.verify(SocialProvider.KAKAO, "kakao-token"));
+	}
+
+	@Test
+	@DisplayName("Google: 공개 키를 받지 못하면 '잠시 뒤 다시'로 알린다")
+	void googleKeysUnavailable() {
+		var unreachable = new ProviderSocialTokenVerifier(builder.build(), APP_ID,
+				NimbusJwtDecoder.withJwkSetUri("http://127.0.0.1:9/certs").build(), CLIENT_ID,
+				Clock.fixed(NOW, ZoneOffset.UTC));
+		var token = idToken(KEY, "https://accounts.google.com", CLIENT_ID, NOW.plusSeconds(600));
+
+		assertUnavailable(() -> unreachable.verify(SocialProvider.GOOGLE, token));
+	}
+
+	@Test
+	@DisplayName("Google: 발급자(iss)가 없는 토큰은 거절한다")
+	void googleWithoutIssuer() {
+		assertThat(verifier.verify(SocialProvider.GOOGLE, idToken(KEY, null, CLIENT_ID, NOW.plusSeconds(600))))
+			.isEmpty();
+	}
+
+	private static void assertUnavailable(ThrowingCallable call) {
+		assertThatThrownBy(call).isInstanceOfSatisfying(GlucomateException.class,
+				e -> assertThat(e.errorCode()).isEqualTo(AuthErrorCode.SOCIAL_LOGIN_UNAVAILABLE));
 	}
 
 	@ParameterizedTest
@@ -121,7 +157,11 @@ class ProviderSocialTokenVerifierTest {
 		var jwk = new RSAKey.Builder((RSAPublicKey) key.getPublic()).privateKey(key.getPrivate()).build();
 		var encoder = new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(jwk)));
 		var claims = JwtClaimsSet.builder()
-			.claim("iss", issuer)
+			.claims(all -> {
+				if (issuer != null) {
+					all.put("iss", issuer);
+				}
+			})
 			.audience(List.of(audience))
 			.subject("google-user")
 			.issuedAt(expiresAt.minusSeconds(3600))
