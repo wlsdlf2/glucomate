@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/auth/auth_providers.dart';
+import 'features/auth/session.dart';
 import 'features/notification/notification.dart';
 import 'features/notification/notification_api.dart';
 import 'features/notification/push.dart';
@@ -21,23 +23,36 @@ class GlucomateApp extends ConsumerStatefulWidget {
 class _GlucomateAppState extends ConsumerState<GlucomateApp> {
   late final AppLifecycleListener _lifecycle;
   StreamSubscription<Map<String, String>>? _pushTaps;
+  late final PushTapGate _pushGate = PushTapGate(open: _openPush);
+  late final Session _session;
 
   @override
   void initState() {
     super.initState();
     // 앱으로 돌아오면 못 보낸 기록을 다시 보내 본다
     _lifecycle = AppLifecycleListener(onResume: () => unawaited(ref.read(outboxSenderProvider).flush()));
-    // 알림을 누르면 열람을 알리고(자동 빈도 조절) 그 화면으로
-    _pushTaps = ref.read(pushSourceProvider).opened.listen((data) {
-      final id = data['notificationId'];
-      if (id != null) unawaited(ref.read(notificationApiProvider).respond(id, 'OPENED').catchError((_) {}));
-      ref.read(routerProvider).go(pushRouteFor(data));
+    _session = ref.read(sessionProvider);
+    _session.addListener(_syncPushGate);
+    _syncPushGate();
+    _pushTaps = ref.read(pushSourceProvider).opened.listen(_pushGate.tapped);
+  }
+
+  void _syncPushGate() => _pushGate.ready(_session.status == SessionStatus.ready);
+
+  /// 알림을 누르면 열람을 알리고(자동 빈도 조절) 그 화면으로
+  void _openPush(Map<String, String> data) {
+    final id = data['notificationId'];
+    if (id != null) unawaited(ref.read(notificationApiProvider).respond(id, 'OPENED').catchError((_) {}));
+    // 세션 변화에 따른 화면 이동이 끝난 뒤에 연다
+    scheduleMicrotask(() {
+      if (mounted) ref.read(routerProvider).go(pushRouteFor(data));
     });
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _session.removeListener(_syncPushGate);
     unawaited(_pushTaps?.cancel());
     super.dispose();
   }

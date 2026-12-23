@@ -5,11 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'core/config/app_config.dart';
+import 'features/notification/fcm_push_source.dart';
+import 'features/notification/push.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   AppConfig.check();
   _registerFontLicenses();
-  runApp(const ProviderScope(child: GlucomateApp()));
+  final push = await createPushSource(initFirebaseMessaging);
+  runApp(ProviderScope(overrides: [pushSourceProvider.overrideWithValue(push)], child: const GlucomateApp()));
 }
 
 /// 앱에 넣은 글꼴의 OFL 라이선스를 '오픈소스 라이선스' 화면에 표시

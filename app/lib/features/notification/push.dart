@@ -5,21 +5,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'notification_api.dart';
 
-/// 푸시 토큰 · 알림 탭 공급자. Firebase 설정 파일(google-services.json · GoogleService-Info.plist)이 생기면 FCM 구현으로 바꾼다
+/// 푸시 토큰 · 알림 탭 공급자. 실제 구현은 fcm_push_source.dart
 abstract class PushSource {
   /// 이 기기의 푸시 토큰 (권한이 없거나 설정 전이면 null)
   Future<String?> token();
+
+  /// 토큰이 새로 발급될 때
+  Stream<String> get tokenChanges;
 
   /// 사용자가 누른 알림의 데이터 (type · mealType · notificationId 등)
   Stream<Map<String, String>> get opened;
 }
 
-/// Firebase 설정 전: 토큰이 없어 등록하지 않는다
+/// Firebase를 켤 수 없을 때: 토큰이 없어 등록하지 않는다
 class NoPushSource implements PushSource {
   const NoPushSource();
 
   @override
   Future<String?> token() async => null;
+
+  @override
+  Stream<String> get tokenChanges => const Stream.empty();
 
   @override
   Stream<Map<String, String>> get opened => const Stream.empty();
@@ -38,11 +44,21 @@ class DeviceRegistration {
   final String platform;
 
   String? _registered;
+  StreamSubscription<String>? _changes;
 
   Future<void> register() async {
     try {
       final token = await source.token();
       if (token == null) return;
+      _changes ??= source.tokenChanges.listen(_register);
+      await _register(token);
+    } catch (_) {
+      // 다음 로그인 · 앱 시작 때 다시 등록한다
+    }
+  }
+
+  Future<void> _register(String token) async {
+    try {
       await api.registerToken(platform, token);
       _registered = token;
     } catch (_) {
@@ -51,6 +67,8 @@ class DeviceRegistration {
   }
 
   Future<void> unregister() async {
+    unawaited(_changes?.cancel());
+    _changes = null;
     try {
       final token = _registered ?? await source.token();
       if (token == null) return;
@@ -59,6 +77,33 @@ class DeviceRegistration {
       // 서버가 모르는 토큰은 FCM 응답으로 정리된다
     } finally {
       _registered = null;
+    }
+  }
+}
+
+/// 로그인 확인 전에 누른 알림은 들고 있다가 준비되면 연다 (먼저 열면 로딩 화면으로 되돌려져 목적지를 잃는다)
+class PushTapGate {
+  PushTapGate({required this.open});
+
+  final void Function(Map<String, String> data) open;
+
+  bool _ready = false;
+  Map<String, String>? _pending;
+
+  void tapped(Map<String, String> data) {
+    if (_ready) {
+      open(data);
+    } else {
+      _pending = data;
+    }
+  }
+
+  void ready(bool value) {
+    _ready = value;
+    final pending = _pending;
+    if (value && pending != null) {
+      _pending = null;
+      open(pending);
     }
   }
 }
