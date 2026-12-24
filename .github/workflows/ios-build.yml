@@ -1,0 +1,42 @@
+name: ios-build
+
+# Mac이 없어 iOS가 컴파일되는지는 여기서 확인한다. 서명하지 않으므로 Apple 계정 · 비밀값이 필요 없다
+on:
+  pull_request:
+    branches: [main]
+    paths: ['app/ios/**', 'app/pubspec.yaml', 'app/pubspec.lock', '.github/workflows/ios-build.yml']
+  push:
+    branches: [main, chore/ios-build-check]
+    paths: ['app/ios/**', 'app/pubspec.yaml', 'app/pubspec.lock', '.github/workflows/ios-build.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: ios
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # 버전은 docs/decisions.md와 맞춤
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+
+      - run: flutter pub get
+
+      - name: 서명 없는 iOS 빌드
+        run: flutter build ios --release --no-codesign --dart-define=API_BASE_URL=https://example.invalid/api/v1
