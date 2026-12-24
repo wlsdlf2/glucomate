@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ['app/ios/**', 'app/pubspec.yaml', 'app/pubspec.lock', '.github/workflows/ios-build.yml']
   push:
-    branches: [main, chore/ios-build-check]
+    branches: [main]
     paths: ['app/ios/**', 'app/pubspec.yaml', 'app/pubspec.lock', '.github/workflows/ios-build.yml']
   workflow_dispatch:
 
