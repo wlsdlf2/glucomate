@@ -97,6 +97,15 @@ void main() {
     expect(_record('fasting', _data('FASTING'), input: '70').safetyNotice, isNull);
   });
 
+  test('300 이상이면 안전 안내를 더한다. 안내 알림의 글에는 수치가 없다', () {
+    final high = _record('fasting', _data('FASTING'), input: '300').safetyNotice!;
+
+    expect(high.data['type'], 'HIGH_NOTICE');
+    expect(high.data['value'], '300');
+    expect('${high.title} ${high.body}', isNot(contains('300')));
+    expect(_record('fasting', _data('FASTING'), input: '299').safetyNotice, isNull);
+  });
+
   test('같은 알림의 같은 버튼은 같은 멱등 키를 쓴다 (두 번 눌러도 한 건)', () {
     final first = _record('mealLow', _meal).body['clientRequestId'];
 
