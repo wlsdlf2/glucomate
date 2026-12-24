@@ -1,6 +1,6 @@
 # 개발자 계정 유형 문의문
 
-계정 비용을 내기 전에 보낸다. 배경은 `docs/ios-release.md` 0번. `[ ]`는 보내기 전에 채운다.
+계정 비용을 내기 전에 보낸다. 배경은 `docs/ios-release.md` 0번. `[이름]`은 보내기 전에 채운다.
 
 **보내기 전 확인:** 아래 설명이 실제 앱과 같아야 한다. 답변은 저장해 두고, 받은 뒤 `docs/ios-release.md`에 결과를 적는다.
 
@@ -16,14 +16,14 @@ Hello,
 I am planning to enroll in the Apple Developer Program from the Republic of Korea, and I would like to confirm the account type before paying.
 
 About the app:
-- A personal diary for people with type 2 diabetes or prediabetes to log blood glucose values, meals, exercise and medication checks. Users enter every value by hand.
+- A personal diary for people with type 2 diabetes or prediabetes to log blood glucose values, meals, exercise and medication checks. All values are typed in by the user, including values they read from their own meter or CGM; the app does not connect to any sensor or medical device.
 - It shows summaries of the user's own records and lets the user try small weekly lifestyle experiments. A character and in-app (non-purchasable) points reward the act of logging.
-- It does not diagnose, treat or predict anything, does not give dosage advice, does not read any sensor or medical device, and has no in-app purchases or ads.
+- It does not diagnose, treat or predict anything, does not give dosage advice, and has no in-app purchases or ads.
 - It collects health data entered by the user, with separate consent. Sign-in is through Kakao, Google and Apple.
 
 Questions:
 1. Under App Review Guideline 5.1.1(ix), may this app be submitted from an individual account, or must it be submitted by a legal entity?
-2. If a legal entity is required, is a Korean sole proprietorship (개인사업자) acceptable for organization enrollment?
+2. Your enrollment pages say that a sole proprietorship should enroll as an individual. If this app requires a legal entity, does that mean a Korean sole proprietorship (개인사업자) cannot publish it, and an incorporated company is needed?
 
 Thank you.
 [이름]
@@ -41,8 +41,8 @@ Hello,
 I am planning to create a Google Play developer account from the Republic of Korea and want to choose the correct account type.
 
 About the app:
-- A personal diary for people with type 2 diabetes or prediabetes to log blood glucose values, meals, exercise and medication checks, entered by hand.
-- No diagnosis, treatment, prediction or dosage advice. Not a medical device. No sensors, no in-app purchases, no ads.
+- A personal diary for people with type 2 diabetes or prediabetes to log blood glucose values, meals, exercise and medication checks. All values are typed in by the user.
+- No diagnosis, treatment, prediction or dosage advice. Not a medical device. No sensor or device connection, no in-app purchases, no ads.
 - In the health apps declaration it would likely be "Medical > Diseases and Conditions Management".
 
 Questions:
