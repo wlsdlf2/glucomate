@@ -288,3 +288,4 @@
 | 2026-12-24 | 배포 구성: 서버 한 대에 Docker Compose(Caddy · 앱 · PostgreSQL). 설계의 ECS · RDS 대신. 앱 ↔ DB는 내부 네트워크라 TLS(`sslmode=verify-full`) 없이 | 무료(Oracle Always Free)로 시작. DB 포트는 밖에 열지 않음 |
 | 2026-12-24 | 백업은 `pg_dump`를 gpg 공개키로 암호화, 14일 보관, VM 밖 복사는 rclone. 복원은 새 DB에 넣고 이름을 바꿈 | 서버가 털려도 백업 사본은 못 열게, 복원이 실패해도 지금 DB가 남게 |
 | 2026-12-24 | App Store와 Google Play에 함께 출시. Mac이 없어 iOS 컴파일은 CI(macOS 러너, 서명 없음)로 확인 | 사용자 결정. 공개 저장소라 러너 비용 없음 |
+| 2026-12-24 | `ios-build`는 app-ci와 달리 경로 필터(iOS 설정 · `pubspec`)를 두고 **필수 체크로 지정하지 않음** | macOS 빌드는 오래 걸림. Dart 코드는 app-ci가 확인하고, iOS 네이티브 빌드는 설정 · 의존성이 바뀔 때 깨짐 |
