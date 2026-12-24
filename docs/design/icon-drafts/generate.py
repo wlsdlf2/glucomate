@@ -60,21 +60,24 @@ class Canvas:
         (x0, y0), (x1, y1) = self.at((center[0] - w / 2, center[1] - h / 2)), self.at((center[0] + w / 2, center[1] + h / 2))
         self.draw.ellipse((x0, y0, x1, y1), fill=color)
 
-    def mallang(self, happy=False, outline=True):
+    def mallang(self, happy=False, outline=True, open_eyes=False):
+        """happy: 활짝 웃는 입. open_eyes면 눈은 평소 눈 그대로"""
         self.draw.polygon([self.at(p) for p in BODY], fill=WHITE)
         if outline:
             self.stroke(BODY, LINE, 2.4)
         self.draw.polygon([self.at(p) for p in LEAF_PATH], fill=LEAF)
         for x in (140, 210):
             self.oval((x, 220), 18, 10, BLUSH)
-        if happy:
+        if happy and not open_eyes:
             self.stroke(list(quad((149, 207), (156, 198), (163, 207))), INK, 4)
             self.stroke(list(quad((187, 207), (194, 198), (201, 207))), INK, 4)
-            self.draw.polygon([self.at(p) for p in quad((166, 216), (175, 229), (184, 216))], fill=INK)
         else:
             for x in (156, 194):
                 self.oval((x, 206), 12, 14, INK)
                 self.oval((x + 2, 204), 4, 4, WHITE)
+        if happy:
+            self.draw.polygon([self.at(p) for p in quad((166, 216), (175, 229), (184, 216))], fill=INK)
+        else:
             self.stroke(list(quad((168, 218), (175, 225), (182, 218))), INK, 3.6)
 
     def star(self, center, radius, tilt=0):
@@ -101,7 +104,7 @@ def b_room():
     c = Canvas(WALL)
     c.draw.rectangle((0, 690 * SS, SIZE * SS, SIZE * SS), fill=FLOOR)
     c.place(640, (512, 535))
-    c.mallang(happy=True)
+    c.mallang(happy=True, open_eyes=True)
     return c.done()
 
 
