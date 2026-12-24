@@ -1,14 +1,14 @@
 import 'package:uuid/uuid.dart';
 
 import '../outbox/outbox.dart';
+import '../write/records_api.dart';
 
 /// 알림 버튼의 순수 규칙 (기능 명세 F-07). 알림 제목 · 본문에는 혈당 수치를 넣지 않는다.
 
-/// 알림 버튼에서 저장할 수 있는 공복 혈당 범위 · 낮은 수치 기준 (앱을 열지 않고 판단해야 해서 앱에도 둔다). 서버 설정값
-/// `glucomate.glucose.min-mg-dl` · `max-mg-dl` · `glucomate.safety.low-threshold`를 바꾸면 여기도 바꾼다
+/// 알림 버튼에서 저장할 수 있는 공복 혈당 범위 (앱을 열지 않고 판단해야 해서 앱에도 둔다). 서버 설정값
+/// `glucomate.glucose.min-mg-dl` · `max-mg-dl`을 바꾸면 여기도 바꾼다. 안전 안내 기준은 [SafetyNotice]
 const _minValue = 20;
 const _maxValue = 600;
-const _lowThreshold = 70;
 final _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
 enum AlarmButton {
@@ -81,7 +81,7 @@ final class ActionRecord extends ActionOutcome {
   /// 알림 응답 (`POST /notifications/{id}/responses`)
   final String response;
 
-  /// 낮은 수치면 앱을 열지 않아 안내 화면이 안 보이므로 알림을 한 번 더 보낸다
+  /// 낮거나 매우 높은 수치면 앱을 열지 않아 안내 화면이 안 보이므로 알림을 한 번 더 보낸다
   final LocalAlarm? safetyNotice;
 }
 
@@ -156,13 +156,21 @@ ActionOutcome? outcomeOfAction(String actionId, Map<String, String> data, {Strin
         kind: OutboxKind.glucose,
         response: 'OPENED',
         body: {'clientRequestId': key, 'valueMgDl': value, 'measuredAt': now, 'context': 'FASTING', 'recordedAt': now},
-        safetyNotice: value < _lowThreshold
-            ? LocalAlarm(
-                title: '낮은 수치 안내',
-                body: '눌러서 지금 할 수 있는 일을 확인해 주세요',
-                data: {'type': 'LOW_NOTICE', 'value': '$value', 'measuredAt': now},
-              )
-            : null,
+        safetyNotice: _safetyAlarm(value, now),
       );
   }
+}
+
+LocalAlarm? _safetyAlarm(int value, String measuredAt) {
+  final (type, title) = switch (SafetyNotice.forValue(value)) {
+    SafetyNotice.low => ('LOW_NOTICE', '낮은 수치 안내'),
+    SafetyNotice.veryHigh => ('HIGH_NOTICE', '높은 수치 안내'),
+    null => (null, null),
+  };
+  if (type == null) return null;
+  return LocalAlarm(
+    title: title!,
+    body: '눌러서 지금 할 수 있는 일을 확인해 주세요',
+    data: {'type': type, 'value': '$value', 'measuredAt': measuredAt},
+  );
 }

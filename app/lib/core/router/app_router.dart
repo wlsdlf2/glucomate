@@ -87,17 +87,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         redirect: (context, state) => insightIdOf(state.pathParameters['id']) == null ? Routes.insight : null,
         builder: (context, state) => InsightDetailScreen(id: insightIdOf(state.pathParameters['id'])!),
       ),
-      // 알림에서 낮은 수치를 적었을 때 보내는 안내 알림을 누르면
-      GoRoute(
-        path: '/safety/low',
-        redirect: (context, state) => state.extra is GlucoseSaved ? null : Routes.today,
-        builder: (context, state) => SafetyNoticeScreen(
-          notice: SafetyNotice.low,
-          saved: state.extra! as GlucoseSaved,
-          onAgain: () => context.go(WriteRoutes.glucose),
-          onDone: () => context.go(Routes.today),
+      // 알림에서 낮거나 매우 높은 수치를 적었을 때 보내는 안내 알림을 누르면
+      for (final (path, notice) in const [
+        ('/safety/low', SafetyNotice.low),
+        ('/safety/very-high', SafetyNotice.veryHigh),
+      ])
+        GoRoute(
+          path: path,
+          redirect: (context, state) => state.extra is GlucoseSaved ? null : Routes.today,
+          builder: (context, state) => SafetyNoticeScreen(
+            notice: notice,
+            saved: state.extra! as GlucoseSaved,
+            onAgain: () => context.go(WriteRoutes.glucose),
+            onDone: () => context.go(Routes.today),
+          ),
         ),
-      ),
       GoRoute(
         path: WriteRoutes.glucose,
         builder: (context, state) => GlucoseWriteScreen(
