@@ -123,23 +123,26 @@ def d_face():
     return c.done()
 
 
-ICONS = {"a-blue": a_blue(), "b-room": b_room(), "c-star": c_star(), "d-face": d_face()}
-
-
 def rounded(icon, size):
     mask = Image.new("L", (size * SS, size * SS), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, size * SS - 1, size * SS - 1), radius=size * SS * 0.23, fill=255)
     return icon.resize((size, size), Image.LANCZOS), mask.resize((size, size), Image.LANCZOS)
 
 
-sheet = Image.new("RGB", (1560, 640), "#8A93A6")
-label = ImageDraw.Draw(sheet)
-font = ImageFont.load_default(size=40)
-for i, (name, icon) in enumerate(ICONS.items()):
-    icon.save(OUT / f"{name}.png")
-    x = 40 + i * 380
-    label.text((x, 30), name[0].upper(), fill=WHITE, font=font)
-    for size, pos in ((340, (x, 90)), (144, (x, 460)), (72, (x + 190, 500))):
-        image, mask = rounded(icon, size)
-        sheet.paste(image, pos, mask)
-sheet.save(OUT / "preview.png")
+def main():
+    icons = {"a-blue": a_blue(), "b-room": b_room(), "c-star": c_star(), "d-face": d_face()}
+    sheet = Image.new("RGB", (1560, 640), "#8A93A6")
+    label = ImageDraw.Draw(sheet)
+    font = ImageFont.load_default(size=40)
+    for i, (name, icon) in enumerate(icons.items()):
+        icon.save(OUT / f"{name}.png")
+        x = 40 + i * 380
+        label.text((x, 30), name[0].upper(), fill=WHITE, font=font)
+        for size, pos in ((340, (x, 90)), (144, (x, 460)), (72, (x + 190, 500))):
+            image, mask = rounded(icon, size)
+            sheet.paste(image, pos, mask)
+    sheet.save(OUT / "preview.png")
+
+
+if __name__ == "__main__":
+    main()
