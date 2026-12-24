@@ -58,8 +58,8 @@ class NotificationSettings {
   final List<ReducedAlarm> reduced;
 }
 
-/// 낮은 수치 안내 알림의 값. 수치는 로그에 남지 않게 경로가 아니라 화면 이동의 extra로 넘긴다
-GlucoseSaved? lowSavedFrom(Map<String, String> data) {
+/// 안전 안내 알림의 값. 수치는 로그에 남지 않게 경로가 아니라 화면 이동의 extra로 넘긴다
+GlucoseSaved? noticeSavedFrom(Map<String, String> data) {
   final value = int.tryParse(data['value'] ?? '');
   final at = DateTime.tryParse(data['measuredAt'] ?? '');
   return value == null || at == null ? null : GlucoseSaved(valueMgDl: value, measuredAt: at.toUtc());
@@ -69,7 +69,9 @@ GlucoseSaved? lowSavedFrom(Map<String, String> data) {
 String pushRouteFor(Map<String, String> data) {
   switch (data['type']) {
     case 'LOW_NOTICE':
-      return lowSavedFrom(data) == null ? '/today' : '/safety/low';
+      return noticeSavedFrom(data) == null ? '/today' : '/safety/low';
+    case 'HIGH_NOTICE':
+      return noticeSavedFrom(data) == null ? '/today' : '/safety/very-high';
     case 'FASTING':
       return '/write/glucose?context=FASTING';
     case 'POST_MEAL':
