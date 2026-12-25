@@ -4,6 +4,8 @@
 
 **보내기 전 확인:** 아래 설명이 실제 앱과 같아야 한다. 답변은 저장해 두고, 받은 뒤 `docs/ios-release.md`에 결과를 적는다.
 
+아래는 영문 초안이다. 2026-12-25에는 같은 내용을 한국어로 옮겨 보냈다.
+
 ## Apple
 
 보내는 곳: [Apple Developer 문의](https://developer.apple.com/contact/) → Membership and Account (Apple 계정 로그인 필요, 가입비를 내기 전에도 문의 가능)
@@ -31,7 +33,7 @@ Thank you.
 
 ## Google Play
 
-보내는 곳: [Play Console 고객센터](https://support.google.com/googleplay/android-developer/) → 문의하기
+보내는 곳: [계정이 없는 사람용 문의 양식](https://support.google.com/googleplay/android-developer/gethelp) (Google 계정 로그인) → 신규 개발자 → 개발자 계정 만들기
 
 **제목:** Is an organization account required for a blood glucose diary app? (Korea)
 
@@ -58,5 +60,5 @@ Thank you.
 
 | 스토어 | 보낸 날 | 답변 요약 |
 | --- | --- | --- |
-| Apple | | |
-| Google Play | | |
+| Apple | 2026-12-25 (케이스 ID 103053383473) | |
+| Google Play | 2026-12-25 | |
