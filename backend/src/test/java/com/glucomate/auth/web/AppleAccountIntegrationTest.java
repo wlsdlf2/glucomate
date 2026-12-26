@@ -1,0 +1,131 @@
+package com.glucomate.auth.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.glucomate.auth.apple.AppleGrants;
+import com.glucomate.auth.apple.AppleNotification;
+import com.glucomate.auth.apple.AppleNotificationVerifier;
+import com.glucomate.support.IntegrationTest;
+import com.jayway.jsonpath.JsonPath;
+
+@IntegrationTest
+@AutoConfigureMockMvc
+@DisplayName("Apple 계정 연결")
+class AppleAccountIntegrationTest {
+
+	@Autowired
+	MockMvc mockMvc;
+
+	@Autowired
+	JdbcClient jdbc;
+
+	@MockitoBean
+	AppleGrants grants;
+
+	@MockitoBean
+	AppleNotificationVerifier notifications;
+
+	@Test
+	@DisplayName("authorizationCode를 보내면 암호화한 토큰을 저장하고, 탈퇴하면 폐기를 요청한다")
+	void storesAndRevokes() throws Exception {
+		var user = "fake-" + UUID.randomUUID();
+		when(grants.exchange("the-code", user)).thenReturn(Optional.of("encrypted-1"));
+
+		var access = JsonPath.<String>read(login(user, "the-code"), "$.accessToken");
+		assertThat(storedToken(user)).contains("encrypted-1");
+
+		mockMvc.perform(delete("/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + access))
+			.andExpect(status().isNoContent());
+		verify(grants).revoke("encrypted-1");
+	}
+
+	@Test
+	@DisplayName("authorizationCode가 없으면 교환하지 않는다")
+	void withoutCode() throws Exception {
+		var user = "fake-" + UUID.randomUUID();
+
+		login(user, null);
+
+		verify(grants, never()).exchange(anyString(), anyString());
+		assertThat(storedToken(user)).isEmpty();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "consent-revoked", "account-deleted", "account-delete" })
+	@DisplayName("동의 철회 · 계정 삭제 알림이 오면 로그아웃되고 저장한 토큰을 지운다. 계정은 남는다")
+	void notificationSignsOut(String type) throws Exception {
+		var user = "fake-" + UUID.randomUUID();
+		when(grants.exchange("the-code", user)).thenReturn(Optional.of("encrypted-1"));
+		var refresh = JsonPath.<String>read(login(user, "the-code"), "$.refreshToken");
+		when(notifications.verify("signed")).thenReturn(Optional.of(new AppleNotification(type, user)));
+
+		notify("signed").andExpect(status().isOk());
+
+		mockMvc.perform(post("/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"refreshToken\": \"" + refresh + "\"}")).andExpect(status().isUnauthorized());
+		assertThat(storedToken(user)).isEmpty();
+		assertThat(accounts(user)).isOne();
+	}
+
+	@Test
+	@DisplayName("검증하지 못한 알림은 401이다")
+	void badNotification() throws Exception {
+		when(notifications.verify("forged")).thenReturn(Optional.empty());
+
+		notify("forged").andExpect(status().isUnauthorized());
+	}
+
+	private org.springframework.test.web.servlet.ResultActions notify(String payload) throws Exception {
+		return mockMvc.perform(post("/auth/apple/notifications").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"payload\": \"" + payload + "\"}"));
+	}
+
+	private String login(String socialToken, String code) throws Exception {
+		var extra = code == null ? "" : ", \"authorizationCode\": \"" + code + "\"";
+		return mockMvc
+			.perform(post("/auth/apple/login").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"socialToken\": \"" + socialToken + "\"" + extra + "}"))
+			.andExpect(status().isOk())
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+	}
+
+	private Optional<String> storedToken(String user) {
+		return jdbc.sql(
+				"select apple_refresh_token from auth_accounts where provider_user_id = :id and apple_refresh_token is not null")
+			.param("id", user)
+			.query(String.class)
+			.optional();
+	}
+
+	private int accounts(String user) {
+		return jdbc.sql("select count(*) from auth_accounts where provider_user_id = :id")
+			.param("id", user)
+			.query(Integer.class)
+			.single();
+	}
+
+}
