@@ -33,6 +33,7 @@ class SafetyNoticeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final copy = _copy[notice]!;
+    final steps = notice == SafetyNotice.low ? _lowSteps(saved.valueMgDl) : copy.steps;
     final measuredAt = ref.watch(localTimeProvider)(saved.measuredAt);
 
     return Scaffold(
@@ -68,7 +69,7 @@ class SafetyNoticeScreen extends ConsumerWidget {
                       decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(GmRadius.lg)),
                       child: Column(
                         children: [
-                          for (final (i, step) in copy.steps.indexed) ...[
+                          for (final (i, step) in steps.indexed) ...[
                             if (i > 0) Divider(height: 1, color: c.bg),
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: GmSpace.s4),
@@ -97,13 +98,11 @@ class SafetyNoticeScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (notice == SafetyNotice.low) ...[
-                GmButton.emergency(
-                  label: '119에 전화하기',
-                  onPressed: () => launchUrl(Uri(scheme: 'tel', path: '119')),
-                ),
-                const SizedBox(height: GmSpace.s3),
-              ],
+              GmButton.emergency(
+                label: '119에 전화하기',
+                onPressed: () => launchUrl(Uri(scheme: 'tel', path: '119')),
+              ),
+              const SizedBox(height: GmSpace.s3),
               Row(
                 children: [
                   Expanded(
@@ -131,14 +130,23 @@ class _Copy {
   final List<String> steps;
 }
 
-/// 의료 검토 대상 문구 (docs/decisions.md). 쓰지 않는 말: 예측 · 치료 · 개선 효과 · 위험해요 · 비정상 · 약 용량 · 복용 지시
+/// 의료 검토 대상 문구 (docs/medical-review.md). 쓰지 않는 말: 예측 · 치료 · 개선 효과 · 위험해요 · 비정상 · 약 용량 · 복용 지시
+const _cannotEat = '의식이 흐리거나 스스로 먹기 어려우면 바로 119에 연락하세요. 주변 사람은 음식이나 음료를 먹이지 마세요.';
+
+const _lowFollowUp = [
+  '의료진에게 들은 저혈당 대처 방법이 있다면 그대로 따라주세요.',
+  '들은 방법이 없고 삼킬 수 있다면, 당분 15g(예: 주스 반 컵, 120mL)을 드세요.',
+  '15분 뒤 다시 재고, 여전히 ${SafetyNotice.lowThreshold} 미만이면 한 번 더 드세요.',
+];
+
+/// 매우 낮은 값(glucomate.safety.very-low-threshold 미만)이면 119 안내를 먼저 보여 준다
+List<String> _lowSteps(int valueMgDl) =>
+    valueMgDl < SafetyNotice.veryLowThreshold ? [_cannotEat, ..._lowFollowUp] : [..._lowFollowUp, _cannotEat];
+
 const _copy = {
-  SafetyNotice.low: _Copy('평소보다 많이 낮은 수치예요.\n지금 몸 상태를 먼저 살펴주세요.', [
-    '의료진에게 들은 저혈당 대처 방법이 있다면 그대로 따라주세요.',
-    '잘못 잰 것 같으면 손을 씻고 다시 재보세요.',
-    '어지럽거나 식은땀이 나는 등 증상이 심하면 주변에 알리고 도움을 요청하세요.',
-  ]),
+  SafetyNotice.low: _Copy('평소보다 많이 낮은 수치예요.\n지금 몸 상태를 먼저 살펴주세요.', []),
   SafetyNotice.veryHigh: _Copy('평소보다 많이 높은 수치예요.\n잠시 뒤 다시 재 보세요.', [
+    '의식이 흐려지거나, 토하기를 반복하거나, 숨쉬기 힘들면 바로 119에 연락하세요.',
     '잘못 잰 것 같으면 손을 씻고 다시 재보세요.',
     '의료진에게 들은 고혈당 대처 방법이 있다면 그대로 따라주세요.',
     '높은 수치가 계속되거나 몸이 많이 불편하면 의료진과 상담하세요.',

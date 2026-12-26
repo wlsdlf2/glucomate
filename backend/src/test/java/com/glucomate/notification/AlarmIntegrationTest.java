@@ -219,7 +219,7 @@ class AlarmIntegrationTest {
 
 			assertThat(pushes.sentTo(device)).anySatisfy(m -> {
 				assertThat(m.get("type")).isEqualTo("MEDICATION");
-				assertThat(m.title()).isEqualTo("취침 전 약 챙길 시간이에요");
+				assertThat(m.title()).isEqualTo("등록한 취침 전 복약 시간이에요");
 				assertThat(m.title() + m.body()).doesNotContain("혈압약");
 				assertThat(m.get("scheduleId")).isNotNull();
 			});
