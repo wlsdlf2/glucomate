@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/clock.dart';
+import '../../core/theme/gm_tokens.dart';
 import '../../core/widgets/gm_choice_chip.dart';
 import '../../core/widgets/gm_text_field.dart';
 import '../medication/medication.dart';
@@ -195,7 +196,7 @@ class _MealWriteScreenState extends ConsumerState<MealWriteScreen> {
               ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: GmSpace.s4),
         GmTextField(key: const Key('meal-menu'), controller: _menu, label: '메뉴', hint: '예: 김치찌개, 흰쌀밥'),
         if (favorites.isNotEmpty) ...[
           const WriteLabel('자주 먹는 메뉴'),

@@ -59,6 +59,7 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
               children: [
                 Expanded(
                   child: ListView(
+                    padding: const EdgeInsets.only(top: GmSpace.s4),
                     children: [
                       Text('탈퇴하면 모든 기록이 바로 지워져요', style: GmText.title.copyWith(color: c.ink)),
                       const SizedBox(height: GmSpace.s2),
