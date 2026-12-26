@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/features/write/records_api.dart';
 import 'package:glucomate/features/write/safety_notice_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/screen_harness.dart';
 
