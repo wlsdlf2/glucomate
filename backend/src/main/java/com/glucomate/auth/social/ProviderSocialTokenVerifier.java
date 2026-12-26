@@ -1,6 +1,10 @@
 package com.glucomate.auth.social;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
+import java.util.HexFormat;
 import java.util.Optional;
 import java.util.Set;
 
@@ -27,7 +31,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * 실제 소셜 토큰 검증. 다른 앱이 받은 토큰으로 로그인하지 못하게 카카오는 앱 ID를, Google · Apple은 ID 토큰의 대상(aud)을
- * 확인한다. 토큰 · 소셜 사용자 ID는 로그에 남기지 않는다.
+ * 확인한다. ID 토큰은 nonce가 앱이 보낸 값의 SHA-256인지도 확인해, 토큰만 빼낸 사람이 다시 쓰지 못하게 한다. 토큰 · 소셜 사용자 ID는 로그에 남기지 않는다.
  */
 public class ProviderSocialTokenVerifier implements SocialTokenVerifier {
 
@@ -60,11 +64,11 @@ public class ProviderSocialTokenVerifier implements SocialTokenVerifier {
 	}
 
 	@Override
-	public Optional<String> verify(SocialProvider provider, String socialToken) {
+	public Optional<String> verify(SocialProvider provider, String socialToken, String rawNonce) {
 		return switch (provider) {
 			case KAKAO -> verifyKakao(socialToken);
-			case GOOGLE -> verifyIdToken(SocialProvider.GOOGLE, google, socialToken);
-			case APPLE -> verifyIdToken(SocialProvider.APPLE, apple, socialToken);
+			case GOOGLE -> verifyIdToken(SocialProvider.GOOGLE, google, socialToken, rawNonce);
+			case APPLE -> verifyIdToken(SocialProvider.APPLE, apple, socialToken, rawNonce);
 		};
 	}
 
@@ -92,9 +96,29 @@ public class ProviderSocialTokenVerifier implements SocialTokenVerifier {
 		}
 	}
 
-	private Optional<String> verifyIdToken(SocialProvider provider, NimbusJwtDecoder decoder, String idToken) {
+	/** 서버가 authorizationCode를 바꿔 Apple에서 직접 받은 ID 토큰. 앱을 거치지 않아 nonce를 보지 않는다 */
+	public Optional<String> verifyExchangedAppleToken(String idToken) {
+		return decode(SocialProvider.APPLE, apple, idToken).flatMap(ProviderSocialTokenVerifier::subject);
+	}
+
+	private Optional<String> verifyIdToken(SocialProvider provider, NimbusJwtDecoder decoder, String idToken,
+			String rawNonce) {
+		return decode(provider, decoder, idToken).filter(jwt -> {
+			var matches = rawNonce != null && !rawNonce.isBlank() && sha256(rawNonce).equals(jwt.getClaimAsString("nonce"));
+			if (!matches) {
+				log.warn("ID 토큰 거절 provider={} error=nonce", provider);
+			}
+			return matches;
+		}).flatMap(ProviderSocialTokenVerifier::subject);
+	}
+
+	private static Optional<String> subject(Jwt jwt) {
+		return Optional.ofNullable(jwt.getSubject()).filter(subject -> !subject.isBlank());
+	}
+
+	private Optional<Jwt> decode(SocialProvider provider, NimbusJwtDecoder decoder, String idToken) {
 		try {
-			return Optional.ofNullable(decoder.decode(idToken).getSubject()).filter(subject -> !subject.isBlank());
+			return Optional.of(decoder.decode(idToken));
 		}
 		catch (BadJwtException e) {
 			log.warn("ID 토큰 거절 provider={} error={}", provider, e.getClass().getSimpleName());
@@ -103,6 +127,16 @@ public class ProviderSocialTokenVerifier implements SocialTokenVerifier {
 		catch (JwtException e) {
 			// 토큰이 아니라 확인하는 쪽의 실패 (공개 키를 못 받음)
 			throw unavailable(provider, e);
+		}
+	}
+
+	private static String sha256(String value) {
+		try {
+			var digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+			return HexFormat.of().formatHex(digest);
+		}
+		catch (NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e);
 		}
 	}
 

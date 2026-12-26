@@ -11,13 +11,14 @@ class AuthApi {
   final Dio _authed;
 
   /// 개발용 가짜 토큰(`fake-{id}`)은 kakao 경로로 보낸다 (서버는 local · dev에서만 받음)
-  Future<Tokens> login(String socialToken, {String provider = 'kakao', String? authorizationCode}) => callApi(() async {
-    final response = await _plain.post<Map<String, dynamic>>(
-      '/auth/$provider/login',
-      data: {'socialToken': socialToken, 'authorizationCode': ?authorizationCode},
-    );
-    return _tokens(response.data!);
-  });
+  Future<Tokens> login(String socialToken, {String provider = 'kakao', String? nonce, String? authorizationCode}) =>
+      callApi(() async {
+        final response = await _plain.post<Map<String, dynamic>>(
+          '/auth/$provider/login',
+          data: {'socialToken': socialToken, 'nonce': ?nonce, 'authorizationCode': ?authorizationCode},
+        );
+        return _tokens(response.data!);
+      });
 
   Future<Tokens> refresh(String refreshToken) => callApi(() async {
     final response = await _plain.post<Map<String, dynamic>>('/auth/refresh', data: {'refreshToken': refreshToken});

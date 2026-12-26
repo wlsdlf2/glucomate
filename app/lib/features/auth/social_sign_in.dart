@@ -6,6 +6,7 @@ import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../core/config/app_config.dart';
+import 'login_nonce.dart';
 
 /// 이름이 곧 서버 로그인 경로 (`/auth/{name}/login`)
 enum SocialProvider { kakao, google, apple }
@@ -27,22 +28,25 @@ abstract interface class KakaoGateway {
 }
 
 abstract interface class GoogleGateway {
-  /// Google ID 토큰. 취소하면 [SignInCancelled]
-  Future<String> idToken();
+  /// Google ID 토큰과 nonce. 취소하면 [SignInCancelled]
+  Future<SocialCredential> credential();
 
   Future<void> logout();
 }
 
 /// 서버에 보낼 값. [authorizationCode]는 Apple만 (탈퇴할 때 서버가 폐기할 토큰을 받는 데 씀)
 class SocialCredential {
-  const SocialCredential(this.token, {this.authorizationCode});
+  const SocialCredential(this.token, {this.authorizationCode, this.nonce});
 
   final String token;
+
+  /// ID 토큰을 쓰는 Google · Apple만
+  final String? nonce;
   final String? authorizationCode;
 }
 
 abstract interface class AppleGateway {
-  /// Apple identity token과 authorizationCode. 취소하면 [SignInCancelled]
+  /// Apple identity token, nonce, authorizationCode. 취소하면 [SignInCancelled]
   Future<SocialCredential> credential();
 }
 
@@ -66,7 +70,7 @@ class SdkSocialSignIn implements SocialSignIn {
     try {
       return await switch (provider) {
         SocialProvider.kakao => _kakaoToken().then(SocialCredential.new),
-        SocialProvider.google => _google.idToken().then(SocialCredential.new),
+        SocialProvider.google => _google.credential(),
         SocialProvider.apple => _apple.credential(),
       };
     } on SignInCancelled {
@@ -130,22 +134,25 @@ class KakaoSdkGateway implements KakaoGateway {
 class GoogleSdkGateway implements GoogleGateway {
   Future<void>? _initialized;
 
+  /// 플러그인이 nonce를 initialize에서 한 번만 받으므로 앱을 켤 때마다 하나
+  static final _nonce = LoginNonce.generate();
+
   /// initialize는 한 번만. 실패하면 다음에 다시 한다
   Future<void> _initialize() => _initialized ??= GoogleSignIn.instance
-      .initialize(serverClientId: AppConfig.googleServerClientId)
+      .initialize(serverClientId: AppConfig.googleServerClientId, nonce: _nonce.hashed)
       .onError((Object e, StackTrace s) {
         _initialized = null;
         return Future<void>.error(e, s);
       });
 
   @override
-  Future<String> idToken() async {
+  Future<SocialCredential> credential() async {
     await _initialize();
     try {
       final account = await GoogleSignIn.instance.authenticate();
       final token = account.authentication.idToken;
       if (token == null) throw StateError('Google ID 토큰이 없습니다');
-      return token;
+      return SocialCredential(token, nonce: _nonce.raw);
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) throw const SignInCancelled();
       rethrow;
@@ -163,11 +170,12 @@ class GoogleSdkGateway implements GoogleGateway {
 class AppleSdkGateway implements AppleGateway {
   @override
   Future<SocialCredential> credential() async {
+    final nonce = LoginNonce.generate();
     try {
-      final apple = await SignInWithApple.getAppleIDCredential(scopes: []);
+      final apple = await SignInWithApple.getAppleIDCredential(scopes: [], nonce: nonce.hashed);
       final token = apple.identityToken;
       if (token == null) throw StateError('Apple ID 토큰이 없습니다');
-      return SocialCredential(token, authorizationCode: apple.authorizationCode);
+      return SocialCredential(token, authorizationCode: apple.authorizationCode, nonce: nonce.raw);
     } on SignInWithAppleAuthorizationException catch (e) {
       if (e.code == AuthorizationErrorCode.canceled) throw const SignInCancelled();
       rethrow;

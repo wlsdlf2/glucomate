@@ -63,7 +63,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       try {
         await ref
             .read(sessionProvider)
-            .signIn(credential.token, provider: provider.name, authorizationCode: credential.authorizationCode);
+            .signIn(
+              credential.token,
+              provider: provider.name,
+              nonce: credential.nonce,
+              authorizationCode: credential.authorizationCode,
+            );
       } on ApiException {
         // SDK에 로그인이 남으면 다음에 계정을 고를 수 없다
         unawaited(ref.read(socialSignInProvider).signOut());

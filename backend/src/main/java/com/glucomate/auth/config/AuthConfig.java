@@ -17,7 +17,6 @@ import com.glucomate.auth.apple.AppleClientSecret;
 import com.glucomate.auth.apple.AppleGrants;
 import com.glucomate.auth.apple.AppleNotificationVerifier;
 import com.glucomate.auth.apple.TokenCipher;
-import com.glucomate.auth.domain.SocialProvider;
 import com.glucomate.auth.domain.RefreshTokenPolicy;
 import com.glucomate.auth.social.ProviderSocialTokenVerifier;
 import com.glucomate.auth.token.AccessTokenIssuer;
@@ -71,7 +70,7 @@ class AuthConfig {
 		var client = RestClient.builder().requestFactory(factory).baseUrl(apple.baseUrl()).build();
 		return new AppleGrants(client, social.appleClientId(),
 				new AppleClientSecret(apple.teamId(), apple.keyId(), social.appleClientId(), apple.privateKey(), clock),
-				new TokenCipher(apple.tokenEncryptionKey()), idToken -> verifier.verify(SocialProvider.APPLE, idToken));
+				new TokenCipher(apple.tokenEncryptionKey()), verifier::verifyExchangedAppleToken);
 	}
 
 	@SuppressWarnings("removal")

@@ -8,12 +8,15 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.security.MessageDigest;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -61,6 +65,11 @@ class ProviderSocialTokenVerifierTest {
 
 	private static final String TOKEN_INFO = "https://kapi.test/v1/user/access_token_info";
 
+	private static final String RAW_NONCE = "raw-nonce";
+
+	/** SHA-256("raw-nonce"). 앱이 제공자에 넘기고 ID 토큰에 담기는 값 */
+	private static final String NONCE_CLAIM = sha256(RAW_NONCE);
+
 	private static final KeyPair KEY = rsa();
 
 	private final RestClient.Builder builder = RestClient.builder().baseUrl("https://kapi.test");
@@ -79,7 +88,7 @@ class ProviderSocialTokenVerifierTest {
 			.andExpect(header("Authorization", "Bearer kakao-token"))
 			.andRespond(withSuccess("{\"id\": 999, \"app_id\": 1234, \"expires_in\": 100}", MediaType.APPLICATION_JSON));
 
-		assertThat(verifier.verify(SocialProvider.KAKAO, "kakao-token")).contains("999");
+		assertThat(verifier.verify(SocialProvider.KAKAO, "kakao-token", null)).contains("999");
 		kakao.verify();
 	}
 
@@ -89,7 +98,7 @@ class ProviderSocialTokenVerifierTest {
 	void kakaoRejectsBody(String body) {
 		kakao.expect(requestTo(TOKEN_INFO)).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
 
-		assertThat(verifier.verify(SocialProvider.KAKAO, "kakao-token")).isEmpty();
+		assertThat(verifier.verify(SocialProvider.KAKAO, "kakao-token", null)).isEmpty();
 	}
 
 	@ParameterizedTest
@@ -98,7 +107,7 @@ class ProviderSocialTokenVerifierTest {
 	void kakaoRejectsToken(int status, CapturedOutput output) {
 		kakao.expect(requestTo(TOKEN_INFO)).andRespond(withStatus(HttpStatus.valueOf(status)));
 
-		assertThat(verifier.verify(SocialProvider.KAKAO, "secret-kakao-token")).isEmpty();
+		assertThat(verifier.verify(SocialProvider.KAKAO, "secret-kakao-token", null)).isEmpty();
 		assertThat(output).doesNotContain("secret-kakao-token");
 	}
 
@@ -108,7 +117,7 @@ class ProviderSocialTokenVerifierTest {
 	void kakaoUnavailable(int status) {
 		kakao.expect(requestTo(TOKEN_INFO)).andRespond(withStatus(HttpStatus.valueOf(status)));
 
-		assertUnavailable(() -> verifier.verify(SocialProvider.KAKAO, "kakao-token"));
+		assertUnavailable(() -> verifier.verify(SocialProvider.KAKAO, "kakao-token", null));
 	}
 
 	@Test
@@ -120,15 +129,15 @@ class ProviderSocialTokenVerifierTest {
 				Clock.fixed(NOW, ZoneOffset.UTC));
 		var token = idToken(KEY, "https://accounts.google.com", CLIENT_ID, NOW.plusSeconds(600));
 
-		assertUnavailable(() -> unreachable.verify(SocialProvider.GOOGLE, token));
+		assertUnavailable(() -> unreachable.verify(SocialProvider.GOOGLE, token, RAW_NONCE));
 		assertUnavailable(() -> unreachable.verify(SocialProvider.APPLE,
-				idToken(KEY, APPLE_ISSUER, BUNDLE_ID, NOW.plusSeconds(600))));
+				idToken(KEY, APPLE_ISSUER, BUNDLE_ID, NOW.plusSeconds(600)), RAW_NONCE));
 	}
 
 	@Test
 	@DisplayName("Google: 발급자(iss)가 없는 토큰은 거절한다")
 	void googleWithoutIssuer() {
-		assertThat(verifier.verify(SocialProvider.GOOGLE, idToken(KEY, null, CLIENT_ID, NOW.plusSeconds(600))))
+		assertThat(verifier.verify(SocialProvider.GOOGLE, idToken(KEY, null, CLIENT_ID, NOW.plusSeconds(600)), RAW_NONCE))
 			.isEmpty();
 	}
 
@@ -143,7 +152,7 @@ class ProviderSocialTokenVerifierTest {
 	void googleOk(String issuer) {
 		var token = idToken(KEY, issuer, CLIENT_ID, NOW.plusSeconds(600));
 
-		assertThat(verifier.verify(SocialProvider.GOOGLE, token)).contains("social-user");
+		assertThat(verifier.verify(SocialProvider.GOOGLE, token, RAW_NONCE)).contains("social-user");
 	}
 
 	@Test
@@ -155,7 +164,7 @@ class ProviderSocialTokenVerifierTest {
 		assertThat(List.of(idToken(KEY, issuer, "other-client", later), idToken(KEY, "https://evil.test", CLIENT_ID, later),
 				idToken(KEY, issuer, CLIENT_ID, NOW.minusSeconds(120)), idToken(rsa(), issuer, CLIENT_ID, later),
 				"not-a-jwt"))
-			.allSatisfy(token -> assertThat(verifier.verify(SocialProvider.GOOGLE, token)).isEmpty());
+			.allSatisfy(token -> assertThat(verifier.verify(SocialProvider.GOOGLE, token, RAW_NONCE)).isEmpty());
 	}
 
 	@Test
@@ -163,14 +172,14 @@ class ProviderSocialTokenVerifierTest {
 	void appleOk() {
 		var token = idToken(KEY, APPLE_ISSUER, BUNDLE_ID, NOW.plusSeconds(600));
 
-		assertThat(verifier.verify(SocialProvider.APPLE, token)).contains("social-user");
+		assertThat(verifier.verify(SocialProvider.APPLE, token, RAW_NONCE)).contains("social-user");
 	}
 
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("badAppleTokens")
 	@DisplayName("Apple: 대상 · 발급자가 다르거나, 만료됐거나, 서명이 다르거나, JWT가 아니면 거절한다")
 	void appleRejects(String reason, String token) {
-		assertThat(verifier.verify(SocialProvider.APPLE, token)).isEmpty();
+		assertThat(verifier.verify(SocialProvider.APPLE, token, RAW_NONCE)).isEmpty();
 	}
 
 	private static Stream<Arguments> badAppleTokens() {
@@ -189,17 +198,59 @@ class ProviderSocialTokenVerifierTest {
 		var later = NOW.plusSeconds(600);
 
 		assertThat(verifier.verify(SocialProvider.APPLE,
-				idToken(KEY, "https://accounts.google.com", CLIENT_ID, later))).isEmpty();
-		assertThat(verifier.verify(SocialProvider.GOOGLE, idToken(KEY, APPLE_ISSUER, BUNDLE_ID, later))).isEmpty();
+				idToken(KEY, "https://accounts.google.com", CLIENT_ID, later), RAW_NONCE)).isEmpty();
+		assertThat(verifier.verify(SocialProvider.GOOGLE, idToken(KEY, APPLE_ISSUER, BUNDLE_ID, later), RAW_NONCE)).isEmpty();
+	}
+
+	@ParameterizedTest
+	@DisplayName("Google · Apple: ID 토큰의 nonce가 보낸 값의 SHA-256이 아니면 거절한다")
+	@EnumSource(value = SocialProvider.class, names = { "GOOGLE", "APPLE" })
+	void rejectsNonce(SocialProvider provider) {
+		var issuer = provider == SocialProvider.APPLE ? APPLE_ISSUER : "https://accounts.google.com";
+		var audience = provider == SocialProvider.APPLE ? BUNDLE_ID : CLIENT_ID;
+		var later = NOW.plusSeconds(600);
+		var token = idToken(KEY, issuer, audience, later);
+
+		assertThat(verifier.verify(provider, token, "other-nonce")).isEmpty();
+		assertThat(verifier.verify(provider, token, null)).isEmpty();
+		assertThat(verifier.verify(provider, token, NONCE_CLAIM)).isEmpty();
+		assertThat(verifier.verify(provider, idToken(KEY, issuer, audience, later, null), RAW_NONCE)).isEmpty();
+	}
+
+	@Test
+	@DisplayName("Apple 코드 교환으로 받은 ID 토큰은 nonce 없이 확인하되, 대상이 다르면 거절한다")
+	void appleExchangedToken() {
+		var later = NOW.plusSeconds(600);
+
+		assertThat(verifier.verifyExchangedAppleToken(idToken(KEY, APPLE_ISSUER, BUNDLE_ID, later, null)))
+			.contains("social-user");
+		assertThat(verifier.verifyExchangedAppleToken(idToken(KEY, APPLE_ISSUER, "other.app", later, null))).isEmpty();
+	}
+
+	private static String sha256(String value) {
+		try {
+			return HexFormat.of()
+				.formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+		}
+		catch (java.security.NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	private static String idToken(KeyPair key, String issuer, String audience, Instant expiresAt) {
+		return idToken(key, issuer, audience, expiresAt, NONCE_CLAIM);
+	}
+
+	private static String idToken(KeyPair key, String issuer, String audience, Instant expiresAt, String nonce) {
 		var jwk = new RSAKey.Builder((RSAPublicKey) key.getPublic()).privateKey(key.getPrivate()).build();
 		var encoder = new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(jwk)));
 		var claims = JwtClaimsSet.builder()
 			.claims(all -> {
 				if (issuer != null) {
 					all.put("iss", issuer);
+				}
+				if (nonce != null) {
+					all.put("nonce", nonce);
 				}
 			})
 			.audience(List.of(audience))

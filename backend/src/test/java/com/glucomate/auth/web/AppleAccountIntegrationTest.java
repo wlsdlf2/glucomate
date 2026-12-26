@@ -22,11 +22,14 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.glucomate.auth.apple.AppleGrants;
 import com.glucomate.auth.apple.AppleNotification;
 import com.glucomate.auth.apple.AppleNotificationVerifier;
+import com.glucomate.auth.domain.SocialProvider;
+import com.glucomate.auth.social.SocialTokenVerifier;
 import com.glucomate.support.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 
@@ -43,6 +46,9 @@ class AppleAccountIntegrationTest {
 
 	@MockitoBean
 	AppleGrants grants;
+
+	@MockitoSpyBean
+	SocialTokenVerifier verifier;
 
 	@MockitoBean
 	AppleNotificationVerifier notifications;
@@ -110,6 +116,19 @@ class AppleAccountIntegrationTest {
 			.single()).isZero();
 		mockMvc.perform(post("/auth/refresh").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"refreshToken\": \"" + refresh + "\"}")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	@DisplayName("로그인 요청의 nonce를 토큰 검증에 넘긴다")
+	void passesNonce() throws Exception {
+		var user = UUID.randomUUID().toString();
+
+		mockMvc
+			.perform(post("/auth/apple/login").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"socialToken\": \"fake-" + user + "\", \"nonce\": \"raw-nonce\"}"))
+			.andExpect(status().isOk());
+
+		verify(verifier).verify(SocialProvider.APPLE, "fake-" + user, "raw-nonce");
 	}
 
 	@Test
