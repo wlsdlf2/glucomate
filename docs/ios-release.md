@@ -23,7 +23,7 @@
 | --- | --- |
 | Apple 로그인 | 서버 토큰 검증, iOS 앱 버튼, entitlement. 버튼의 Apple 로고는 출시 전에 |
 | 탈퇴 때 Apple 토큰 폐기 | 됨. 키(`APPLE_*`, `deploy/.env.example`)를 넣어야 동작 |
-| Apple 알림 수신 주소 | `https://{도메인}/api/v1/auth/apple/notifications`. 계정 삭제 알림에도 데이터는 지우지 않음(결정 필요) |
+| Apple 알림 수신 주소 | `https://{도메인}/api/v1/auth/apple/notifications`. Apple 계정 삭제 알림이 오면 데이터를 지우고, 연결 해제 알림은 로그아웃만 |
 | 아이폰 전용 | 됨 |
 | 개인정보 매니페스트 | `ios/Runner/PrivacyInfo.xcprivacy` (`docs/store/data-safety.md`와 같게) . 제출 전에 Xcode의 Privacy Report로 플러그인 매니페스트까지 합친 결과를 확인 |
 | 약관 · 처리방침 | 게시 주소가 정해지면 빌드 값으로 넣으면 앱에 링크가 보임 |
