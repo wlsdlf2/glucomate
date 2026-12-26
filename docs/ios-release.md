@@ -17,14 +17,21 @@
 
 ## 1. 계정 없이 할 수 있는 것
 
-| 작업 | 내용 |
+2026-12-26에 만든 것. **실제 Apple 키 · iPhone으로는 확인하지 않았다.**
+
+| 작업 | 상태 |
 | --- | --- |
-| Apple 로그인 | 외부 로그인(카카오 · Google)을 쓰면 동등한 선택지가 필요 (지침 4.8). 서버 토큰 검증과 앱 버튼 |
-| 탈퇴 때 Apple 토큰 폐기 | Apple 로그인을 쓰면 REST API로 토큰을 폐기해야 함. 코드는 먼저, 실제 키는 계정 뒤 |
-| Apple 알림 수신 주소 | 한국 개발자는 Services ID를 등록할 때 서버 간 알림 주소 필요 |
-| 아이폰 전용으로 | 지금은 iPad 포함(`TARGETED_DEVICE_FAMILY = "1,2"`). 빼면 iPad 화면 · 스크린샷이 필요 없음 |
-| 개인정보 매니페스트 · 수출 규정 | `PrivacyInfo.xcprivacy`, 암호화(SQLCipher) 신고 항목 확인 |
-| 약관 · 처리방침 | Apple 로그인 추가, 앱 안 링크 (게시 뒤) |
+| Apple 로그인 | 서버 토큰 검증, iOS 앱 버튼, entitlement. 버튼의 Apple 로고는 출시 전에 |
+| 탈퇴 때 Apple 토큰 폐기 | 됨. 키(`APPLE_*`, `deploy/.env.example`)를 넣어야 동작 |
+| Apple 알림 수신 주소 | `https://{도메인}/api/v1/auth/apple/notifications`. 계정 삭제 알림에도 데이터는 지우지 않음(결정 필요) |
+| 아이폰 전용 | 됨 |
+| 개인정보 매니페스트 | `ios/Runner/PrivacyInfo.xcprivacy` (`docs/store/data-safety.md`와 같게) . 제출 전에 Xcode의 Privacy Report로 플러그인 매니페스트까지 합친 결과를 확인 |
+| 약관 · 처리방침 | 게시 주소가 정해지면 빌드 값으로 넣으면 앱에 링크가 보임 |
+
+### 암호화 수출 규정 (답은 직접 정한다)
+
+앱이 쓰는 암호화: HTTPS, 기기의 못 보낸 기록을 암호화하는 SQLCipher(AES-256), 키체인. 모두 표준 알고리즘이고 자체 알고리즘은 없다.
+App Store Connect의 암호화 질문(또는 `Info.plist`의 `ITSAppUsesNonExemptEncryption`)은 **법적 신고**라 값을 넣지 않았다. SQLCipher처럼 운영체제 밖의 표준 암호화를 담은 앱이 면제인지는 [Apple 안내](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations)를 보고 정한다.
 
 ## 2. Apple Developer 계정($99/년)이 있어야 하는 것
 
