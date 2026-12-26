@@ -2,6 +2,7 @@ package com.glucomate.auth.social;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
@@ -14,12 +15,15 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -162,16 +166,31 @@ class ProviderSocialTokenVerifierTest {
 		assertThat(verifier.verify(SocialProvider.APPLE, token)).contains("social-user");
 	}
 
-	@Test
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("badAppleTokens")
 	@DisplayName("Apple: 대상 · 발급자가 다르거나, 만료됐거나, 서명이 다르거나, JWT가 아니면 거절한다")
-	void appleRejects() {
+	void appleRejects(String reason, String token) {
+		assertThat(verifier.verify(SocialProvider.APPLE, token)).isEmpty();
+	}
+
+	private static Stream<Arguments> badAppleTokens() {
+		var later = NOW.plusSeconds(600);
+		return Stream.of(arguments("다른 앱", idToken(KEY, APPLE_ISSUER, "other.app", later)),
+				arguments("다른 발급자", idToken(KEY, "https://accounts.google.com", BUNDLE_ID, later)),
+				arguments("발급자 없음", idToken(KEY, null, BUNDLE_ID, later)),
+				arguments("만료", idToken(KEY, APPLE_ISSUER, BUNDLE_ID, NOW.minusSeconds(120))),
+				arguments("다른 서명", idToken(rsa(), APPLE_ISSUER, BUNDLE_ID, later)),
+				arguments("JWT 아님", "not-a-jwt"));
+	}
+
+	@Test
+	@DisplayName("다른 제공자의 유효한 토큰은 거절한다")
+	void rejectsOtherProvidersToken() {
 		var later = NOW.plusSeconds(600);
 
-		assertThat(List.of(idToken(KEY, APPLE_ISSUER, "other.app", later),
-				idToken(KEY, "https://accounts.google.com", BUNDLE_ID, later), idToken(KEY, null, BUNDLE_ID, later),
-				idToken(KEY, APPLE_ISSUER, BUNDLE_ID, NOW.minusSeconds(120)),
-				idToken(rsa(), APPLE_ISSUER, BUNDLE_ID, later), "not-a-jwt"))
-			.allSatisfy(token -> assertThat(verifier.verify(SocialProvider.APPLE, token)).isEmpty());
+		assertThat(verifier.verify(SocialProvider.APPLE,
+				idToken(KEY, "https://accounts.google.com", CLIENT_ID, later))).isEmpty();
+		assertThat(verifier.verify(SocialProvider.GOOGLE, idToken(KEY, APPLE_ISSUER, BUNDLE_ID, later))).isEmpty();
 	}
 
 	private static String idToken(KeyPair key, String issuer, String audience, Instant expiresAt) {
