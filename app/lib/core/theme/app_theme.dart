@@ -26,6 +26,12 @@ ThemeData buildAppTheme(GmThemeId id) {
     colorScheme: scheme,
     scaffoldBackgroundColor: c.bg,
     fontFamily: GmText.sans,
+    appBarTheme: AppBarThemeData(
+      backgroundColor: c.bg,
+      foregroundColor: c.ink,
+      scrolledUnderElevation: 0,
+      titleTextStyle: GmText.title.copyWith(color: c.ink),
+    ),
     textTheme: TextTheme(
       displayLarge: GmText.numberXl,
       headlineMedium: GmText.titleXl,
