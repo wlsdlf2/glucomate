@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/core/api/api_exception.dart';
 import 'package:glucomate/features/auth/auth_providers.dart';
@@ -80,6 +82,38 @@ void main() {
     await pump(tester);
 
     expect(find.byType(SignInWithAppleButton), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('Apple 로그인 중에는 진행 표시를 보이고 다른 버튼을 누를 수 없다', (tester) async {
+    final pending = Completer<SocialCredential?>();
+    when(() => social.credential(SocialProvider.apple)).thenAnswer((_) => pending.future);
+    await pump(tester);
+
+    await tester.tap(find.byKey(const Key('login-apple')));
+    await tester.pump();
+
+    expect(find.byType(SignInWithAppleButton), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byKey(const Key('login-kakao'))).onPressed, isNull);
+
+    pending.complete(null);
+    await tester.pumpAndSettle();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('다른 로그인 중에는 Apple 버튼을 눌러도 시작하지 않는다', (tester) async {
+    final pending = Completer<SocialCredential?>();
+    when(() => social.credential(SocialProvider.kakao)).thenAnswer((_) => pending.future);
+    await pump(tester);
+
+    await tester.tap(find.byKey(const Key('login-kakao')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('login-apple')));
+    await tester.pump();
+
+    verifyNever(() => social.credential(SocialProvider.apple));
+
+    pending.complete(null);
+    await tester.pumpAndSettle();
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('Android에는 Apple 버튼이 없다', (tester) async {
