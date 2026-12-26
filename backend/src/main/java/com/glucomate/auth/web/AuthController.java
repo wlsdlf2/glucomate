@@ -35,7 +35,8 @@ class AuthController {
 	LoginResponse login(@PathVariable String provider, @Valid @RequestBody LoginRequest request) {
 		var socialProvider = SocialProvider.fromPath(provider)
 				.orElseThrow(() -> new GlucomateException(CommonErrorCode.VALIDATION_FAILED));
-		var result = authService.login(socialProvider, request.socialToken(), request.authorizationCode());
+		var result = authService.login(socialProvider, request.socialToken(), request.nonce(),
+				request.authorizationCode());
 		return LoginResponse.of(result.tokens(), result.newUser());
 	}
 
@@ -58,8 +59,10 @@ class AuthController {
 		authService.logout(userId, request.refreshToken());
 	}
 
-	/** authorizationCode는 Apple 로그인만 보낸다 (탈퇴 때 폐기할 토큰을 받는 데 씀) */
-	record LoginRequest(@NotBlank String socialToken, String authorizationCode) {
+	/**
+	 * nonce는 ID 토큰을 쓰는 Google · Apple이 보낸다. authorizationCode는 Apple 로그인만 보낸다 (탈퇴 때 폐기할 토큰을 받는 데 씀)
+	 */
+	record LoginRequest(@NotBlank String socialToken, String nonce, String authorizationCode) {
 	}
 
 	record AppleNotificationRequest(@NotBlank String payload) {

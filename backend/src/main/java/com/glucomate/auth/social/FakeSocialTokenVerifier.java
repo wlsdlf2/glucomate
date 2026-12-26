@@ -26,9 +26,9 @@ class FakeSocialTokenVerifier implements SocialTokenVerifier {
 	}
 
 	@Override
-	public Optional<String> verify(SocialProvider provider, String socialToken) {
+	public Optional<String> verify(SocialProvider provider, String socialToken, String rawNonce) {
 		if (!socialToken.startsWith(PREFIX)) {
-			return real.verify(provider, socialToken);
+			return real.verify(provider, socialToken, rawNonce);
 		}
 		return Optional.of(socialToken.substring(PREFIX.length())).filter(id -> !id.isEmpty());
 	}

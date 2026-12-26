@@ -217,6 +217,16 @@ class ProviderSocialTokenVerifierTest {
 		assertThat(verifier.verify(provider, idToken(KEY, issuer, audience, later, null), RAW_NONCE)).isEmpty();
 	}
 
+	@Test
+	@DisplayName("Apple 코드 교환으로 받은 ID 토큰은 nonce 없이 확인하되, 대상이 다르면 거절한다")
+	void appleExchangedToken() {
+		var later = NOW.plusSeconds(600);
+
+		assertThat(verifier.verifyExchangedAppleToken(idToken(KEY, APPLE_ISSUER, BUNDLE_ID, later, null)))
+			.contains("social-user");
+		assertThat(verifier.verifyExchangedAppleToken(idToken(KEY, APPLE_ISSUER, "other.app", later, null))).isEmpty();
+	}
+
 	private static String sha256(String value) {
 		try {
 			return HexFormat.of()

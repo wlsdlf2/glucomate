@@ -68,8 +68,9 @@ public class AuthService {
 	 * 같은 계정의 첫 로그인이 동시에 들어와 다른 요청이 먼저 계정을 만들었으면(유니크 제약 위반)
 	 * 새 트랜잭션으로 한 번 더 시도해 그 계정으로 로그인한다. 실패한 트랜잭션은 롤백 예정이라 다시 쓸 수 없다.
 	 */
-	public LoginResult login(SocialProvider provider, String socialToken, String authorizationCode) {
-		var providerUserId = socialTokenVerifier.verify(provider, socialToken)
+	public LoginResult login(SocialProvider provider, String socialToken, String rawNonce,
+			String authorizationCode) {
+		var providerUserId = socialTokenVerifier.verify(provider, socialToken, rawNonce)
 				.orElseThrow(() -> new GlucomateException(AuthErrorCode.SOCIAL_LOGIN_FAILED));
 		// 외부 호출이라 트랜잭션 밖에서
 		var appleToken = provider == SocialProvider.APPLE && authorizationCode != null && !authorizationCode.isBlank()

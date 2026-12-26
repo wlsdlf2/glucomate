@@ -49,7 +49,8 @@ void main() {
 
   testWidgets('카카오 · Google 버튼을 보이고, 받은 토큰을 그 경로로 로그인한다', (tester) async {
     when(() => social.credential(SocialProvider.kakao)).thenAnswer((_) async => const SocialCredential('k-token'));
-    when(() => social.credential(SocialProvider.google)).thenAnswer((_) async => const SocialCredential('g-token', nonce: 'g-nonce'));
+    when(() => social.credential(SocialProvider.google))
+        .thenAnswer((_) async => const SocialCredential('g-token', nonce: 'g-nonce'));
     await pump(tester);
 
     await tap(tester, 'login-kakao');
@@ -72,9 +73,7 @@ void main() {
 
     await tap(tester, 'login-apple');
 
-    verify(
-      () => session.signIn('a-token', provider: 'apple', authorizationCode: 'a-code', nonce: 'a-nonce'),
-    ).called(1);
+    verify(() => session.signIn('a-token', provider: 'apple', authorizationCode: 'a-code', nonce: 'a-nonce')).called(1);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('취소하면 아무것도 하지 않고 화면에 남는다', (tester) async {
