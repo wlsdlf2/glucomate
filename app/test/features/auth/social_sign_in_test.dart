@@ -38,9 +38,9 @@ class _FakeGoogle implements GoogleGateway {
   var loggedOut = false;
 
   @override
-  Future<String> idToken() async {
+  Future<SocialCredential> credential() async {
     if (error != null) throw error!;
-    return 'google-id-token';
+    return const SocialCredential('google-id-token', nonce: 'google-nonce');
   }
 
   @override
@@ -99,8 +99,11 @@ void main() {
     expect(await signIn(google: google).credential(SocialProvider.google), isNull);
   });
 
-  test('Google은 ID 토큰을 준다', () async {
-    expect((await signIn().credential(SocialProvider.google))?.token, 'google-id-token');
+  test('Google은 ID 토큰과 nonce를 준다', () async {
+    final credential = await signIn().credential(SocialProvider.google);
+
+    expect(credential?.token, 'google-id-token');
+    expect(credential?.nonce, 'google-nonce');
   });
 
   test('Apple은 ID 토큰과 authorizationCode를 준다', () async {

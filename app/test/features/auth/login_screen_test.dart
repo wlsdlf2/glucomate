@@ -27,6 +27,7 @@ void main() {
         any(),
         provider: any(named: 'provider'),
         authorizationCode: any(named: 'authorizationCode'),
+        nonce: any(named: 'nonce'),
       ),
     ).thenAnswer((_) async {});
   });
@@ -48,14 +49,14 @@ void main() {
 
   testWidgets('카카오 · Google 버튼을 보이고, 받은 토큰을 그 경로로 로그인한다', (tester) async {
     when(() => social.credential(SocialProvider.kakao)).thenAnswer((_) async => const SocialCredential('k-token'));
-    when(() => social.credential(SocialProvider.google)).thenAnswer((_) async => const SocialCredential('g-token'));
+    when(() => social.credential(SocialProvider.google)).thenAnswer((_) async => const SocialCredential('g-token', nonce: 'g-nonce'));
     await pump(tester);
 
     await tap(tester, 'login-kakao');
     await tap(tester, 'login-google');
 
     verify(() => session.signIn('k-token', provider: 'kakao')).called(1);
-    verify(() => session.signIn('g-token', provider: 'google')).called(1);
+    verify(() => session.signIn('g-token', provider: 'google', nonce: 'g-nonce')).called(1);
   });
 
   testWidgets('Android에는 Apple 버튼이 없다', (tester) async {
@@ -66,12 +67,14 @@ void main() {
 
   testWidgets('iOS에서는 Apple 버튼으로 authorizationCode까지 보낸다', (tester) async {
     when(() => social.credential(SocialProvider.apple))
-        .thenAnswer((_) async => const SocialCredential('a-token', authorizationCode: 'a-code'));
+        .thenAnswer((_) async => const SocialCredential('a-token', authorizationCode: 'a-code', nonce: 'a-nonce'));
     await pump(tester);
 
     await tap(tester, 'login-apple');
 
-    verify(() => session.signIn('a-token', provider: 'apple', authorizationCode: 'a-code')).called(1);
+    verify(
+      () => session.signIn('a-token', provider: 'apple', authorizationCode: 'a-code', nonce: 'a-nonce'),
+    ).called(1);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('취소하면 아무것도 하지 않고 화면에 남는다', (tester) async {
@@ -85,6 +88,7 @@ void main() {
         any(),
         provider: any(named: 'provider'),
         authorizationCode: any(named: 'authorizationCode'),
+        nonce: any(named: 'nonce'),
       ),
     );
     expect(find.byType(SnackBar), findsNothing);
@@ -109,6 +113,7 @@ void main() {
         any(),
         provider: any(named: 'provider'),
         authorizationCode: any(named: 'authorizationCode'),
+        nonce: any(named: 'nonce'),
       ),
     ).thenThrow(const NetworkException());
     await pump(tester);
