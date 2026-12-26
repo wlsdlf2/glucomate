@@ -10,6 +10,7 @@ import '../../core/widgets/show_error.dart';
 import '../auth/auth_providers.dart';
 import 'consent_form.dart';
 import 'consent_status.dart';
+import 'legal_links.dart';
 
 /// 동의 관리 경로
 const consentManagePath = '/consents';
@@ -94,6 +95,7 @@ class _ConsentManageScreenState extends ConsumerState<ConsentManageScreen> {
                   '이용약관과 개인정보 동의는 서비스를 쓰는 데 꼭 필요해서, 철회하려면 탈퇴해야 해요.',
                   style: GmText.bodySm.copyWith(color: c.inkSoft),
                 ),
+                const LegalLinks(),
               ],
             ),
           ),
