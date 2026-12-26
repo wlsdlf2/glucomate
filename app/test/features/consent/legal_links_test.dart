@@ -25,7 +25,10 @@ void main() {
     userApi: api,
     overrides: [
       legalUrlsProvider.overrideWithValue((terms: terms, privacy: privacy)),
-      openUrlProvider.overrideWithValue((url) async => opened.add(url)),
+      openUrlProvider.overrideWithValue((url) async {
+        opened.add(url);
+        return true;
+      }),
     ],
   );
 
@@ -49,9 +52,32 @@ void main() {
     });
   }
 
+  testWidgets('전문을 열지 못하면 안내한다', (tester) async {
+    await pumpScreen(
+      tester,
+      const ConsentScreen(),
+      userApi: api,
+      overrides: [
+        legalUrlsProvider.overrideWithValue((terms: 'https://example.com/terms', privacy: '')),
+        openUrlProvider.overrideWithValue((url) async => false),
+      ],
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('legal-terms')),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const Key('legal-terms')));
+    await tester.pump();
+
+    expect(find.text('문서를 열지 못했어요. 잠시 뒤 다시 시도해 주세요.'), findsOneWidget);
+  });
+
   test('전문 주소는 https만 받는다', () {
     expect(AppConfig.resolveLegalUrl('TERMS_URL', ''), '');
     expect(AppConfig.resolveLegalUrl('TERMS_URL', 'https://example.com/t'), 'https://example.com/t');
     expect(() => AppConfig.resolveLegalUrl('TERMS_URL', 'http://example.com/t'), throwsStateError);
+    expect(() => AppConfig.resolveLegalUrl('TERMS_URL', 'https:'), throwsStateError);
+    expect(() => AppConfig.resolveLegalUrl('TERMS_URL', 'https:///t'), throwsStateError);
   });
 }
