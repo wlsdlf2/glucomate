@@ -50,32 +50,44 @@ class _FakeGoogle implements GoogleGateway {
   }
 }
 
+class _FakeApple implements AppleGateway {
+  _FakeApple({this.error});
+
+  final Object? error;
+
+  @override
+  Future<SocialCredential> credential() async {
+    if (error != null) throw error!;
+    return const SocialCredential('apple-id-token', authorizationCode: 'apple-code');
+  }
+}
+
 void main() {
-  SdkSocialSignIn signIn({_FakeKakao? kakao, _FakeGoogle? google}) =>
-      SdkSocialSignIn(kakao: kakao ?? _FakeKakao(), google: google ?? _FakeGoogle());
+  SdkSocialSignIn signIn({_FakeKakao? kakao, _FakeGoogle? google, _FakeApple? apple}) =>
+      SdkSocialSignIn(kakao: kakao ?? _FakeKakao(), google: google ?? _FakeGoogle(), apple: apple ?? _FakeApple());
 
   test('카카오톡이 있으면 카카오톡으로 로그인한다', () async {
     final kakao = _FakeKakao();
 
-    expect(await signIn(kakao: kakao).token(SocialProvider.kakao), 'talk-token');
+    expect((await signIn(kakao: kakao).credential(SocialProvider.kakao))?.token, 'talk-token');
     expect(kakao.calls, ['talk']);
   });
 
   test('카카오톡이 없으면 카카오계정으로 로그인한다', () async {
-    expect(await signIn(kakao: _FakeKakao(talk: false)).token(SocialProvider.kakao), 'account-token');
+    expect((await signIn(kakao: _FakeKakao(talk: false)).credential(SocialProvider.kakao))?.token, 'account-token');
   });
 
   test('카카오톡 로그인이 실패하면(톡에 로그인 안 됨 등) 카카오계정으로 이어 간다', () async {
     final kakao = _FakeKakao(talkError: Exception('not supported'));
 
-    expect(await signIn(kakao: kakao).token(SocialProvider.kakao), 'account-token');
+    expect((await signIn(kakao: kakao).credential(SocialProvider.kakao))?.token, 'account-token');
     expect(kakao.calls, ['talk', 'account']);
   });
 
   test('카카오톡에서 취소하면 토큰이 없고, 다른 로그인 창을 띄우지 않는다', () async {
     final kakao = _FakeKakao(talkError: const SignInCancelled());
 
-    expect(await signIn(kakao: kakao).token(SocialProvider.kakao), isNull);
+    expect(await signIn(kakao: kakao).credential(SocialProvider.kakao), isNull);
     expect(kakao.calls, ['talk']);
   });
 
@@ -83,18 +95,31 @@ void main() {
     final kakao = _FakeKakao(talk: false, accountError: const SignInCancelled());
     final google = _FakeGoogle(error: const SignInCancelled());
 
-    expect(await signIn(kakao: kakao).token(SocialProvider.kakao), isNull);
-    expect(await signIn(google: google).token(SocialProvider.google), isNull);
+    expect(await signIn(kakao: kakao).credential(SocialProvider.kakao), isNull);
+    expect(await signIn(google: google).credential(SocialProvider.google), isNull);
   });
 
   test('Google은 ID 토큰을 준다', () async {
-    expect(await signIn().token(SocialProvider.google), 'google-id-token');
+    expect((await signIn().credential(SocialProvider.google))?.token, 'google-id-token');
+  });
+
+  test('Apple은 ID 토큰과 authorizationCode를 준다', () async {
+    final credential = await signIn().credential(SocialProvider.apple);
+
+    expect(credential?.token, 'apple-id-token');
+    expect(credential?.authorizationCode, 'apple-code');
+  });
+
+  test('Apple 로그인 창을 닫으면 토큰이 없다', () async {
+    final apple = _FakeApple(error: const SignInCancelled());
+
+    expect(await signIn(apple: apple).credential(SocialProvider.apple), isNull);
   });
 
   test('취소가 아닌 실패는 그대로 던진다 (화면이 안내)', () async {
     final google = _FakeGoogle(error: Exception('config'));
 
-    await expectLater(signIn(google: google).token(SocialProvider.google), throwsException);
+    await expectLater(signIn(google: google).credential(SocialProvider.google), throwsException);
   });
 
   test('로그아웃하면 두 SDK의 로그인도 지운다 (하나가 실패해도 계속)', () async {

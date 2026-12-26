@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glucomate/core/api/api_exception.dart';
 import 'package:glucomate/features/auth/auth_providers.dart';
@@ -22,7 +23,13 @@ void main() {
   setUp(() {
     session = _MockSession();
     social = _MockSocial();
-    when(() => session.signIn(any(), provider: any(named: 'provider'))).thenAnswer((_) async {});
+    when(
+      () => session.signIn(
+        any(),
+        provider: any(named: 'provider'),
+        authorizationCode: any(named: 'authorizationCode'),
+      ),
+    ).thenAnswer((_) async {});
   });
 
   Future<void> pump(WidgetTester tester) => pumpScreen(
@@ -41,8 +48,8 @@ void main() {
   }
 
   testWidgets('카카오 · Google 버튼을 보이고, 받은 토큰을 그 경로로 로그인한다', (tester) async {
-    when(() => social.token(SocialProvider.kakao)).thenAnswer((_) async => 'k-token');
-    when(() => social.token(SocialProvider.google)).thenAnswer((_) async => 'g-token');
+    when(() => social.credential(SocialProvider.kakao)).thenAnswer((_) async => const SocialCredential('k-token'));
+    when(() => social.credential(SocialProvider.google)).thenAnswer((_) async => const SocialCredential('g-token'));
     await pump(tester);
 
     await tap(tester, 'login-kakao');
@@ -52,31 +59,59 @@ void main() {
     verify(() => session.signIn('g-token', provider: 'google')).called(1);
   });
 
+  testWidgets('Android에는 Apple 버튼이 없다', (tester) async {
+    await pump(tester);
+
+    expect(find.byKey(const Key('login-apple')), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('iOS에서는 Apple 버튼으로 authorizationCode까지 보낸다', (tester) async {
+    when(() => social.credential(SocialProvider.apple))
+        .thenAnswer((_) async => const SocialCredential('a-token', authorizationCode: 'a-code'));
+    await pump(tester);
+
+    await tap(tester, 'login-apple');
+
+    verify(() => session.signIn('a-token', provider: 'apple', authorizationCode: 'a-code')).called(1);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('취소하면 아무것도 하지 않고 화면에 남는다', (tester) async {
-    when(() => social.token(any())).thenAnswer((_) async => null);
+    when(() => social.credential(any())).thenAnswer((_) async => null);
     await pump(tester);
 
     await tap(tester, 'login-kakao');
 
-    verifyNever(() => session.signIn(any(), provider: any(named: 'provider')));
+    verifyNever(
+      () => session.signIn(
+        any(),
+        provider: any(named: 'provider'),
+        authorizationCode: any(named: 'authorizationCode'),
+      ),
+    );
     expect(find.byType(SnackBar), findsNothing);
   });
 
   testWidgets('로그인 창이 실패하면 안내하고 다시 누를 수 있다', (tester) async {
-    when(() => social.token(any())).thenThrow(Exception('sdk'));
+    when(() => social.credential(any())).thenThrow(Exception('sdk'));
     await pump(tester);
 
     await tap(tester, 'login-google');
     expect(find.text('로그인하지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
     await tap(tester, 'login-google');
 
-    verify(() => social.token(SocialProvider.google)).called(2);
+    verify(() => social.credential(SocialProvider.google)).called(2);
   });
 
   testWidgets('서버 로그인이 실패하면 SDK 로그인을 지워 다음에 계정을 다시 고르게 한다', (tester) async {
-    when(() => social.token(any())).thenAnswer((_) async => 'token');
+    when(() => social.credential(any())).thenAnswer((_) async => const SocialCredential('token'));
     when(() => social.signOut()).thenAnswer((_) async {});
-    when(() => session.signIn(any(), provider: any(named: 'provider'))).thenThrow(const NetworkException());
+    when(
+      () => session.signIn(
+        any(),
+        provider: any(named: 'provider'),
+        authorizationCode: any(named: 'authorizationCode'),
+      ),
+    ).thenThrow(const NetworkException());
     await pump(tester);
 
     await tap(tester, 'login-google');
