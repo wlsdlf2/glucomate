@@ -5,7 +5,7 @@ import '../../core/theme/gm_colors.dart';
 import '../../core/theme/gm_tokens.dart';
 
 /// 모든 인사이트 화면 아래의 고지 문구
-const insightNotice = '참고용 정보이며 의료진의 진단이나 지시를 대신하지 않습니다.';
+const insightNotice = '참고용 정보이며 의료진의 진단이나 지시를 대신하지 않습니다. 차이에는 다른 이유도 있을 수 있어요.';
 
 class InsightNotice extends StatelessWidget {
   const InsightNotice({super.key});

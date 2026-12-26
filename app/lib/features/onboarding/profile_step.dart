@@ -93,7 +93,7 @@ class _ProfileStepState extends State<ProfileStep> {
               _RangeRow(title: '식후 2시간', detail: '식사 시작 후', max: _postMealMax, keyPrefix: 'post-meal'),
               const SizedBox(height: GmSpace.s3),
               Text(
-                '의료진이 알려준 범위가 있으면 그 값으로 바꿔주세요. 지금 값은 일반적으로 알려진 기준이에요.',
+                '의료진이 알려준 범위가 있으면 그 값으로 바꿔주세요. 지금 값은 일반적으로 알려진 기준이에요. 전단계이거나 임신 중이면 의료진에게 들은 범위를 적어 주세요.',
                 style: GmText.bodySm.copyWith(color: c.inkSoft),
               ),
             ],

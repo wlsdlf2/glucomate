@@ -23,6 +23,7 @@ enum SafetyNotice {
   /// 서버 `glucomate.safety.*`와 같은 기준 (의료 검토 대상). 오프라인으로 저장해도 안내는 바로 보여 준다
   static const lowThreshold = 70;
   static const highThreshold = 300;
+  static const veryLowThreshold = 54;
 
   static SafetyNotice? forValue(int valueMgDl) => valueMgDl < lowThreshold
       ? low

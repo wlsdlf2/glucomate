@@ -21,7 +21,7 @@ public final class AlarmCopy {
 			case POST_MEAL -> PushMessage.of(AlarmType.POST_MEAL, "식후 혈당 잴 시간이에요",
 					(meal == null ? "식사" : meal) + " 뒤 혈당을 적어 볼까요?");
 			case MEAL_CHECK -> PushMessage.of(AlarmType.MEAL_CHECK, meal + " 드셨어요?", "탄수화물 양만 골라도 기록돼요");
-			case MEDICATION -> PushMessage.of(AlarmType.MEDICATION, slotLabel + " 약 챙길 시간이에요",
+			case MEDICATION -> PushMessage.of(AlarmType.MEDICATION, "등록한 " + slotLabel + " 복약 시간이에요",
 					"드셨으면 '먹었어요'를 눌러 주세요");
 			case MISSION -> PushMessage.of(AlarmType.MISSION, "이번 주 실험이 있는 " + meal + "이에요",
 					meal + "을 적을 때 '실험에 넣기'를 체크해 주세요");
