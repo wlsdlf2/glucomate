@@ -6,6 +6,7 @@ import 'package:glucomate/features/auth/social_sign_in.dart';
 import 'package:glucomate/features/login/login_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../support/screen_harness.dart';
 
@@ -59,6 +60,22 @@ void main() {
     verify(() => session.signIn('k-token', provider: 'kakao')).called(1);
     verify(() => session.signIn('g-token', provider: 'google', nonce: 'g-nonce')).called(1);
   });
+
+  testWidgets('카카오 · Google 버튼은 각 사의 문구 · 색 · 로고를 따른다', (tester) async {
+    await pump(tester);
+
+    FilledButton button(String key) => tester.widget<FilledButton>(find.byKey(Key(key)));
+    expect(find.text('카카오 로그인'), findsOneWidget);
+    expect(button('login-kakao').style?.backgroundColor?.resolve({}), const Color(0xFFFEE500));
+    expect(button('login-google').style?.backgroundColor?.resolve({}), const Color(0xFFFFFFFF));
+    expect(find.descendant(of: find.byKey(const Key('login-google')), matching: find.byType(Image)), findsOneWidget);
+  });
+
+  testWidgets('iOS의 Apple 버튼은 Apple 로고가 있는 버튼이다', (tester) async {
+    await pump(tester);
+
+    expect(find.byType(SignInWithAppleButton), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('Android에는 Apple 버튼이 없다', (tester) async {
     await pump(tester);
