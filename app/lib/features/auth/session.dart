@@ -65,8 +65,8 @@ class Session extends ChangeNotifier {
   }
 
   /// 실패하면 [ApiException]을 그대로 던진다 (화면이 안내)
-  Future<void> signIn(String socialToken, {String provider = 'kakao'}) async {
-    await _store.save(await _authApi.login(socialToken, provider: provider));
+  Future<void> signIn(String socialToken, {String provider = 'kakao', String? authorizationCode}) async {
+    await _store.save(await _authApi.login(socialToken, provider: provider, authorizationCode: authorizationCode));
     await _checkConsents();
   }
 

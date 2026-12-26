@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,7 +14,7 @@ import '../../core/widgets/show_error.dart';
 import '../auth/auth_providers.dart';
 import '../auth/social_sign_in.dart';
 
-/// S02 로그인. 카카오 · Google (Apple은 iOS를 낼 때).
+/// S02 로그인. 카카오 · Google, iOS에서는 Apple도.
 /// 개발 빌드에서는 개발용 로그인(`fake-{아이디}`)도 보인다.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -57,10 +58,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _error = null;
     });
     try {
-      final token = await ref.read(socialSignInProvider).token(provider);
-      if (token == null) return;
+      final credential = await ref.read(socialSignInProvider).credential(provider);
+      if (credential == null) return;
       try {
-        await ref.read(sessionProvider).signIn(token, provider: provider.name);
+        await ref
+            .read(sessionProvider)
+            .signIn(credential.token, provider: provider.name, authorizationCode: credential.authorizationCode);
       } on ApiException {
         // SDK에 로그인이 남으면 다음에 계정을 고를 수 없다
         unawaited(ref.read(socialSignInProvider).signOut());
@@ -127,6 +130,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         textAlign: TextAlign.center,
                         style: GmText.body.copyWith(color: c.ink),
                       ),
+                      const SizedBox(height: GmSpace.s3),
+                    ],
+                    // 다른 소셜 로그인을 내면 iOS에는 Apple 로그인도 있어야 한다 (심사 지침 4.8). 검정은 Apple 버튼 규정
+                    if (defaultTargetPlatform == TargetPlatform.iOS) ...[
+                      _socialButton(SocialProvider.apple, 'Apple로 계속하기', Colors.black, Colors.white, null),
                       const SizedBox(height: GmSpace.s3),
                     ],
                     // 카카오 색은 카카오 버튼 규정의 고정값
