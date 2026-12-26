@@ -2,7 +2,6 @@ package com.glucomate.auth.application;
 
 import java.time.Clock;
 import java.util.Optional;
-import java.util.Set;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -47,9 +46,6 @@ public class AuthService {
 	private final AppleGrants appleGrants;
 
 	private final AppleNotificationVerifier appleNotifications;
-
-	/** 사용자가 Apple 쪽에서 연결을 끊었다는 알림 (계정 삭제는 문서 이름과 다른 표기도 받음) */
-	private static final Set<String> APPLE_SIGN_OUT = Set.of("consent-revoked", "account-deleted", "account-delete");
 
 	AuthService(SocialTokenVerifier socialTokenVerifier, AuthAccountRepository accounts,
 			RefreshTokenRepository refreshTokens, UserService userService, AccessTokenIssuer accessTokenIssuer,
@@ -138,7 +134,7 @@ public class AuthService {
 	public void appleNotification(String payload) {
 		var notification = appleNotifications.verify(payload)
 				.orElseThrow(() -> new GlucomateException(AuthErrorCode.SOCIAL_LOGIN_FAILED));
-		if (!APPLE_SIGN_OUT.contains(notification.type())) {
+		if (!notification.endsAuthorization()) {
 			return;
 		}
 		accounts.findByProviderAndProviderUserId(SocialProvider.APPLE, notification.subject()).ifPresent(account -> {

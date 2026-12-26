@@ -41,7 +41,7 @@ class AuthController {
 
 	/** Apple 서버 알림. 토큰 대신 본문의 서명으로 확인한다 */
 	@PostMapping("/auth/apple/notifications")
-	@RateLimited(RateLimitRule.LOGIN)
+	@RateLimited(RateLimitRule.APPLE_NOTIFICATION)
 	void appleNotification(@Valid @RequestBody AppleNotificationRequest request) {
 		authService.appleNotification(request.payload());
 	}

@@ -85,6 +85,10 @@ glucomate:
       token-refresh:
         limit: 60
         period: 1m
+      # Apple은 적은 IP에서 몰아 보낼 수 있다
+      apple-notification:
+        limit: 120
+        period: 1m
       # 기록 생성 · 복약 체크는 사용자별: 오프라인에 쌓인 기록을 한꺼번에 보내도 넘지 않게
       record-write:
         limit: 60
