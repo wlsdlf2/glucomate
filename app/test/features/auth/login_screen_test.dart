@@ -3,6 +3,7 @@ import 'package:glucomate/core/api/api_exception.dart';
 import 'package:glucomate/features/auth/auth_providers.dart';
 import 'package:glucomate/features/auth/session.dart';
 import 'package:glucomate/features/auth/social_sign_in.dart';
+import 'package:glucomate/features/login/kakao_symbol.dart';
 import 'package:glucomate/features/login/login_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -69,6 +70,10 @@ void main() {
     expect(button('login-kakao').style?.backgroundColor?.resolve({}), const Color(0xFFFEE500));
     expect(button('login-google').style?.backgroundColor?.resolve({}), const Color(0xFFFFFFFF));
     expect(find.descendant(of: find.byKey(const Key('login-google')), matching: find.byType(Image)), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('login-kakao')), matching: find.byType(KakaoSymbol)),
+      findsOneWidget,
+    );
   });
 
   testWidgets('iOS의 Apple 버튼은 Apple 로고가 있는 버튼이다', (tester) async {
