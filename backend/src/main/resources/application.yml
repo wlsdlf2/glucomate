@@ -133,7 +133,7 @@ glucomate:
   safety:
     # 의료 검토 대상 (설정값 표 6절). 안내 코드용이고 보상 · 판정에는 쓰지 않는다
     low-threshold: 70
-    # 이 값 미만이면 앱의 낮은 수치 안내에서 119 안내를 맨 위에 둔다
+    # 이 값 미만이면 앱의 낮은 수치 안내에서 119 안내를 맨 위에 둔다. 서버 코드는 읽지 않고, 앱 상수가 같은지 앱 테스트(safety_notice_test)가 확인한다
     very-low-threshold: 54
     high-threshold: 300
   alarm:

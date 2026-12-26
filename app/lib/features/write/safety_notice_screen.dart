@@ -136,7 +136,7 @@ const _cannotEat = '의식이 흐리거나 스스로 먹기 어려우면 바로 
 const _lowFollowUp = [
   '의료진에게 들은 저혈당 대처 방법이 있다면 그대로 따라주세요.',
   '들은 방법이 없고 삼킬 수 있다면, 당분 15g(예: 주스 반 컵, 120mL)을 드세요.',
-  '15분 뒤 다시 재고, 여전히 70 미만이면 한 번 더 드세요.',
+  '15분 뒤 다시 재고, 여전히 ${SafetyNotice.lowThreshold} 미만이면 한 번 더 드세요.',
 ];
 
 /// 매우 낮은 값(glucomate.safety.very-low-threshold 미만)이면 119 안내를 먼저 보여 준다
