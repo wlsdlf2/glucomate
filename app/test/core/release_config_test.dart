@@ -36,7 +36,10 @@ void main() {
     expect(project, contains('PrivacyInfo.xcprivacy in Resources'));
     expect(manifest, matches(RegExp(r'<key>NSPrivacyTracking</key>\s*<false/>')));
     expect(
-      RegExp(r'<string>NSPrivacyCollectedDataType([A-Z]\w+)</string>').allMatches(manifest).map((m) => m[1]).toSet(),
+      RegExp(r'<key>NSPrivacyCollectedDataType</key>\s*<string>NSPrivacyCollectedDataType(\w+)</string>')
+          .allMatches(manifest)
+          .map((m) => m[1])
+          .toSet(),
       {'UserID', 'Health', 'Fitness', 'OtherUserContent', 'DeviceID', 'ProductInteraction'},
     );
   });
