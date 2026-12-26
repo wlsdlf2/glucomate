@@ -80,7 +80,8 @@ public class AppleGrants {
 			form.add("token_type_hint", "refresh_token");
 			post("/auth/revoke", form).toBodilessEntity();
 		}
-		catch (RestClientException | IllegalStateException | IllegalArgumentException e) {
+		catch (RuntimeException e) {
+			// 탈퇴가 확정된 뒤라 어떤 실패도 밖으로 내보내지 않는다
 			log.warn("Apple 토큰 폐기 실패 error={}", e.getClass().getSimpleName());
 		}
 	}
