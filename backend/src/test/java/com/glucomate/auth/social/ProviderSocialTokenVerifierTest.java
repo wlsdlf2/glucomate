@@ -14,7 +14,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Optional;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
@@ -50,6 +49,10 @@ class ProviderSocialTokenVerifierTest {
 
 	private static final String CLIENT_ID = "server.apps.googleusercontent.com";
 
+	private static final String BUNDLE_ID = "com.example.app";
+
+	private static final String APPLE_ISSUER = "https://appleid.apple.com";
+
 	private static final Instant NOW = Instant.parse("2026-12-24T00:00:00Z");
 
 	private static final String TOKEN_INFO = "https://kapi.test/v1/user/access_token_info";
@@ -62,6 +65,7 @@ class ProviderSocialTokenVerifierTest {
 
 	private final ProviderSocialTokenVerifier verifier = new ProviderSocialTokenVerifier(builder.build(), APP_ID,
 			NimbusJwtDecoder.withPublicKey((RSAPublicKey) KEY.getPublic()).build(), CLIENT_ID,
+			NimbusJwtDecoder.withPublicKey((RSAPublicKey) KEY.getPublic()).build(), BUNDLE_ID,
 			Clock.fixed(NOW, ZoneOffset.UTC));
 
 	@Test
@@ -104,14 +108,17 @@ class ProviderSocialTokenVerifierTest {
 	}
 
 	@Test
-	@DisplayName("Google: 공개 키를 받지 못하면 '잠시 뒤 다시'로 알린다")
-	void googleKeysUnavailable() {
+	@DisplayName("Google · Apple: 공개 키를 받지 못하면 '잠시 뒤 다시'로 알린다")
+	void publicKeysUnavailable() {
 		var unreachable = new ProviderSocialTokenVerifier(builder.build(), APP_ID,
 				NimbusJwtDecoder.withJwkSetUri("http://127.0.0.1:9/certs").build(), CLIENT_ID,
+				NimbusJwtDecoder.withJwkSetUri("http://127.0.0.1:9/keys").build(), BUNDLE_ID,
 				Clock.fixed(NOW, ZoneOffset.UTC));
 		var token = idToken(KEY, "https://accounts.google.com", CLIENT_ID, NOW.plusSeconds(600));
 
 		assertUnavailable(() -> unreachable.verify(SocialProvider.GOOGLE, token));
+		assertUnavailable(() -> unreachable.verify(SocialProvider.APPLE,
+				idToken(KEY, APPLE_ISSUER, BUNDLE_ID, NOW.plusSeconds(600))));
 	}
 
 	@Test
@@ -132,7 +139,7 @@ class ProviderSocialTokenVerifierTest {
 	void googleOk(String issuer) {
 		var token = idToken(KEY, issuer, CLIENT_ID, NOW.plusSeconds(600));
 
-		assertThat(verifier.verify(SocialProvider.GOOGLE, token)).contains("google-user");
+		assertThat(verifier.verify(SocialProvider.GOOGLE, token)).contains("social-user");
 	}
 
 	@Test
@@ -148,9 +155,23 @@ class ProviderSocialTokenVerifierTest {
 	}
 
 	@Test
-	@DisplayName("애플은 아직 지원하지 않아 거절한다")
-	void apple() {
-		assertThat(verifier.verify(SocialProvider.APPLE, "anything")).isEqualTo(Optional.empty());
+	@DisplayName("Apple: 우리 Bundle ID로 발급된 유효한 ID 토큰이면 sub를 돌려준다")
+	void appleOk() {
+		var token = idToken(KEY, APPLE_ISSUER, BUNDLE_ID, NOW.plusSeconds(600));
+
+		assertThat(verifier.verify(SocialProvider.APPLE, token)).contains("social-user");
+	}
+
+	@Test
+	@DisplayName("Apple: 대상 · 발급자가 다르거나, 만료됐거나, 서명이 다르거나, JWT가 아니면 거절한다")
+	void appleRejects() {
+		var later = NOW.plusSeconds(600);
+
+		assertThat(List.of(idToken(KEY, APPLE_ISSUER, "other.app", later),
+				idToken(KEY, "https://accounts.google.com", BUNDLE_ID, later), idToken(KEY, null, BUNDLE_ID, later),
+				idToken(KEY, APPLE_ISSUER, BUNDLE_ID, NOW.minusSeconds(120)),
+				idToken(rsa(), APPLE_ISSUER, BUNDLE_ID, later), "not-a-jwt"))
+			.allSatisfy(token -> assertThat(verifier.verify(SocialProvider.APPLE, token)).isEmpty());
 	}
 
 	private static String idToken(KeyPair key, String issuer, String audience, Instant expiresAt) {
@@ -163,7 +184,7 @@ class ProviderSocialTokenVerifierTest {
 				}
 			})
 			.audience(List.of(audience))
-			.subject("google-user")
+			.subject("social-user")
 			.issuedAt(expiresAt.minusSeconds(3600))
 			.expiresAt(expiresAt)
 			.build();
