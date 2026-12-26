@@ -14,6 +14,7 @@ import '../../core/widgets/mallang.dart';
 import '../../core/widgets/show_error.dart';
 import '../auth/auth_providers.dart';
 import '../auth/social_sign_in.dart';
+import 'kakao_symbol.dart';
 
 /// S02 로그인. 카카오 · Google, iOS에서는 Apple도.
 /// 개발 빌드에서는 개발용 로그인(`fake-{아이디}`)도 보인다.
@@ -191,12 +192,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       _appleButton(),
                       const SizedBox(height: GmSpace.s3),
                     ],
-                    // 문구 · 색은 카카오 버튼 규정의 고정값. 말풍선 심볼은 콘솔에서 받아 넣어야 한다 (docs/ios-release.md)
+                    // 심볼 · 문구 · 색은 카카오 버튼 규정의 고정값
                     _socialButton(
                       SocialProvider.kakao,
                       '카카오 로그인',
                       background: const Color(0xFFFEE500),
                       foreground: Colors.black.withValues(alpha: 0.85),
+                      logo: const KakaoSymbol(),
                     ),
                     const SizedBox(height: GmSpace.s3),
                     // 색은 Google 버튼 규정의 밝은 테마
