@@ -124,6 +124,14 @@ class AppleGrantsTest {
 	}
 
 	@Test
+	@DisplayName("저장한 값이 깨져 있어도 예외를 던지지 않는다")
+	void revokeCorrupted(CapturedOutput output) {
+		grants.revoke("AAAA");
+
+		assertThat(output).contains("Apple 토큰 폐기 실패");
+	}
+
+	@Test
 	@DisplayName("키 설정이 없으면 Apple을 부르지 않는다")
 	void disabled() {
 		var off = AppleGrants.disabled();
