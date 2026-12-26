@@ -3,7 +3,7 @@
 서버 한 대(Oracle Cloud Always Free ARM VM 기준)에 `deploy/compose.yml`로 Caddy · 앱 · PostgreSQL을 띄운다. 다른 곳에 둘 때도 아래의 환경 변수와 지킬 것은 같다.
 
 > 인터넷에 여는 서버는 **`prod` 프로필로만** 띄운다. `local` · `dev` 프로필에는 가짜 로그인이 있어 누구나 아무 계정으로 들어올 수 있다.
-> 소셜 로그인은 카카오 · Google만 된다 (애플은 iOS를 낼 때).
+> 소셜 로그인은 카카오 · Google · Apple(iOS). Apple 탈퇴 때 토큰 폐기는 `APPLE_*` 키를 넣어야 동작한다.
 
 ## 서버 이미지
 
@@ -29,6 +29,7 @@ docker build -t glucomate-api .
 | `PUSH_PROVIDER` | 예 | `fcm`. 푸시 없이 띄울 때만 `fake` |
 | `FCM_PROJECT_ID` · `GOOGLE_APPLICATION_CREDENTIALS` | fcm일 때 | 서비스 계정 키 파일 경로. 파일은 이미지에 넣지 않고 실행할 때 연결 |
 | `KAKAO_APP_ID` · `GOOGLE_CLIENT_ID` | 아니오 | 기본값이 이 앱의 값 (공개 식별자). 다른 카카오 · Google 프로젝트를 쓸 때만 |
+| `APPLE_TEAM_ID` · `APPLE_KEY_ID` · `APPLE_PRIVATE_KEY` · `APPLE_TOKEN_ENCRYPTION_KEY` | 아니오 | Apple Developer 키가 있을 때 넷 다. 일부만 넣으면 서버가 시작하지 않음 |
 | `AI_ENABLED` · `AI_CHAT_MODEL` · `OPENAI_API_KEY` | 아니오 | 기본 꺼짐 |
 
 비밀값은 이미지 · 레포가 아니라 실행 환경의 비밀 저장소에 둔다.
@@ -77,6 +78,19 @@ crontab -e                  # 17 19 * * * /home/ubuntu/glucomate/deploy/backup.s
   ```
 - 한 달에 한 번 복구를 시험한다
 
+### 리허설 (2026-12-26, 개발 PC)
+
+`DOMAIN=localhost`, 다른 포트, `PUSH_PROVIDER=fake`로 `deploy/compose.yml`을 띄워 확인했다.
+
+| 확인한 것 | 결과 |
+| --- | --- |
+| 세 컨테이너 기동 · 마이그레이션 V24까지 · https 상태 확인 · http→https | 됨 |
+| Swagger · API 문서 · 가짜 로그인 | 막힘 (404 · 404 · 401) |
+| 2MB 본문 · `X-Forwarded-For`를 꾸민 연속 로그인 | 413 · 429 |
+| `backup.sh` → 행 삭제 → `restore.sh` | 행이 돌아옴. 깨진 파일이면 지금 DB 유지 |
+
+**확인하지 않은 것:** 실제 VM(ARM) · 도메인 인증서 · FCM · rclone · cron.
+
 ## 서버를 둘 때 지킬 것
 
 | 항목 | 이유 |
@@ -108,7 +122,8 @@ crontab -e                  # 17 19 * * * /home/ubuntu/glucomate/deploy/backup.s
 3. 빌드
    ```bash
    cd app
-   flutter build appbundle --release --dart-define=API_BASE_URL=https://주소/api/v1
+   flutter build appbundle --release --dart-define=API_BASE_URL=https://주소/api/v1 \
+     --dart-define=TERMS_URL=https://약관주소 --dart-define=PRIVACY_URL=https://처리방침주소
    ```
 
 - `key.properties`가 없으면 서명하지 않은 파일이 나온다 (스토어에 올릴 수 없음)
