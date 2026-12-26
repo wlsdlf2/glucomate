@@ -17,4 +17,11 @@ class AppleNotificationTest {
 		assertThat(new AppleNotification(type, "apple-user").endsAuthorization()).isEqualTo(expected);
 	}
 
+	@ParameterizedTest(name = "{0} → {1}")
+	@CsvSource({ "account-deleted, true", "account-delete, true", "consent-revoked, false", "email-disabled, false" })
+	@DisplayName("Apple 계정 삭제 알림만 데이터를 지운다")
+	void deletesAccount(String type, boolean expected) {
+		assertThat(new AppleNotification(type, "apple-user").deletesAccount()).isEqualTo(expected);
+	}
+
 }

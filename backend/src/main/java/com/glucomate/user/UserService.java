@@ -12,6 +12,7 @@ import com.glucomate.user.domain.User;
 import com.glucomate.user.domain.UserRepository;
 import com.glucomate.user.consent.ConsentService;
 import com.glucomate.user.profile.ProfileService;
+import com.glucomate.user.withdrawal.WithdrawalService;
 
 /**
  * user 모듈의 공개 서비스. 다른 모듈은 이 클래스로만 사용자를 다룬다.
@@ -29,8 +30,11 @@ public class UserService {
 
 	private final org.springframework.context.ApplicationEventPublisher events;
 
+	private final WithdrawalService withdrawalService;
+
 	UserService(UserRepository users, ProfileService profileService, ConsentService consentService, Clock clock,
-			org.springframework.context.ApplicationEventPublisher events) {
+			org.springframework.context.ApplicationEventPublisher events, WithdrawalService withdrawalService) {
+		this.withdrawalService = withdrawalService;
 		this.users = users;
 		this.profileService = profileService;
 		this.consentService = consentService;
@@ -157,6 +161,11 @@ public class UserService {
 	}
 
 	public record PostMealTargetView(Integer min, int max) {
+	}
+
+	/** 탈퇴 · 데이터 파기. 이미 없는 사용자면 아무것도 하지 않는다 */
+	public void withdraw(long userId) {
+		withdrawalService.withdraw(userId);
 	}
 
 }

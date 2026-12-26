@@ -127,17 +127,25 @@ public class AuthService {
 	}
 
 	/**
-	 * Apple 서버 알림. 연결을 끊었으면 로그아웃시키고 저장한 토큰을 지운다. 계정 데이터는 지우지 않는다. 다른 알림과 모르는 사용자는
-	 * 그냥 받는다.
+	 * Apple 서버 알림. Apple 계정이 삭제됐으면 탈퇴시키고, 연결만 끊었으면 로그아웃시키고 저장한 토큰을 지운다. 다른 알림과 모르는
+	 * 사용자는 그냥 받는다. 탈퇴는 교착 때 다시 시도해야 해서 바깥 트랜잭션 없이 부른다.
 	 */
-	@Transactional
 	public void appleNotification(String payload) {
 		var notification = appleNotifications.verify(payload)
 				.orElseThrow(() -> new GlucomateException(AuthErrorCode.SOCIAL_LOGIN_FAILED));
 		if (!notification.endsAuthorization()) {
 			return;
 		}
-		accounts.findByProviderAndProviderUserId(SocialProvider.APPLE, notification.subject()).ifPresent(account -> {
+		if (notification.deletesAccount()) {
+			accounts.findByProviderAndProviderUserId(SocialProvider.APPLE, notification.subject())
+				.ifPresent(account -> userService.withdraw(account.getUserId()));
+			return;
+		}
+		transaction.executeWithoutResult(status -> signOut(notification.subject()));
+	}
+
+	private void signOut(String appleUserId) {
+		accounts.findByProviderAndProviderUserId(SocialProvider.APPLE, appleUserId).ifPresent(account -> {
 			account.forgetAppleToken();
 			// 아래 일괄 수정이 영속성 컨텍스트를 비우므로 먼저 저장한다
 			accounts.flush();

@@ -72,14 +72,13 @@ class AppleAccountIntegrationTest {
 		assertThat(storedToken(user)).isEmpty();
 	}
 
-	@ParameterizedTest
-	@ValueSource(strings = { "consent-revoked", "account-deleted", "account-delete" })
-	@DisplayName("동의 철회 · 계정 삭제 알림이 오면 로그아웃되고 저장한 토큰을 지운다. 계정은 남는다")
-	void notificationSignsOut(String type) throws Exception {
+	@Test
+	@DisplayName("동의 철회 알림이 오면 로그아웃되고 저장한 토큰을 지운다. 계정은 남는다")
+	void consentRevokedSignsOut() throws Exception {
 		var user = UUID.randomUUID().toString();
 		when(grants.exchange("the-code", user)).thenReturn(Optional.of("encrypted-1"));
 		var refresh = JsonPath.<String>read(login(user, "the-code"), "$.refreshToken");
-		when(notifications.verify("signed")).thenReturn(Optional.of(new AppleNotification(type, user)));
+		when(notifications.verify("signed")).thenReturn(Optional.of(new AppleNotification("consent-revoked", user)));
 
 		notify("signed").andExpect(status().isOk());
 
@@ -87,6 +86,39 @@ class AppleAccountIntegrationTest {
 			.content("{\"refreshToken\": \"" + refresh + "\"}")).andExpect(status().isUnauthorized());
 		assertThat(storedToken(user)).isEmpty();
 		assertThat(accounts(user)).isOne();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "account-deleted", "account-delete" })
+	@DisplayName("Apple 계정 삭제 알림이 오면 탈퇴처럼 데이터를 지운다. 같은 알림이 다시 와도 받는다")
+	void accountDeletedWithdraws(String type) throws Exception {
+		var user = UUID.randomUUID().toString();
+		when(grants.exchange("the-code", user)).thenReturn(Optional.of("encrypted-1"));
+		var body = login(user, "the-code");
+		var refresh = JsonPath.<String>read(body, "$.refreshToken");
+		var userId = jdbc.sql("select user_id from auth_accounts where provider_user_id = :id")
+			.param("id", user)
+			.query(Long.class)
+			.single();
+		when(notifications.verify("signed")).thenReturn(Optional.of(new AppleNotification(type, user)));
+
+		notify("signed").andExpect(status().isOk());
+		notify("signed").andExpect(status().isOk());
+
+		assertThat(accounts(user)).isZero();
+		assertThat(jdbc.sql("select count(*) from users where id = :id").param("id", userId).query(Integer.class)
+			.single()).isZero();
+		mockMvc.perform(post("/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"refreshToken\": \"" + refresh + "\"}")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	@DisplayName("모르는 사용자의 계정 삭제 알림은 그냥 받는다")
+	void unknownUserDeleted() throws Exception {
+		when(notifications.verify("signed"))
+			.thenReturn(Optional.of(new AppleNotification("account-deleted", UUID.randomUUID().toString())));
+
+		notify("signed").andExpect(status().isOk());
 	}
 
 	@Test
