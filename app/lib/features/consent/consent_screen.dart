@@ -11,9 +11,10 @@ import '../auth/auth_providers.dart';
 import '../my/withdraw_screen.dart';
 import 'consent_form.dart';
 import 'consent_status.dart';
+import 'legal_links.dart';
 
 /// S03 동의. 처음 가입할 때는 모든 항목을, 약관이 바뀌면 다시 받아야 하는 항목만 묻는다.
-/// 약관 전문 '보기'는 문서가 확정되면 붙인다.
+/// 약관 전문 링크는 게시 주소가 있을 때만 보인다.
 class ConsentScreen extends ConsumerStatefulWidget {
   const ConsentScreen({super.key});
 
@@ -110,6 +111,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                   style: GmText.body.copyWith(color: c.ink),
                 ),
               ),
+              const LegalLinks(),
             ],
           ),
         ),

@@ -9,5 +9,5 @@
 
 1. 각 문서의 `[확인 필요]`를 채우고 법률 검토를 받는다
 2. 누구나 열 수 있는 웹 주소에 게시한다 (스토어 등록에도 필요)
-3. 앱의 동의 화면 · 마이 화면에서 전문을 볼 수 있게 링크를 단다 (**아직 없음**)
+3. 앱을 빌드할 때 `--dart-define=TERMS_URL=…` · `PRIVACY_URL=…`(https)을 넣는다. 넣으면 동의 화면과 마이 › 동의 관리에 전문 링크가 보인다
 4. `consentVersion`과 `glucomate.consent.required-versions`를 시행일에 맞춘다 (`docs/deploy.md` "약관을 바꿀 때")
