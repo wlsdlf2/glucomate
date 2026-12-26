@@ -305,5 +305,8 @@ glucomate:
       kakao-app-id: ${KAKAO_APP_ID:1708524}
       google-client-id: ${GOOGLE_CLIENT_ID:460487689971-2pim02796a0ken7tab5nh8m7vgdf6a7j.apps.googleusercontent.com}
       google-jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
+      # 네이티브 iOS 로그인의 ID 토큰 대상(aud)은 Bundle ID
+      apple-client-id: ${APPLE_CLIENT_ID:com.glucomate}
+      apple-jwk-set-uri: https://appleid.apple.com/auth/keys
       connect-timeout: 5s
       read-timeout: 5s
