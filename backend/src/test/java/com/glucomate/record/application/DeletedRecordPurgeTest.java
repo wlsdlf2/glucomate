@@ -110,7 +110,7 @@ class DeletedRecordPurgeTest {
 
 	private long meal(String access, String eatenAt) throws Exception {
 		return create(access, "/meal-records", """
-				{"clientRequestId": "%s", "mealType": "BREAKFAST", "eatenAt": "%s", "source": "MANUAL"}"""
+				{"clientRequestId": "%s", "mealType": "BREAKFAST", "eatenAt": "%s", "source": "APP"}"""
 			.formatted(UUID.randomUUID(), eatenAt));
 	}
 
