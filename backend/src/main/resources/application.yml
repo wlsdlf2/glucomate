@@ -85,6 +85,10 @@ glucomate:
       token-refresh:
         limit: 60
         period: 1m
+      # Apple은 적은 IP에서 몰아 보낼 수 있다
+      apple-notification:
+        limit: 120
+        period: 1m
       # 기록 생성 · 복약 체크는 사용자별: 오프라인에 쌓인 기록을 한꺼번에 보내도 넘지 않게
       record-write:
         limit: 60
@@ -310,3 +314,12 @@ glucomate:
       apple-jwk-set-uri: https://appleid.apple.com/auth/keys
       connect-timeout: 5s
       read-timeout: 5s
+    # Apple 토큰 교환 · 폐기 (Apple Developer 계정의 키). 모두 비우면 하지 않는다
+    apple:
+      team-id: ${APPLE_TEAM_ID:}
+      key-id: ${APPLE_KEY_ID:}
+      # .p8 파일 내용을 한 줄로 (머리말은 있어도 됨)
+      private-key: ${APPLE_PRIVATE_KEY:}
+      # openssl rand -base64 32
+      token-encryption-key: ${APPLE_TOKEN_ENCRYPTION_KEY:}
+      base-url: https://appleid.apple.com

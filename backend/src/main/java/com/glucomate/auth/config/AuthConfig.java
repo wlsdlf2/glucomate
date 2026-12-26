@@ -1,6 +1,7 @@
 package com.glucomate.auth.config;
 
 import java.time.Clock;
+import java.util.List;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -12,6 +13,11 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestTemplate;
 
 import com.glucomate.auth.AuthErrorCode;
+import com.glucomate.auth.apple.AppleClientSecret;
+import com.glucomate.auth.apple.AppleGrants;
+import com.glucomate.auth.apple.AppleNotificationVerifier;
+import com.glucomate.auth.apple.TokenCipher;
+import com.glucomate.auth.domain.SocialProvider;
 import com.glucomate.auth.domain.RefreshTokenPolicy;
 import com.glucomate.auth.social.ProviderSocialTokenVerifier;
 import com.glucomate.auth.token.AccessTokenIssuer;
@@ -45,6 +51,40 @@ class AuthConfig {
 			.build();
 		return new ProviderSocialTokenVerifier(kakao, social.kakaoAppId(), google, social.googleClientId(), apple,
 				social.appleClientId(), clock);
+	}
+
+	@Bean
+	AppleGrants appleGrants(AuthProperties properties, Clock clock, ProviderSocialTokenVerifier verifier) {
+		var apple = properties.apple();
+		var secrets = List.of(apple.teamId(), apple.keyId(), apple.privateKey(), apple.tokenEncryptionKey());
+		if (secrets.stream().allMatch(String::isBlank)) {
+			return AppleGrants.disabled();
+		}
+		if (secrets.stream().anyMatch(String::isBlank)) {
+			throw new IllegalStateException(
+					"glucomate.auth.apple의 team-id · key-id · private-key · token-encryption-key는 모두 넣거나 모두 비워야 합니다");
+		}
+		var social = properties.social();
+		var factory = new SimpleClientHttpRequestFactory();
+		factory.setConnectTimeout(social.connectTimeout());
+		factory.setReadTimeout(social.readTimeout());
+		var client = RestClient.builder().requestFactory(factory).baseUrl(apple.baseUrl()).build();
+		return new AppleGrants(client, social.appleClientId(),
+				new AppleClientSecret(apple.teamId(), apple.keyId(), social.appleClientId(), apple.privateKey(), clock),
+				new TokenCipher(apple.tokenEncryptionKey()), idToken -> verifier.verify(SocialProvider.APPLE, idToken));
+	}
+
+	@SuppressWarnings("removal")
+	@Bean
+	AppleNotificationVerifier appleNotificationVerifier(AuthProperties properties, Clock clock) {
+		var social = properties.social();
+		var factory = new SimpleClientHttpRequestFactory();
+		factory.setConnectTimeout(social.connectTimeout());
+		factory.setReadTimeout(social.readTimeout());
+		var decoder = NimbusJwtDecoder.withJwkSetUri(social.appleJwkSetUri())
+				.restOperations(new RestTemplate(factory))
+				.build();
+		return new AppleNotificationVerifier(decoder, social.appleClientId(), clock);
 	}
 
 	@Bean

@@ -7,6 +7,8 @@ public enum RateLimitRule {
 	LOGIN(Basis.ADDRESS),
 	/** 토큰 갱신 (IP별) */
 	TOKEN_REFRESH(Basis.ADDRESS),
+	/** Apple 서버 알림 (IP별). 로그인 한도와 따로 센다 */
+	APPLE_NOTIFICATION(Basis.ADDRESS),
 	/** 기록 생성 · 복약 체크 (사용자별) */
 	RECORD_WRITE(Basis.USER);
 

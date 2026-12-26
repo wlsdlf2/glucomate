@@ -1,6 +1,7 @@
 package com.glucomate.auth.application;
 
 import java.time.Clock;
+import java.util.Optional;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -11,6 +12,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.glucomate.auth.AuthErrorCode;
 import com.glucomate.auth.account.AuthAccount;
 import com.glucomate.auth.account.AuthAccountRepository;
+import com.glucomate.auth.apple.AppleGrants;
+import com.glucomate.auth.apple.AppleNotificationVerifier;
 import com.glucomate.auth.domain.RefreshTokenPolicy;
 import com.glucomate.auth.domain.SocialProvider;
 import com.glucomate.auth.social.SocialTokenVerifier;
@@ -40,9 +43,16 @@ public class AuthService {
 
 	private final TransactionTemplate transaction;
 
+	private final AppleGrants appleGrants;
+
+	private final AppleNotificationVerifier appleNotifications;
+
 	AuthService(SocialTokenVerifier socialTokenVerifier, AuthAccountRepository accounts,
 			RefreshTokenRepository refreshTokens, UserService userService, AccessTokenIssuer accessTokenIssuer,
-			RefreshTokenPolicy refreshTokenPolicy, Clock clock, PlatformTransactionManager transactionManager) {
+			RefreshTokenPolicy refreshTokenPolicy, Clock clock, PlatformTransactionManager transactionManager,
+			AppleGrants appleGrants, AppleNotificationVerifier appleNotifications) {
+		this.appleGrants = appleGrants;
+		this.appleNotifications = appleNotifications;
 		this.socialTokenVerifier = socialTokenVerifier;
 		this.accounts = accounts;
 		this.refreshTokens = refreshTokens;
@@ -58,24 +68,31 @@ public class AuthService {
 	 * 같은 계정의 첫 로그인이 동시에 들어와 다른 요청이 먼저 계정을 만들었으면(유니크 제약 위반)
 	 * 새 트랜잭션으로 한 번 더 시도해 그 계정으로 로그인한다. 실패한 트랜잭션은 롤백 예정이라 다시 쓸 수 없다.
 	 */
-	public LoginResult login(SocialProvider provider, String socialToken) {
+	public LoginResult login(SocialProvider provider, String socialToken, String authorizationCode) {
 		var providerUserId = socialTokenVerifier.verify(provider, socialToken)
 				.orElseThrow(() -> new GlucomateException(AuthErrorCode.SOCIAL_LOGIN_FAILED));
+		// 외부 호출이라 트랜잭션 밖에서
+		var appleToken = provider == SocialProvider.APPLE && authorizationCode != null && !authorizationCode.isBlank()
+				? appleGrants.exchange(authorizationCode, providerUserId)
+				: Optional.<String>empty();
 		try {
-			return transaction.execute(status -> loginOnce(provider, providerUserId));
+			return transaction.execute(status -> loginOnce(provider, providerUserId, appleToken));
 		}
 		catch (DataIntegrityViolationException ex) {
-			return transaction.execute(status -> loginOnce(provider, providerUserId));
+			return transaction.execute(status -> loginOnce(provider, providerUserId, appleToken));
 		}
 	}
 
-	private LoginResult loginOnce(SocialProvider provider, String providerUserId) {
+	private LoginResult loginOnce(SocialProvider provider, String providerUserId, Optional<String> appleToken) {
 		var existing = accounts.findByProviderAndProviderUserId(provider, providerUserId);
 		if (existing.isPresent()) {
+			appleToken.ifPresent(existing.get()::keepAppleToken);
 			return new LoginResult(issueTokens(existing.get().getUserId()), false);
 		}
 		long userId = userService.createUser();
-		accounts.save(new AuthAccount(userId, provider, providerUserId, clock.instant()));
+		var account = new AuthAccount(userId, provider, providerUserId, clock.instant());
+		appleToken.ifPresent(account::keepAppleToken);
+		accounts.save(account);
 		return new LoginResult(issueTokens(userId), true);
 	}
 
@@ -107,6 +124,25 @@ public class AuthService {
 	@Transactional
 	public void logout(long userId, String rawRefreshToken) {
 		refreshTokens.revoke(RefreshTokenValues.hash(rawRefreshToken), userId, clock.instant());
+	}
+
+	/**
+	 * Apple 서버 알림. 연결을 끊었으면 로그아웃시키고 저장한 토큰을 지운다. 계정 데이터는 지우지 않는다. 다른 알림과 모르는 사용자는
+	 * 그냥 받는다.
+	 */
+	@Transactional
+	public void appleNotification(String payload) {
+		var notification = appleNotifications.verify(payload)
+				.orElseThrow(() -> new GlucomateException(AuthErrorCode.SOCIAL_LOGIN_FAILED));
+		if (!notification.endsAuthorization()) {
+			return;
+		}
+		accounts.findByProviderAndProviderUserId(SocialProvider.APPLE, notification.subject()).ifPresent(account -> {
+			account.forgetAppleToken();
+			// 아래 일괄 수정이 영속성 컨텍스트를 비우므로 먼저 저장한다
+			accounts.flush();
+			refreshTokens.revokeAllOfUser(account.getUserId(), clock.instant());
+		});
 	}
 
 	private GlucomateException reused(Long userId) {

@@ -294,3 +294,5 @@
 | 2026-12-26 | 지운 혈당 · 식사 · 운동 기록은 지운 지 30일이 지나면 서버에서 완전히 삭제. 백업에는 최대 14일 더 남음 | 사용자 결정. 삭제 표시로 탈퇴 때까지 남기지 않음 |
 | 2026-12-26 | 지운 기록의 완전 삭제는 record 모듈의 하루 1번 작업(`glucomate.record.deleted-retention` 30d, `glucomate.record.purge-cron`). 지운 기록이 걸린 식사-혈당 짝도 지우고, 식후 알림 예약 상태는 남김. 삭제된 뒤에는 같은 `clientRequestId`가 404가 아니라 새 기록이 됨 | 삭제는 온라인에서만 하고, 30일 넘게 못 보낸 생성 요청이 남는 일은 드물어 멱등 키를 따로 보관하지 않음 |
 | 2026-12-26 | Apple 로그인 검증: ID 토큰의 서명 · 만료 · 발급자 · 대상(`aud` = Bundle ID)을 확인. 12-24의 "애플은 로그인 실패"를 대신함. nonce는 Google과 같이 확인하지 않음. 실제 기기 토큰으로는 확인하지 못함 | 로그인 API는 `socialToken`만 받음 |
+| 2026-12-26 | Apple 로그인은 `POST /auth/apple/login`에 `authorizationCode`(선택, API 명세에 없음)를 함께 받아 refresh token으로 바꾸고 `auth_accounts`에 AES-256-GCM으로 저장. 탈퇴가 확정된 뒤 폐기 요청을 한 번 보냄(실패하면 로그만). 키 설정(`glucomate.auth.apple.*`)이 없으면 교환 · 폐기를 하지 않음 | Apple은 탈퇴 때 토큰 폐기를 요구. 교환 · 폐기가 실패해도 로그인 · 탈퇴는 되게 |
+| 2026-12-26 | `POST /auth/apple/notifications`: `consent-revoked` · `account-deleted`면 그 사용자를 로그아웃시키고 저장한 Apple 토큰을 지움. **계정과 기록은 지우지 않음** | 자동 삭제는 되돌릴 수 없어 사용자 결정 필요 |

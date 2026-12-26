@@ -37,6 +37,9 @@ public class AuthAccount {
 	@Column(nullable = false)
 	private Instant createdAt;
 
+	/** Apple refresh token의 암호문. Apple 로그인이 아니거나 받지 못했으면 null */
+	private String appleRefreshToken;
+
 	protected AuthAccount() {
 	}
 
@@ -45,6 +48,14 @@ public class AuthAccount {
 		this.provider = provider;
 		this.providerUserId = providerUserId;
 		this.createdAt = createdAt;
+	}
+
+	public void keepAppleToken(String encrypted) {
+		appleRefreshToken = encrypted;
+	}
+
+	public void forgetAppleToken() {
+		appleRefreshToken = null;
 	}
 
 	public Long getUserId() {
