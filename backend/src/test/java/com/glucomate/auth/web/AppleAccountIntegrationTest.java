@@ -113,6 +113,15 @@ class AppleAccountIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("모르는 사용자의 계정 삭제 알림은 그냥 받는다")
+	void unknownUserDeleted() throws Exception {
+		when(notifications.verify("signed"))
+			.thenReturn(Optional.of(new AppleNotification("account-deleted", UUID.randomUUID().toString())));
+
+		notify("signed").andExpect(status().isOk());
+	}
+
+	@Test
 	@DisplayName("검증하지 못한 알림은 401이다")
 	void badNotification() throws Exception {
 		when(notifications.verify("forged")).thenReturn(Optional.empty());
