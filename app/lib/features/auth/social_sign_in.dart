@@ -3,11 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../core/config/app_config.dart';
 
 /// 이름이 곧 서버 로그인 경로 (`/auth/{name}/login`)
-enum SocialProvider { kakao, google }
+enum SocialProvider { kakao, google, apple }
 
 /// 사용자가 로그인 창을 닫았거나 동의를 취소함. 오류가 아니다
 class SignInCancelled implements Exception {
@@ -32,26 +33,41 @@ abstract interface class GoogleGateway {
   Future<void> logout();
 }
 
+/// 서버에 보낼 값. [authorizationCode]는 Apple만 (탈퇴할 때 서버가 폐기할 토큰을 받는 데 씀)
+class SocialCredential {
+  const SocialCredential(this.token, {this.authorizationCode});
+
+  final String token;
+  final String? authorizationCode;
+}
+
+abstract interface class AppleGateway {
+  /// Apple identity token과 authorizationCode. 취소하면 [SignInCancelled]
+  Future<SocialCredential> credential();
+}
+
 abstract interface class SocialSignIn {
-  /// 서버에 보낼 토큰. 취소하면 null, 그 밖의 실패는 던진다
-  Future<String?> token(SocialProvider provider);
+  /// 취소하면 null, 그 밖의 실패는 던진다
+  Future<SocialCredential?> credential(SocialProvider provider);
 
   /// SDK에 남은 로그인을 지운다 (다음에 계정을 다시 고를 수 있게). 실패해도 던지지 않는다
   Future<void> signOut();
 }
 
 class SdkSocialSignIn implements SocialSignIn {
-  SdkSocialSignIn({required this._kakao, required this._google});
+  SdkSocialSignIn({required this._kakao, required this._google, required this._apple});
 
   final KakaoGateway _kakao;
   final GoogleGateway _google;
+  final AppleGateway _apple;
 
   @override
-  Future<String?> token(SocialProvider provider) async {
+  Future<SocialCredential?> credential(SocialProvider provider) async {
     try {
       return await switch (provider) {
-        SocialProvider.kakao => _kakaoToken(),
-        SocialProvider.google => _google.idToken(),
+        SocialProvider.kakao => _kakaoToken().then(SocialCredential.new),
+        SocialProvider.google => _google.idToken().then(SocialCredential.new),
+        SocialProvider.apple => _apple.credential(),
       };
     } on SignInCancelled {
       return null;
@@ -143,6 +159,22 @@ class GoogleSdkGateway implements GoogleGateway {
   }
 }
 
+/// Apple 로그인 (iOS). 이름 · 이메일은 요청하지 않는다. SDK에 남는 로그인이 없어 로그아웃은 없다
+class AppleSdkGateway implements AppleGateway {
+  @override
+  Future<SocialCredential> credential() async {
+    try {
+      final apple = await SignInWithApple.getAppleIDCredential(scopes: []);
+      final token = apple.identityToken;
+      if (token == null) throw StateError('Apple ID 토큰이 없습니다');
+      return SocialCredential(token, authorizationCode: apple.authorizationCode);
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) throw const SignInCancelled();
+      rethrow;
+    }
+  }
+}
+
 /// 앱 시작 때 한 번. 실패해도 앱은 뜬다 (카카오 로그인을 누르면 안내)
 Future<void> initSocialSdks() async {
   try {
@@ -153,5 +185,5 @@ Future<void> initSocialSdks() async {
 }
 
 final socialSignInProvider = Provider<SocialSignIn>(
-  (ref) => SdkSocialSignIn(kakao: KakaoSdkGateway(), google: GoogleSdkGateway()),
+  (ref) => SdkSocialSignIn(kakao: KakaoSdkGateway(), google: GoogleSdkGateway(), apple: AppleSdkGateway()),
 );

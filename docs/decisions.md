@@ -296,3 +296,4 @@
 | 2026-12-26 | Apple 로그인 검증: ID 토큰의 서명 · 만료 · 발급자 · 대상(`aud` = Bundle ID)을 확인. 12-24의 "애플은 로그인 실패"를 대신함. nonce는 Google과 같이 확인하지 않음. 실제 기기 토큰으로는 확인하지 못함 | 로그인 API는 `socialToken`만 받음 |
 | 2026-12-26 | Apple 로그인은 `POST /auth/apple/login`에 `authorizationCode`(선택, API 명세에 없음)를 함께 받아 refresh token으로 바꾸고 `auth_accounts`에 AES-256-GCM으로 저장. 탈퇴가 확정된 뒤 폐기 요청을 한 번 보냄(실패하면 로그만). 키 설정(`glucomate.auth.apple.*`)이 없으면 교환 · 폐기를 하지 않음 | Apple은 탈퇴 때 토큰 폐기를 요구. 교환 · 폐기가 실패해도 로그인 · 탈퇴는 되게 |
 | 2026-12-26 | `POST /auth/apple/notifications`: `consent-revoked` · `account-deleted`면 그 사용자를 로그아웃시키고 저장한 Apple 토큰을 지움. **계정과 기록은 지우지 않음** | 자동 삭제는 되돌릴 수 없어 사용자 결정 필요 |
+| 2026-12-26 | 앱 Apple 로그인은 `sign_in_with_apple` 8.2.0, iOS에서만 버튼을 보임. 이름 · 이메일은 요청하지 않음. 버튼은 검정 바탕 글자만이라 **출시 전에 Apple 로고 규정에 맞춰야 함**(카카오 · Google 로고와 함께) | 심사 지침 4.8. 로고는 12-24 결정대로 출시 전에 |

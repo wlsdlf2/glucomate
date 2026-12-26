@@ -11,10 +11,10 @@ class AuthApi {
   final Dio _authed;
 
   /// 개발용 가짜 토큰(`fake-{id}`)은 kakao 경로로 보낸다 (서버는 local · dev에서만 받음)
-  Future<Tokens> login(String socialToken, {String provider = 'kakao'}) => callApi(() async {
+  Future<Tokens> login(String socialToken, {String provider = 'kakao', String? authorizationCode}) => callApi(() async {
     final response = await _plain.post<Map<String, dynamic>>(
       '/auth/$provider/login',
-      data: {'socialToken': socialToken},
+      data: {'socialToken': socialToken, 'authorizationCode': ?authorizationCode},
     );
     return _tokens(response.data!);
   });
