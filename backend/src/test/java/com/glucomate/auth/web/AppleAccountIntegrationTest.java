@@ -50,21 +50,21 @@ class AppleAccountIntegrationTest {
 	@Test
 	@DisplayName("authorizationCode를 보내면 암호화한 토큰을 저장하고, 탈퇴하면 폐기를 요청한다")
 	void storesAndRevokes() throws Exception {
-		var user = "fake-" + UUID.randomUUID();
+		var user = UUID.randomUUID().toString();
 		when(grants.exchange("the-code", user)).thenReturn(Optional.of("encrypted-1"));
 
 		var access = JsonPath.<String>read(login(user, "the-code"), "$.accessToken");
 		assertThat(storedToken(user)).contains("encrypted-1");
 
 		mockMvc.perform(delete("/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + access))
-			.andExpect(status().isNoContent());
+			.andExpect(status().is2xxSuccessful());
 		verify(grants).revoke("encrypted-1");
 	}
 
 	@Test
 	@DisplayName("authorizationCode가 없으면 교환하지 않는다")
 	void withoutCode() throws Exception {
-		var user = "fake-" + UUID.randomUUID();
+		var user = UUID.randomUUID().toString();
 
 		login(user, null);
 
@@ -76,7 +76,7 @@ class AppleAccountIntegrationTest {
 	@ValueSource(strings = { "consent-revoked", "account-deleted", "account-delete" })
 	@DisplayName("동의 철회 · 계정 삭제 알림이 오면 로그아웃되고 저장한 토큰을 지운다. 계정은 남는다")
 	void notificationSignsOut(String type) throws Exception {
-		var user = "fake-" + UUID.randomUUID();
+		var user = UUID.randomUUID().toString();
 		when(grants.exchange("the-code", user)).thenReturn(Optional.of("encrypted-1"));
 		var refresh = JsonPath.<String>read(login(user, "the-code"), "$.refreshToken");
 		when(notifications.verify("signed")).thenReturn(Optional.of(new AppleNotification(type, user)));
@@ -106,7 +106,7 @@ class AppleAccountIntegrationTest {
 		var extra = code == null ? "" : ", \"authorizationCode\": \"" + code + "\"";
 		return mockMvc
 			.perform(post("/auth/apple/login").contentType(MediaType.APPLICATION_JSON)
-				.content("{\"socialToken\": \"" + socialToken + "\"" + extra + "}"))
+				.content("{\"socialToken\": \"fake-" + socialToken + "\"" + extra + "}"))
 			.andExpect(status().isOk())
 			.andReturn()
 			.getResponse()

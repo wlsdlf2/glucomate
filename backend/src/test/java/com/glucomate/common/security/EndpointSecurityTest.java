@@ -33,7 +33,8 @@ import com.glucomate.support.TestUsers;
 class EndpointSecurityTest {
 
 	/** 토큰 없이 부르는 API */
-	private static final Set<String> PUBLIC = Set.of("POST /auth/{provider}/login", "POST /auth/refresh");
+	private static final Set<String> PUBLIC = Set.of("POST /auth/{provider}/login", "POST /auth/refresh",
+			"POST /auth/apple/notifications");
 
 	/** 지난 요청의 토큰을 본문으로 받아 사용자를 정하는 API */
 	private static final Set<String> USER_FROM_BODY = Set.of("POST /auth/logout");

@@ -35,8 +35,15 @@ class AuthController {
 	LoginResponse login(@PathVariable String provider, @Valid @RequestBody LoginRequest request) {
 		var socialProvider = SocialProvider.fromPath(provider)
 				.orElseThrow(() -> new GlucomateException(CommonErrorCode.VALIDATION_FAILED));
-		var result = authService.login(socialProvider, request.socialToken());
+		var result = authService.login(socialProvider, request.socialToken(), request.authorizationCode());
 		return LoginResponse.of(result.tokens(), result.newUser());
+	}
+
+	/** Apple 서버 알림. 토큰 대신 본문의 서명으로 확인한다 */
+	@PostMapping("/auth/apple/notifications")
+	@RateLimited(RateLimitRule.LOGIN)
+	void appleNotification(@Valid @RequestBody AppleNotificationRequest request) {
+		authService.appleNotification(request.payload());
 	}
 
 	@PostMapping("/auth/refresh")
@@ -51,7 +58,11 @@ class AuthController {
 		authService.logout(userId, request.refreshToken());
 	}
 
-	record LoginRequest(@NotBlank String socialToken) {
+	/** authorizationCode는 Apple 로그인만 보낸다 (탈퇴 때 폐기할 토큰을 받는 데 씀) */
+	record LoginRequest(@NotBlank String socialToken, String authorizationCode) {
+	}
+
+	record AppleNotificationRequest(@NotBlank String payload) {
 	}
 
 	record RefreshRequest(@NotBlank String refreshToken) {

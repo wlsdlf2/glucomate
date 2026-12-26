@@ -40,6 +40,11 @@ services:
       PUSH_PROVIDER: ${PUSH_PROVIDER:?.env에 PUSH_PROVIDER(fcm 또는 fake)를 설정하세요}
       FCM_PROJECT_ID: ${FCM_PROJECT_ID:-unset}
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase.json
+      # Apple 로그인 키. 모두 비우면 토큰 교환 · 폐기를 하지 않는다
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_KEY_ID: ${APPLE_KEY_ID:-}
+      APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY:-}
+      APPLE_TOKEN_ENCRYPTION_KEY: ${APPLE_TOKEN_ENCRYPTION_KEY:-}
     volumes:
       # 키 파일은 이미지에 넣지 않고 연결한다. 푸시를 끄면(fake) 비워 둔다
       - ${FIREBASE_KEY_FILE:-/dev/null}:/run/secrets/firebase.json:ro

@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpMethod;
 
 /**
- * 토큰을 발급받는 공개 경로. 보안 설정(토큰 없이 허용)과 API 문서(토큰 필요 표시 제외)가 같은 목록을 쓴다.
+ * Access 토큰 없이 부르는 공개 경로. 보안 설정(토큰 없이 허용)과 API 문서(토큰 필요 표시 제외)가 같은 목록을 쓴다.
  */
 public final class TokenEndpoints {
 
@@ -14,7 +14,9 @@ public final class TokenEndpoints {
 
 	public static final List<Endpoint> ALL = List.of(
 			new Endpoint(HttpMethod.POST, "/auth/{provider}/login"),
-			new Endpoint(HttpMethod.POST, "/auth/refresh"));
+			new Endpoint(HttpMethod.POST, "/auth/refresh"),
+			// Apple이 부른다. 본문의 서명으로 확인
+			new Endpoint(HttpMethod.POST, "/auth/apple/notifications"));
 
 	private TokenEndpoints() {
 	}
