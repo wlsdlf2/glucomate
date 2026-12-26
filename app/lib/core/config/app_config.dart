@@ -43,7 +43,10 @@ abstract final class AppConfig {
 
   @visibleForTesting
   static String resolveLegalUrl(String name, String defined) {
-    if (defined.isNotEmpty && Uri.tryParse(defined)?.scheme != 'https') throw StateError('$name은 https여야 합니다.');
+    final uri = Uri.tryParse(defined);
+    if (defined.isNotEmpty && (uri?.scheme != 'https' || uri!.host.isEmpty)) {
+      throw StateError('$name은 https 주소여야 합니다.');
+    }
     return defined;
   }
 
