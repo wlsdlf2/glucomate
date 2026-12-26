@@ -56,6 +56,7 @@ void main() {
     expect(find.text('2 / 6'), findsOneWidget);
     expect(find.text('말하지 않을래요'), findsOneWidget);
     expect(find.textContaining('의료진이 알려준 범위'), findsOneWidget);
+    expect(find.textContaining('전단계이거나 임신 중이면 의료진에게 들은 범위를 적어 주세요'), findsOneWidget);
     await tap(tester, 'diabetes-TYPE2');
     await tap(tester, 'onboarding-next');
 

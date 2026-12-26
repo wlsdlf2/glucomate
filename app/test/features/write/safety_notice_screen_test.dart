@@ -42,4 +42,14 @@ void main() {
     expect(find.text('119에 전화하기'), findsOneWidget);
     await expectText(tester, '의식이 흐려지거나, 토하기를 반복하거나, 숨쉬기 힘들면 바로 119');
   });
+
+  for (final (value, emergencyFirst) in [(53, true), (54, false)]) {
+    testWidgets('낮은 수치 $value: 54 미만이면 119 안내를 맨 위에 둔다', (tester) async {
+      await pumpNotice(tester, SafetyNotice.low, value);
+
+      final first = emergencyFirst ? '의식이 흐리거나 스스로 먹기 어려우면' : '의료진에게 들은 저혈당 대처 방법';
+      final firstRow = find.ancestor(of: find.textContaining(first), matching: find.byType(Row)).first;
+      expect(find.descendant(of: firstRow, matching: find.text('1')), findsOneWidget);
+    });
+  }
 }
