@@ -90,7 +90,7 @@ class DeletedRecordPurgeTest {
 	void purgesPairedGlucose() throws Exception {
 		var access = users.consented();
 		long meal = meal(access, "2026-12-16T06:00:00+09:00");
-		long after = glucose(access, "2026-12-16T08:00:00+09:00", "POST_MEAL");
+		long after = glucose(access, "2026-12-16T08:00:00+09:00", "AFTER_MEAL");
 		assertThat(pairs(meal)).isOne();
 		remove(access, "/glucose-records/" + after);
 
