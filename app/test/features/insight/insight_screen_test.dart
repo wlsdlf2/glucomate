@@ -8,7 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import '../../support/screen_harness.dart';
 import 'insight_fixture.dart';
 
-const _notice = '참고용 정보이며 의료진의 진단이나 지시를 대신하지 않습니다.';
+const _notice = '참고용 정보이며 의료진의 진단이나 지시를 대신하지 않습니다. 차이에는 다른 이유도 있을 수 있어요.';
 
 void main() {
   late MockInsightApi api;
