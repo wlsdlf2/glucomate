@@ -26,8 +26,8 @@ import com.glucomate.common.error.GlucomateException;
 import tools.jackson.databind.JsonNode;
 
 /**
- * 실제 소셜 토큰 검증. 다른 앱이 받은 토큰으로 로그인하지 못하게 카카오는 앱 ID를, Google은 ID 토큰의 대상(aud)을 확인한다. 애플은
- * iOS를 낼 때 만든다. 토큰 · 소셜 사용자 ID는 로그에 남기지 않는다.
+ * 실제 소셜 토큰 검증. 다른 앱이 받은 토큰으로 로그인하지 못하게 카카오는 앱 ID를, Google · Apple은 ID 토큰의 대상(aud)을
+ * 확인한다. 토큰 · 소셜 사용자 ID는 로그에 남기지 않는다.
  */
 public class ProviderSocialTokenVerifier implements SocialTokenVerifier {
 
@@ -35,28 +35,36 @@ public class ProviderSocialTokenVerifier implements SocialTokenVerifier {
 
 	private static final Set<String> GOOGLE_ISSUERS = Set.of("https://accounts.google.com", "accounts.google.com");
 
+	private static final Set<String> APPLE_ISSUERS = Set.of("https://appleid.apple.com");
+
 	private final RestClient kakao;
 
 	private final long kakaoAppId;
 
 	private final NimbusJwtDecoder google;
 
+	private final NimbusJwtDecoder apple;
+
 	public ProviderSocialTokenVerifier(RestClient kakao, long kakaoAppId, NimbusJwtDecoder google,
-			String googleClientId, Clock clock) {
+			String googleClientId, NimbusJwtDecoder apple, String appleClientId, Clock clock) {
 		this.kakao = kakao;
 		this.kakaoAppId = kakaoAppId;
 		this.google = google;
+		this.apple = apple;
 		var timestamps = new JwtTimestampValidator();
 		timestamps.setClock(clock);
-		google.setJwtValidator(new DelegatingOAuth2TokenValidator<>(timestamps, googleClaims(googleClientId)));
+		google.setJwtValidator(
+				new DelegatingOAuth2TokenValidator<>(timestamps, idTokenClaims(GOOGLE_ISSUERS, googleClientId)));
+		apple.setJwtValidator(
+				new DelegatingOAuth2TokenValidator<>(timestamps, idTokenClaims(APPLE_ISSUERS, appleClientId)));
 	}
 
 	@Override
 	public Optional<String> verify(SocialProvider provider, String socialToken) {
 		return switch (provider) {
 			case KAKAO -> verifyKakao(socialToken);
-			case GOOGLE -> verifyGoogle(socialToken);
-			case APPLE -> Optional.empty();
+			case GOOGLE -> verifyIdToken(SocialProvider.GOOGLE, google, socialToken);
+			case APPLE -> verifyIdToken(SocialProvider.APPLE, apple, socialToken);
 		};
 	}
 
@@ -84,17 +92,17 @@ public class ProviderSocialTokenVerifier implements SocialTokenVerifier {
 		}
 	}
 
-	private Optional<String> verifyGoogle(String idToken) {
+	private Optional<String> verifyIdToken(SocialProvider provider, NimbusJwtDecoder decoder, String idToken) {
 		try {
-			return Optional.ofNullable(google.decode(idToken).getSubject()).filter(subject -> !subject.isBlank());
+			return Optional.ofNullable(decoder.decode(idToken).getSubject()).filter(subject -> !subject.isBlank());
 		}
 		catch (BadJwtException e) {
-			log.warn("Google 토큰 거절 error={}", e.getClass().getSimpleName());
+			log.warn("ID 토큰 거절 provider={} error={}", provider, e.getClass().getSimpleName());
 			return Optional.empty();
 		}
 		catch (JwtException e) {
 			// 토큰이 아니라 확인하는 쪽의 실패 (공개 키를 못 받음)
-			throw unavailable(SocialProvider.GOOGLE, e);
+			throw unavailable(provider, e);
 		}
 	}
 
@@ -103,10 +111,10 @@ public class ProviderSocialTokenVerifier implements SocialTokenVerifier {
 		return new GlucomateException(AuthErrorCode.SOCIAL_LOGIN_UNAVAILABLE);
 	}
 
-	private static OAuth2TokenValidator<Jwt> googleClaims(String clientId) {
+	private static OAuth2TokenValidator<Jwt> idTokenClaims(Set<String> issuers, String clientId) {
 		return jwt -> {
 			var issuer = jwt.getClaimAsString("iss");
-			var valid = jwt.getExpiresAt() != null && issuer != null && GOOGLE_ISSUERS.contains(issuer)
+			var valid = jwt.getExpiresAt() != null && issuer != null && issuers.contains(issuer)
 					&& jwt.getAudience() != null && jwt.getAudience().contains(clientId);
 			return valid ? OAuth2TokenValidatorResult.success()
 					: OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"));

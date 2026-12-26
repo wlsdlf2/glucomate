@@ -12,7 +12,7 @@ public record AuthProperties(Duration accessTokenTtl, Duration refreshTokenTtl, 
 
 	/** 소셜 토큰 검증. 앱 ID · 클라이언트 ID는 앱에도 담기는 공개 식별자 */
 	public record Social(String kakaoBaseUrl, long kakaoAppId, String googleClientId, String googleJwkSetUri,
-			Duration connectTimeout, Duration readTimeout) {
+			String appleClientId, String appleJwkSetUri, Duration connectTimeout, Duration readTimeout) {
 	}
 
 }

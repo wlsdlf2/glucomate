@@ -40,7 +40,11 @@ class AuthConfig {
 		var google = NimbusJwtDecoder.withJwkSetUri(social.googleJwkSetUri())
 			.restOperations(new RestTemplate(factory))
 			.build();
-		return new ProviderSocialTokenVerifier(kakao, social.kakaoAppId(), google, social.googleClientId(), clock);
+		var apple = NimbusJwtDecoder.withJwkSetUri(social.appleJwkSetUri())
+			.restOperations(new RestTemplate(factory))
+			.build();
+		return new ProviderSocialTokenVerifier(kakao, social.kakaoAppId(), google, social.googleClientId(), apple,
+				social.appleClientId(), clock);
 	}
 
 	@Bean
