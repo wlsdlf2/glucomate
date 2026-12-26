@@ -21,7 +21,7 @@
 
 | 작업 | 상태 |
 | --- | --- |
-| Apple 로그인 | 서버 토큰 검증, iOS 앱 버튼, entitlement. 버튼의 Apple 로고는 출시 전에 |
+| Apple 로그인 | 서버 토큰 검증, iOS 앱 버튼, entitlement. 버튼은 Apple 로고 · Google G 적용. **카카오 말풍선 심볼은 [카카오 리소스 다운로드](https://developers.kakao.com/tool/resource/login)(로그인 필요)에서 받아 넣어야 출시 가능** (Android도 해당) |
 | 탈퇴 때 Apple 토큰 폐기 | 됨. 키(`APPLE_*`, `deploy/.env.example`)를 넣어야 동작 |
 | Apple 알림 수신 주소 | `https://{도메인}/api/v1/auth/apple/notifications`. Apple 계정 삭제 알림이 오면 데이터를 지우고, 연결 해제 알림은 로그아웃만 |
 | 아이폰 전용 | 됨 |

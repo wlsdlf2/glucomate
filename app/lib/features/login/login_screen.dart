@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/theme/gm_colors.dart';
@@ -85,7 +86,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  Widget _socialButton(SocialProvider provider, String label, Color background, Color foreground, Color? border) {
+  /// 각 사의 버튼 규정이 함께 허용하는 모서리 (카카오 12px)
+  static const _radius = BorderRadius.all(Radius.circular(12));
+
+  Widget _spinner(Color color) =>
+      SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: color));
+
+  /// 카카오 · Google 버튼. 글꼴은 버튼 규정에 따라 제목용 글꼴이 아닌 본문 글꼴
+  Widget _socialButton(
+    SocialProvider provider,
+    String label, {
+    required Color background,
+    required Color foreground,
+    Color? border,
+    Widget? logo,
+  }) {
     final busy = _signingIn != null || _loading;
     return SizedBox(
       height: GmSize.button,
@@ -96,13 +111,47 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           backgroundColor: background,
           foregroundColor: foreground,
           disabledBackgroundColor: background.withValues(alpha: 0.5),
-          shape: StadiumBorder(side: border == null ? BorderSide.none : BorderSide(color: border, width: 1.5)),
-          textStyle: GmText.button,
+          shape: RoundedRectangleBorder(
+            borderRadius: _radius,
+            side: border == null ? BorderSide.none : BorderSide(color: border),
+          ),
+          textStyle: GmText.body.copyWith(fontWeight: FontWeight.w600),
         ),
         child: _signingIn == provider
-            ? SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: foreground))
-            : Text(label),
+            ? _spinner(foreground)
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (logo != null) ...[logo, const SizedBox(width: 10)],
+                  Text(label),
+                ],
+              ),
       ),
+    );
+  }
+
+  /// Apple 로고 · 비율을 지키는 버튼
+  Widget _appleButton() {
+    final busy = _signingIn != null || _loading;
+    return SizedBox(
+      key: const Key('login-apple'),
+      height: GmSize.button,
+      child: _signingIn == SocialProvider.apple
+          ? DecoratedBox(
+              decoration: const BoxDecoration(color: Colors.black, borderRadius: _radius),
+              child: Center(child: _spinner(Colors.white)),
+            )
+          : Opacity(
+              opacity: busy ? 0.5 : 1,
+              child: SignInWithAppleButton(
+                text: 'Apple로 계속하기',
+                height: GmSize.button,
+                borderRadius: _radius,
+                onPressed: () {
+                  if (!busy) _socialSignIn(SocialProvider.apple);
+                },
+              ),
+            ),
     );
   }
 
@@ -137,26 +186,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                       const SizedBox(height: GmSpace.s3),
                     ],
-                    // 다른 소셜 로그인을 내면 iOS에는 Apple 로그인도 있어야 한다 (심사 지침 4.8). 검정은 Apple 버튼 규정
+                    // 다른 소셜 로그인을 내면 iOS에는 Apple 로그인도 있어야 한다 (심사 지침 4.8)
                     if (defaultTargetPlatform == TargetPlatform.iOS) ...[
-                      _socialButton(SocialProvider.apple, 'Apple로 계속하기', Colors.black, Colors.white, null),
+                      _appleButton(),
                       const SizedBox(height: GmSpace.s3),
                     ],
-                    // 카카오 색은 카카오 버튼 규정의 고정값
+                    // 문구 · 색은 카카오 버튼 규정의 고정값. 말풍선 심볼은 콘솔에서 받아 넣어야 한다 (docs/ios-release.md)
                     _socialButton(
                       SocialProvider.kakao,
-                      '카카오로 계속하기',
-                      const Color(0xFFFEE500),
-                      const Color(0xFF191600),
-                      null,
+                      '카카오 로그인',
+                      background: const Color(0xFFFEE500),
+                      foreground: Colors.black.withValues(alpha: 0.85),
                     ),
                     const SizedBox(height: GmSpace.s3),
+                    // 색은 Google 버튼 규정의 밝은 테마
                     _socialButton(
                       SocialProvider.google,
                       'Google로 계속하기',
-                      c.surface,
-                      c.ink,
-                      c.inkSoft.withValues(alpha: 0.35),
+                      background: const Color(0xFFFFFFFF),
+                      foreground: const Color(0xFF1F1F1F),
+                      border: const Color(0xFF747775),
+                      logo: Image.asset('assets/login/google_g.png', height: 20),
                     ),
                     if (ref.watch(devLoginProvider)) ...[
                       const SizedBox(height: GmSpace.s5),
