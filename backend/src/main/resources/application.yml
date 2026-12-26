@@ -112,6 +112,10 @@ glucomate:
     # 기록 목록 한 페이지 크기 (가정값, 설정값 표에 없음, docs/decisions.md)
     page-default-size: 20
     page-max-size: 100
+    # 지운 기록을 완전히 삭제하기까지 (2026-12-26 결정)
+    deleted-retention: 30d
+    # 하루 1번 (UTC 20:00 = 서울 05:00)
+    purge-cron: "0 0 20 * * *"
   meal:
     # 가정값 (설정값 표에 없음, docs/decisions.md)
     menu-max-length: 100
